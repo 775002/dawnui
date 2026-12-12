@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI — 180 micro-interactions in plain HTML, CSS &amp; JS</title>
+<meta name="description" content="DawnUI: 180 interface micro-interactions in five sets, in plain HTML, CSS and JavaScript. No build step, no dependencies. By 清晨方白晓.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="site/mark.svg" type="image/svg+xml">
+<script>
+  // theme before first paint: saved choice, else light
+  (function () { var t = localStorage.getItem('dawnui-theme') || localStorage.getItem('uim-site-theme'); document.documentElement.dataset.theme = t || 'light'; })();
+</script>
+<!-- the library: the rules its components rely on, and every set's CSS -->
+<link rel="stylesheet" href="lib/base.css">
+<link rel="stylesheet" href="lib/set-04.css">
+<link rel="stylesheet" href="lib/set-05.css">
+<link rel="stylesheet" href="lib/set-06.css">
+<link rel="stylesheet" href="lib/set-07/kit.css">
+<link rel="stylesheet" href="lib/set-08.css">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body data-page="home">
+
+<header class="hp-nav">
+  <div class="hp-nav-in">
+    <a class="hp-brand" href="#top" aria-label="DawnUI">
+      <svg class="hp-brand-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true">
+        <rect width="32" height="10" rx="5" fill="currentColor"/>
+        <circle class="hp-dawn" cx="39" cy="5" r="5"/>
+        <rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/>
+      </svg>
+      <span data-en="DawnUI" data-zh="DawnUI">DawnUI</span>
+    </a>
+    <nav class="hp-links" aria-label="Pages">
+      <a href="./" data-page="home"><span data-en="Home" data-zh="首页">Home</span></a>
+      <a href="components/" data-page="components"><span data-en="Components" data-zh="组件">Components</span></a>
+      <a href="#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
+      <a href="works/" data-page="works"><span data-en="Works" data-zh="作品">Works</span></a>
+      <a href="author/" data-page="author"><span data-en="Author" data-zh="作者">Author</span></a>
+    </nav>
+    <div class="hp-tools">
+      <div class="hp-lang" id="langSeg" aria-label="Language">
+        <button data-lang="en">EN</button>
+        <button data-lang="zh">中</button>
+      </div>
+      <button class="hp-theme" id="themeBtn" role="switch" aria-checked="false" aria-label="Dark mode"></button>
+      <a class="hp-gh" data-repo href="https://github.com/" target="_blank" rel="noopener" aria-label="DawnUI on GitHub, 0 stars">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span class="hp-gh-txt">GitHub</span>
+        <span class="hp-gh-stars"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.31l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92z"/></svg><b data-stars>0</b></span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="hp-rails" id="top">
+
+  <!-- ============ hero ============ -->
+  <section class="hp-hero">
+    <h1>
+      <span class="hp-l"><span data-en="Tiny moments," data-zh="界面里的每个瞬间，">Tiny moments,</span></span>
+      <span class="hp-l"><span data-en="worth getting right." data-zh="都值得做得刚刚好。">worth getting right.</span></span>
+    </h1>
+    <p class="hp-lede">
+      <span data-en="180 interface micro-interactions in plain HTML, CSS and JavaScript. No build step, no dependencies. Open one, play with it, then take it home." data-zh="180 个网页微交互，纯 HTML、CSS 与 JavaScript，无需构建、零依赖。先点开、拨一拨、玩一玩，再把它带回你的作品。">180 interface micro-interactions in plain HTML, CSS and JavaScript. No build step, no dependencies. Open one, play with it, then take it home.</span>
+    </p>
+    <div class="hp-ctas">
+      <a class="hp-btn hp-primary" href="components/"><span data-en="Browse all 180" data-zh="浏览全部 180 个">Browse all 180</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="hp-btn hp-ghost" href="#use"><span data-en="How to use" data-zh="如何使用">How to use</span></a>
+    </div>
+
+    <!-- live showcase: real components, not screenshots -->
+    <div class="hp-window">
+      <div class="hp-win-bar">
+        <span class="hp-win-dots"><i></i><i></i><i></i></span>
+        <span class="hp-win-title"><span data-en="Picked from all five sets · click any one" data-zh="从五个合集中挑选 · 点击任意一个">Picked from all five sets · click any one</span></span>
+        <span class="hp-win-live"><i></i><span data-en="LIVE" data-zh="实时">LIVE</span></span>
+      </div>
+      <div class="hp-items" id="heroGrid"></div>
+    </div>
+
+    <ul class="hp-stats">
+      <li><b>180</b><span data-en="components" data-zh="个组件">components</span></li>
+      <li><b>9</b><span data-en="types" data-zh="种类型">types</span></li>
+      <li><b>0</b><span data-en="dependencies" data-zh="个依赖">dependencies</span></li>
+      <li><b>0</b><span data-en="build steps" data-zh="个构建步骤">build steps</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ browse ============ -->
+  <section class="hp-block" id="browse">
+    <div class="hp-block-hd hp-row">
+      <div>
+        <p class="hp-kicker"><span data-en="The collection" data-zh="组件合集">The collection</span></p>
+        <h2><span data-en="Find the one you need" data-zh="找到你需要的那一个">Find the one you need</span></h2>
+      </div>
+      <a class="hp-text-link" href="components/"><span data-en="See all components" data-zh="查看全部组件">See all components</span> →</a>
+    </div>
+    <div class="hp-types" id="typeLinks"></div>
+    <div class="hp-sets" id="setLinks"></div>
+  </section>
+
+  <!-- ============ principles ============ -->
+  <section class="hp-block" id="why">
+    <div class="hp-block-hd">
+      <p class="hp-kicker"><span data-en="How they're made" data-zh="设计原则">How they're made</span></p>
+      <h2><span data-en="Small, honest, and hand-tuned" data-zh="小巧、诚实、逐帧调校">Small, honest, and hand-tuned</span></h2>
+    </div>
+    <div class="hp-cards4">
+      <article class="hp-pcard">
+        <span class="hp-pn">01</span>
+        <h3><span data-en="Plain files" data-zh="纯文件">Plain files</span></h3>
+        <p><span data-en="HTML, CSS and JavaScript you can read in one sitting. No framework, no bundler, nothing to install." data-zh="一口气就能读完的 HTML、CSS 和 JavaScript。不依赖框架、不需要打包，也没有要安装的东西。">HTML, CSS and JavaScript you can read in one sitting. No framework, no bundler, nothing to install.</span></p>
+      </article>
+      <article class="hp-pcard">
+        <span class="hp-pn">02</span>
+        <h3><span data-en="Operated, not watched" data-zh="能上手，不只是看">Operated, not watched</span></h3>
+        <p><span data-en="The hands-on components run on real state machines and springs that keep their velocity when you grab them mid-flight." data-zh="可上手的组件由真实的状态机和弹簧驱动，中途抓住也能保持速度，连贯不跳变。">The hands-on components run on real state machines and springs that keep their velocity when you grab them mid-flight.</span></p>
+      </article>
+      <article class="hp-pcard">
+        <span class="hp-pn">03</span>
+        <h3><span data-en="Black, white, grey" data-zh="只用黑白灰">Black, white, grey</span></h3>
+        <p><span data-en="Hierarchy comes from luminance, depth and motion, so every piece drops into your palette without a fight." data-zh="层次来自明暗、景深与动效，所以每个组件都能自然融入你自己的配色。">Hierarchy comes from luminance, depth and motion, so every piece drops into your palette without a fight.</span></p>
+      </article>
+      <article class="hp-pcard">
+        <span class="hp-pn">04</span>
+        <h3><span data-en="Bilingual, considerate" data-zh="双语，也体贴">Bilingual, considerate</span></h3>
+        <p><span data-en="English and 中文 throughout, keyboard support on the controls, and the system's reduced-motion setting respected." data-zh="全程中英双语，控件支持键盘操作，并遵循系统的“减少动态效果”设置。">English and 中文 throughout, keyboard support on the controls, and the system's reduced-motion setting respected.</span></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ use it ============ -->
+  <section class="hp-block" id="use">
+    <div class="hp-block-hd">
+      <p class="hp-kicker"><span data-en="Use it" data-zh="开始使用">Use it</span></p>
+      <h2><span data-en="From this page to yours" data-zh="从这里，到你的页面">From this page to yours</span></h2>
+    </div>
+    <div class="hp-steps">
+      <div class="hp-step">
+        <span class="hp-pn">01</span>
+        <h3><span data-en="Find one you like" data-zh="挑一个喜欢的">Find one you like</span></h3>
+        <p><span data-en="Filter the components by type or set, and open one to try it at full size." data-zh="按类型或合集筛选组件，点开即可放大试用。">Filter the components by type or set, and open one to try it at full size.</span></p>
+      </div>
+      <div class="hp-step">
+        <span class="hp-pn">02</span>
+        <h3><span data-en="Copy its full file" data-zh="复制它的完整文件">Copy its full file</span></h3>
+        <p><span data-en="Every component's panel holds one complete HTML file: its styles and its code, with nothing else to download." data-zh="每个组件的详情里都是一个完整的 HTML 文件：样式和代码都在里面，不需要再下载别的文件。">Every component's panel holds one complete HTML file: its styles and its code, with nothing else to download.</span></p>
+      </div>
+      <div class="hp-step">
+        <span class="hp-pn">03</span>
+        <h3><span data-en="Save it, and it runs" data-zh="保存就能运行">Save it, and it runs</span></h3>
+        <p><span data-en="Paste it into an .html file and open it: no build, no server, no other files. To put the component on your own page, carry over its style, its slot and the script after it." data-zh="粘贴进一个 .html 文件，双击就能打开：不用构建、不用服务器，也没有别的文件。要放进自己的页面，把其中的样式、slot 容器和紧跟其后的脚本搬过去即可。">Paste it into an .html file and open it: no build, no server, no other files. To put the component on your own page, carry over its style, its slot and the script after it.</span></p>
+      </div>
+    </div>
+
+    <div class="hp-code">
+      <div class="hp-code-hd">
+        <span><span data-en="What you get · Heart Burst" data-zh="复制出来就是这样 · 爱心迸发">What you get · Heart Burst</span></span>
+        <button class="hp-copy" id="copyCode" disabled><span data-en="Copy full file" data-zh="复制完整文件">Copy full file</span></button>
+      </div>
+<pre><code></code></pre>
+      <p class="hp-code-note"><span data-en="This is the real file for one component. Every component copies out the same way: save it as .html and open it." data-zh="这是一个组件真实的完整文件。每个组件复制出来都是这样：存成 .html，双击就能打开。">This is the real file for one component. Every component copies out the same way: save it as .html and open it.</span></p>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="hp-block" id="faq">
+    <div class="hp-block-hd">
+      <p class="hp-kicker"><span data-en="Questions" data-zh="常见问题">Questions</span></p>
+      <h2><span data-en="You might be wondering" data-zh="你可能想知道">You might be wondering</span></h2>
+    </div>
+    <div class="hp-faq">
+      <details>
+        <summary><span data-en="Do I need React, Vue or a bundler?" data-zh="需要 React、Vue 或打包工具吗？">Do I need React, Vue or a bundler?</span></summary>
+        <p><span data-en="No. Everything is plain DOM. In a framework, give a component a ref'd element to build into, the same way you would mount any vanilla widget." data-zh="不需要，全部是原生 DOM。在框架里，给组件一个带 ref 的元素让它挂载即可，和挂载任何原生小部件一样。">No. Everything is plain DOM. In a framework, give a component a ref'd element to build into, the same way you would mount any vanilla widget.</span></p>
+      </details>
+      <details>
+        <summary><span data-en="Which browsers are supported?" data-zh="支持哪些浏览器？">Which browsers are supported?</span></summary>
+        <p><span data-en="Current Chrome, Edge, Safari and Firefox. Some components draw on canvas or use the Web Animations API; nothing needs experimental flags." data-zh="最新版的 Chrome、Edge、Safari 和 Firefox。部分组件使用 canvas 或 Web Animations API，无需开启任何实验性功能。">Current Chrome, Edge, Safari and Firefox. Some components draw on canvas or use the Web Animations API; nothing needs experimental flags.</span></p>
+      </details>
+      <details>
+        <summary><span data-en="Do they slow a page down?" data-zh="会拖慢页面吗？">Do they slow a page down?</span></summary>
+        <p><span data-en="Each component is a few kilobytes. On this site a component is only built when it scrolls near the screen, and only the ones you can see are animating." data-zh="每个组件只有几 KB。在本站，组件滚动到屏幕附近时才创建，也只有你看得见的组件在播放动画。">Each component is a few kilobytes. On this site a component is only built when it scrolls near the screen, and only the ones you can see are animating.</span></p>
+      </details>
+      <details>
+        <summary><span data-en="Can I use them in my own work?" data-zh="可以用在自己的项目里吗？">Can I use them in my own work?</span></summary>
+        <p id="licenseText"></p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="hp-foot">
+    <span><span data-en="DawnUI" data-zh="DawnUI">DawnUI</span> · © 2026 <span data-en="Fang Baixiao in the morning" data-zh="清晨方白晓">Fang Baixiao in the morning</span></span>
+    <span class="hp-foot-links">
+      <a href="components/"><span data-en="Components" data-zh="组件">Components</span></a>
+      <a href="#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
+      <a data-license href="#"><span data-en="License" data-zh="协议">License</span></a>
+      <a href="works/"><span data-en="Works" data-zh="作品">Works</span></a>
+      <a href="author/"><span data-en="Author" data-zh="作者">Author</span></a>
+      <a data-repo href="https://github.com/" target="_blank" rel="noopener"><span data-en="Source" data-zh="源码">Source</span></a>
+    </span>
+  </footer>
+</div>
+
+<!-- detail dialog: the library's zoom viewer (#zoom, .z-*), laid out for the site; lib/core.js drives it -->
+<div class="zoom" id="zoom" hidden>
+  <div class="z-panel" role="dialog" aria-modal="true" aria-labelledby="zTitle">
+    <div class="z-stage">
+      <span class="z-num"></span>
+      <div class="z-inner"></div>
+      <p class="z-how" hidden></p>
+    </div>
+    <div class="hp-z-side">
+      <div class="hp-z-top">
+        <div class="hp-tags" id="zTags"></div>
+        <button class="hp-z-btn z-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <h2 class="z-title" id="zTitle"></h2>
+      <div class="z-alt"></div>
+      <p class="z-desc"></p>
+      <div class="hp-z-code">
+        <div class="hp-z-code-hd"><span data-en="Standalone file" data-zh="完整单文件">Standalone file</span><span class="hp-z-code-act"><button id="zCopyFull"><span data-en="Copy full file" data-zh="复制完整文件">Copy full file</span></button></span></div>
+        <pre id="zCode"></pre>
+      </div>
+      <div class="z-nav">
+        <button class="hp-z-btn z-prev" aria-label="Previous">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="z-hint"><span data-en="← → to browse · Esc to close" data-zh="← → 切换 · Esc 关闭">← → to browse · Esc to close</span></span>
+        <button class="hp-z-btn z-next" aria-label="Next">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- the library, unchanged: core first, then each set (set 07 is one file per component) -->
+<script src="lib/core.js"></script>
+<script src="lib/set-04.js"></script>
+<script src="lib/set-05.js"></script>
+<script src="lib/set-06.js"></script>
+<script src="lib/set-07/kit.js"></script>
+<script src="lib/set-07/01-vernier-slider.js"></script>
+<script src="lib/set-07/02-number-scrub.js"></script>
+<script src="lib/set-07/03-push-range.js"></script>
+<script src="lib/set-07/04-log-duration.js"></script>
+<script src="lib/set-07/05-tape-picker.js"></script>
+<script src="lib/set-07/06-ring-range.js"></script>
+<script src="lib/set-07/07-fisheye-list.js"></script>
+<script src="lib/set-07/08-safe-triangle-menu.js"></script>
+<script src="lib/set-07/09-split-button.js"></script>
+<script src="lib/set-07/10-tristate-check.js"></script>
+<script src="lib/set-07/11-swipe-check.js"></script>
+<script src="lib/set-07/12-sort-header.js"></script>
+<script src="lib/set-07/13-format-mask.js"></script>
+<script src="lib/set-07/14-ghost-complete.js"></script>
+<script src="lib/set-07/15-token-search.js"></script>
+<script src="lib/set-07/16-hotkey-recorder.js"></script>
+<script src="lib/set-07/17-count-ring.js"></script>
+<script src="lib/set-07/18-inline-edit.js"></script>
+<script src="lib/set-07/19-intent-tooltip.js"></script>
+<script src="lib/set-07/20-tree-branch.js"></script>
+<script src="lib/set-07/21-find-bar.js"></script>
+<script src="lib/set-07/22-index-scrubber.js"></script>
+<script src="lib/set-07/23-ellipsis-pager.js"></script>
+<script src="lib/set-07/24-sibling-crumbs.js"></script>
+<script src="lib/set-07/25-detent-stepper.js"></script>
+<script src="lib/set-07/26-aspect-lock.js"></script>
+<script src="lib/set-07/27-unit-toggle.js"></script>
+<script src="lib/set-07/28-reset-dot.js"></script>
+<script src="lib/set-07/29-optimistic-switch.js"></script>
+<script src="lib/set-07/30-guarded-switch.js"></script>
+<script src="lib/set-07/31-priority-toolbar.js"></script>
+<script src="lib/set-07/32-shortcut-reveal.js"></script>
+<script src="lib/set-07/33-peek-link.js"></script>
+<script src="lib/set-07/34-dismiss-chip.js"></script>
+<script src="lib/set-07/35-spotlight-hint.js"></script>
+<script src="lib/set-07/36-snooze-picker.js"></script>
+<script src="lib/set-08.js"></script>
+<!-- the website -->
+<script src="site/catalog.js"></script>
+<script src="site/nav.js"></script>
+<script src="site/gallery.js"></script>
+<script src="site/home.js"></script>
+</body>
+</html>

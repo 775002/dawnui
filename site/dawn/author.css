@@ -1,0 +1,70 @@
+/* DawnUI — the Author page: the WebGL sea and sky (site/dawn/dawn.js) sit behind everything; the page
+   is transparent over them. Its colours follow the sky, not the theme switch: light text at dawn, dark
+   text once body.is-day is set (author.js sets it from the sky's brightness). */
+@font-face { font-family: "DW Serif"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); }
+
+/* smooth scroll (Lenis) */
+html.lenis, html.lenis body { height: auto; }
+html.lenis { scroll-behavior: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+#gl, #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; }
+html.gl-on body.dw { background: #0b0b0c; }
+
+body.dw {
+  --bg: #0b0b0c; --fg: #f4f1ec; --fg2: rgba(244, 241, 236, .72); --fg3: rgba(244, 241, 236, .5);
+  --line: rgba(255, 255, 255, .14); --line2: rgba(255, 255, 255, .22); --chip: rgba(255, 255, 255, .06);
+  --btn: #f4f1ec; --btn-fg: #0b0b0c;
+  color: var(--fg); transition: color .7s;
+}
+body.dw.is-day {
+  --fg: #12100e; --fg2: #4a443d; --fg3: #7d766d;
+  --line: rgba(0, 0, 0, .12); --line2: rgba(0, 0, 0, .2); --chip: rgba(0, 0, 0, .05);
+  --btn: #12100e; --btn-fg: #f4f1ec;
+}
+.dw main { position: relative; z-index: 1; }
+
+/* the nav floats over the sky */
+.dw .hp-nav { position: fixed; left: 0; right: 0; background: transparent; border-bottom-color: transparent;
+  backdrop-filter: none; -webkit-backdrop-filter: none; transition: color .7s; }
+.dw .hp-links a, .dw .hp-gh, .dw .hp-lang { transition: color .7s, border-color .7s; }
+
+/* ---------- first light ---------- */
+.dw-dawn { position: relative; height: 230vh; }
+.dw-pin { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; justify-items: center;
+  padding: 60px 20px 0; text-align: center; will-change: transform, opacity; }
+.dw-title { margin: 0; font-size: clamp(40px, 7.2vw, 116px); line-height: 1.02; font-weight: 600; letter-spacing: -.035em;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, .25); }
+.dw-title > span { display: block; }
+.dw-l2 { font-family: "DW Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+html[lang="zh-CN"] .dw-title { letter-spacing: .02em; line-height: 1.2; }
+html[lang="zh-CN"] .dw-l2 { font-family: inherit; font-style: normal; font-weight: 600; }
+.dw-verse { margin: 34px 0 0; font-size: 15px; letter-spacing: .3em; color: var(--fg3); }
+.dw-verse em { margin-left: 10px; font-family: "DW Serif", Georgia, serif; letter-spacing: .02em; }
+.dw-hint { position: absolute; left: 50%; top: calc(100vh - 72px); transform: translateX(-50%); margin: 0;
+  display: flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--fg2); }
+.dw-hint i { position: relative; width: 1px; height: 34px; overflow: hidden; background: var(--line2); }
+.dw-hint i::after { content: ""; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--fg);
+  animation: dw-drip 2.2s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes dw-drip { to { top: 100%; } }
+
+/* ---------- morning: the author ---------- */
+.dw-day { position: relative; min-height: 100vh; padding: 14vh 0 0; }
+.dw-wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+.dw .hp-author-grid { margin-top: 0; }
+.dw .hp-avatar { box-shadow: 0 0 0 1px var(--line2), 0 24px 60px -24px rgba(0, 0, 0, .45); }
+.dw .hp-au-ctas { margin: 48px 0 96px; }
+.dw .hp-foot { border-top-color: var(--line); }
+
+/* without WebGL: a painted sky, and the author on a plain morning page */
+html:not(.gl-on) .dw-dawn { background: linear-gradient(#05070f 0%, #161a30 45%, #3a2a3d 70%, #b25a32 100%); }
+html:not(.gl-on) body.dw { background: #ecebe8; }
+
+@media (prefers-reduced-motion: reduce) { .dw-hint i::after { animation: none; } }
+@media (max-width: 640px) {
+  .dw-dawn { height: 200vh; }
+  .dw-verse { letter-spacing: .16em; }
+  .dw-day { padding-top: 10vh; }
+}

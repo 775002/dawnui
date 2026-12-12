@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Author — DawnUI</title>
+<meta name="description" content="清晨方白晓 (Fang Baixiao in the morning), the author of DawnUI: motion design, component libraries and product launch videos. Contact and collaboration.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../site/mark.svg" type="image/svg+xml">
+<script>
+  // theme before first paint: saved choice, else light
+  (function () { var t = localStorage.getItem('dawnui-theme') || localStorage.getItem('uim-site-theme'); document.documentElement.dataset.theme = t || 'light'; })();
+</script>
+<link rel="stylesheet" href="../lib/base.css">
+<link rel="stylesheet" href="../lib/set-05.css">
+<link rel="stylesheet" href="../site/site.css">
+<link rel="stylesheet" href="../site/dawn/author.css">
+<link rel="modulepreload" href="../site/dawn/vendor/three/three.core.js">
+<script type="importmap">{ "imports": { "three": "../site/dawn/vendor/three/three.module.js" } }</script>
+</head>
+<body class="dw" data-page="author">
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="hp-nav">
+  <div class="hp-nav-in">
+    <a class="hp-brand" href="../" aria-label="DawnUI">
+      <svg class="hp-brand-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true">
+        <rect width="32" height="10" rx="5" fill="currentColor"/>
+        <circle class="hp-dawn" cx="39" cy="5" r="5"/>
+        <rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/>
+      </svg>
+      <span data-en="DawnUI" data-zh="DawnUI">DawnUI</span>
+    </a>
+    <nav class="hp-links" aria-label="Pages">
+      <a href="../" data-page="home"><span data-en="Home" data-zh="首页">Home</span></a>
+      <a href="../components/" data-page="components"><span data-en="Components" data-zh="组件">Components</span></a>
+      <a href="../#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
+      <a href="../works/" data-page="works"><span data-en="Works" data-zh="作品">Works</span></a>
+      <a href="../author/" data-page="author"><span data-en="Author" data-zh="作者">Author</span></a>
+    </nav>
+    <div class="hp-tools">
+      <div class="hp-lang" id="langSeg" aria-label="Language">
+        <button data-lang="en">EN</button>
+        <button data-lang="zh">中</button>
+      </div>
+      <button class="hp-theme" id="themeBtn" role="switch" aria-checked="false" aria-label="Dark mode"></button>
+      <a class="hp-gh" data-repo href="https://github.com/" target="_blank" rel="noopener" aria-label="DawnUI on GitHub, 0 stars">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span class="hp-gh-txt">GitHub</span>
+        <span class="hp-gh-stars"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.31l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92z"/></svg><b data-stars>0</b></span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- first light: the opening screen stays while the sun comes up (site/dawn/author.js) -->
+  <section class="dw-dawn" id="dawn">
+    <div class="dw-pin">
+      <h1 class="dw-title">
+        <span class="dw-l1" data-split data-en="From dawn to daylight," data-zh="从清晨，到天光，">From dawn to daylight,</span>
+        <span class="dw-l2" data-split data-en="until the east is fully lit." data-zh="直到东方既白。">until the east is fully lit.</span>
+      </h1>
+      <p class="dw-verse" aria-hidden="true">不知东方之既白 <em>Su Shi · 1082</em></p>
+    </div>
+    <p class="dw-hint"><i></i><span data-en="Scroll for daylight" data-zh="向下滚动，等天亮">Scroll for daylight</span></p>
+  </section>
+
+  <!-- morning: the author -->
+  <section class="dw-day" id="day">
+    <div class="dw-wrap">
+      <div class="hp-author-grid">
+        <div class="hp-au-me" data-reveal>
+          <img class="hp-avatar" src="../site/avatar.jpg" width="112" height="112" alt="清晨方白晓">
+          <h2 class="hp-who"><span data-en="Fang Baixiao in the morning" data-zh="清晨方白晓">Fang Baixiao in the morning</span></h2>
+          <p class="hp-who-alt"><span data-en="清晨方白晓" data-zh="Fang Baixiao in the morning">清晨方白晓</span></p>
+          <p class="hp-bio"><span data-en="I design and build the small moments of an interface: the press, the pull, the little confirmation. DawnUI is where I collect them, so you can use them too." data-zh="我设计和制作界面里那些微小的瞬间：一次按压、一次拖拽、一个小小的确认。DawnUI 是我收集它们的地方，也希望它们能为你所用。">I design and build the small moments of an interface: the press, the pull, the little confirmation. DawnUI is where I collect them, so you can use them too.</span></p>
+        </div>
+
+        <div class="hp-au-col" data-reveal data-delay="0.08">
+          <p class="hp-kicker"><span data-en="Work with me" data-zh="合作方向">Work with me</span></p>
+          <ul class="hp-au-list hp-au-svc">
+          <li><a href="mailto:csuyincs@gmail.com?subject=Motion%20design"><b><span data-en="Motion design" data-zh="动效设计">Motion design</span></b><small><span data-en="UI micro-interactions and transitions, delivered as working code." data-zh="界面微交互与转场，交付可运行的代码。">UI micro-interactions and transitions, delivered as working code.</span></small><i aria-hidden="true">→</i></a></li>
+          <li><a href="mailto:csuyincs@gmail.com?subject=Component%20libraries"><b><span data-en="Component libraries" data-zh="组件库">Component libraries</span></b><small><span data-en="Animated components for your product and design system." data-zh="为你的产品与设计系统定制带动效的组件。">Animated components for your product and design system.</span></small><i aria-hidden="true">→</i></a></li>
+          <li><a href="mailto:csuyincs@gmail.com?subject=Product%20launch%20videos"><b><span data-en="Product launch videos" data-zh="产品发布视频">Product launch videos</span></b><small><span data-en="Launch films and social cuts, made from your real interface." data-zh="发布片与社媒短片，用你真实的界面制作。">Launch films and social cuts, made from your real interface.</span></small><i aria-hidden="true">→</i></a></li>
+          </ul>
+        </div>
+
+        <div class="hp-au-col" id="find" data-reveal data-delay="0.16">
+          <p class="hp-kicker"><span data-en="Find me" data-zh="联系方式">Find me</span></p>
+          <a class="hp-au-mail" href="mailto:csuyincs@gmail.com">csuyincs@gmail.com</a>
+          <ul class="hp-au-list hp-au-links">
+            <li><a href="https://x.com/Jesusr7qxo" target="_blank" rel="noopener"><span>X</span><span>@Jesusr7qxo</span><em>↗</em></a></li>
+            <li><button type="button" data-copy="清晨方白晓"><span><span data-en="REDnote" data-zh="小红书">REDnote</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
+            <li><button type="button" data-copy="清晨方白晓"><span><span data-en="Douyin" data-zh="抖音">Douyin</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
+            <li><button type="button" data-copy="清晨方白晓"><span><span data-en="WeChat Official Account" data-zh="微信公众号">WeChat Official Account</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
+          </ul>
+          <p class="hp-au-hint"><span data-en="Same name everywhere: search 清晨方白晓." data-zh="各平台同名：搜索「清晨方白晓」。">Same name everywhere: search 清晨方白晓.</span></p>
+        </div>
+      </div>
+
+      <div class="hp-ctas hp-left hp-au-ctas" data-reveal>
+        <a class="hp-btn hp-primary" href="mailto:csuyincs@gmail.com"><span data-en="Email me" data-zh="给我发邮件">Email me</span></a>
+        <a class="hp-btn hp-ghost" href="../works/"><span data-en="See my works" data-zh="看看我的作品">See my works</span></a>
+      </div>
+
+      <aside class="hp-tip" data-reveal aria-labelledby="tipTitle">
+        <div class="hp-tip-txt">
+          <p class="hp-tip-k"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h13v4.5A5.5 5.5 0 0 1 11.5 19h-2A5.5 5.5 0 0 1 4 13.5V9Zm13 1.5h1.5a2.5 2.5 0 0 1 0 5H16.6M8 3.5c0 1 1 1.2 1 2.2M12 3.5c0 1 1 1.2 1 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-en="WeChat Pay" data-zh="微信支付">WeChat Pay</span></p>
+          <h3 id="tipTitle"><span data-en="Buy me a coffee" data-zh="请我喝杯咖啡">Buy me a coffee</span></h3>
+          <p><span data-en="If DawnUI saved you some time, you can treat me to a coffee. Entirely optional, always appreciated." data-zh="如果 DawnUI 帮你省了点时间，可以请我喝杯咖啡。完全随意，都很感谢。">If DawnUI saved you some time, you can treat me to a coffee. Entirely optional, always appreciated.</span></p>
+          <p class="hp-tip-how"><span data-en="Scan with WeChat. In WeChat on your phone, long-press the code." data-zh="用微信扫一扫。在手机微信里，长按二维码即可识别。">Scan with WeChat. In WeChat on your phone, long-press the code.</span></p>
+        </div>
+        <img class="hp-tip-qr" src="../site/tip-qr.png" width="320" height="320" loading="lazy" alt="WeChat Pay code for 清晨方白晓">
+      </aside>
+
+    <footer class="hp-foot">
+      <span><span data-en="DawnUI" data-zh="DawnUI">DawnUI</span> · © 2026 <span data-en="Fang Baixiao in the morning" data-zh="清晨方白晓">Fang Baixiao in the morning</span></span>
+      <span class="hp-foot-links">
+        <a href="../"><span data-en="Home" data-zh="首页">Home</span></a>
+        <a href="../#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
+        <a href="../works/"><span data-en="Works" data-zh="作品">Works</span></a>
+        <a href="../components/"><span data-en="Components" data-zh="组件">Components</span></a>
+        <a data-license href="#"><span data-en="License" data-zh="协议">License</span></a>
+        <a data-repo href="https://github.com/" target="_blank" rel="noopener"><span data-en="Source" data-zh="源码">Source</span></a>
+      </span>
+    </footer>
+    </div>
+  </section>
+</main>
+
+<script src="../lib/core.js"></script>
+<script src="../lib/set-05.js"></script>
+<script src="../site/nav.js"></script>
+<script src="../site/dawn/vendor/gsap/gsap.min.js"></script>
+<script src="../site/dawn/vendor/gsap/ScrollTrigger.min.js"></script>
+<script src="../site/dawn/vendor/gsap/SplitText.min.js"></script>
+<script src="../site/dawn/vendor/lenis/lenis.min.js"></script>
+<script>applyLang(LANG);</script>
+<script type="module" src="../site/dawn/author.js"></script>
+</body>
+</html>
