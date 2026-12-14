@@ -34,7 +34,7 @@ const Gallery = (() => {
     requestAnimationFrame(frame);
   });
 
-  /* Components are built the first time they come near the screen, so a page of 180 starts light. */
+  /* Components are built the first time they come near the screen, so a page of 187 starts light. */
   function build(e) {
     if (e.built) return;
     e.built = true;
@@ -235,8 +235,8 @@ const Gallery = (() => {
 <title>DawnUI — ${esc(e.it.en)}</title>
 <style>
 ${css.map(c => noTag(c, 'style')).join('\n')}
-html, body { margin: 0; min-height: 100%; }
-body { display: grid; place-items: center; background: #0a0a0a; }
+html, body { margin: 0; }
+body { display: grid; place-items: center; background: #0a0a0a; min-height: 100vh; }
 #slot { width: 160px; height: 136px; display: grid; place-items: center; }
 </style>
 </head>

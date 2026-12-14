@@ -1,4 +1,4 @@
-/* DawnUI — the components page: all 180 in one grid, filtered by type, set, behaviour and search.
+/* DawnUI — the components page: all 187 in one grid, filtered by type, set, behaviour and search.
    Filters live in the URL (?type=sliders&set=07&mode=hands&q=dial), so any view can be linked to. */
 (() => {
   const G = Gallery;

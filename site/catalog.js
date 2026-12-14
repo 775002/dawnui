@@ -13,6 +13,7 @@ const CATALOG = (() => {
     { key: 'loaders', en: 'Loaders & progress', zh: '加载与进度' },
     { key: 'status', en: 'Status & feedback', zh: '状态与反馈' },
     { key: 'text', en: 'Text & numbers', zh: '文字与数字' },
+    { key: 'charts', en: 'Charts & data', zh: '图表与数据' },
   ];
 
   const TYPE = {
@@ -36,6 +37,8 @@ const CATALOG = (() => {
     '08': `buttons loaders inputs status menus toggles status loaders buttons loaders inputs status
            loaders toggles status buttons buttons sliders buttons inputs sliders loaders inputs loaders
            status buttons inputs status loaders buttons sliders menus buttons lists buttons inputs`,
+    // 06 Dashboard (Relay)
+    '09': `status charts charts charts lists charts text`,
   };
   for (const k in TYPE) TYPE[k] = TYPE[k].trim().split(/\s+/);
 
@@ -45,6 +48,7 @@ const CATALOG = (() => {
     '05': ['Timed micro-interactions: loaders, reactions, toggles, status and text.', '按节奏循环的微交互：加载、点赞、开关、状态与文字。'],
     '06': ['Operated, not watched: mechanisms borrowed from gears, latches, cameras and records.', '可以亲手操作：从齿轮、卡扣、相机和唱片里借来的机械原理。'],
     '07': ['Atomic web controls done precisely: sliders, pickers, menus, inputs and switches.', '精确的原子级网页控件：滑块、选择器、菜单、输入框与开关。'],
+    '09': ['Data widgets from an agent dashboard: counters, charts, a gauge, a task list and live spend.', '来自智能体面板的数据组件：计数、图表、仪表、任务列表与实时花费。'],
     '08': ['Everyday components real products ship: buttons, badges, sheets, uploads and status.', '真实产品里天天用到的组件：按钮、徽标、面板、上传与状态。'],
   };
 
