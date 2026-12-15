@@ -8,10 +8,28 @@ if(typeof Gallery==='undefined'||document.getElementById('mg'))return;
 const G=Gallery,home=document.querySelector('.hp-hero');
 const navEl=document.querySelector('.hp-nav');
 if(!navEl)return;
+const GALLERY_URL=new URL('../components/',document.currentScript.src).href;
 const VIEWER=new URL('moss/viewer.html',document.currentScript.src).href;
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff.]+/g,' ').trim();
 const compact=s=>norm(s).replaceAll(' ','');
 const dict=[
+ ['Glass Metrics',/流体玻璃|液态玻璃|fluid ?glass/],
+ ['Thermostat',/温控|空调|thermostat/],
+ ['Energy Bars',/用电|能耗|energy bars/],
+ ['Dot Revenue',/点阵收入|收入点阵|dot revenue/],
+ ['Plan Picker',/套餐|plan picker/],
+ ['Spending Donut',/环形图|支出分布|donut chart/],
+ ['Savings Goals',/储蓄|存钱|savings goals/],
+ ['Private Balance',/隐私账户|隐藏余额|private balance/],
+ ['Matrix Digits',/点阵数字|matrix digits/],
+ ['Day Timeline',/日程|时间轴|day timeline/],
+ ['Paired Ranges',/区间图|双序列|paired ranges/],
+ ['Scan Pulse',/扫描状态|扫描环|scan pulse/],
+ ['Signal Monitor',/多通道|信号监测|signal monitor/],
+ ['Forecast Band',/预测|forecast/],
+ ['Command Search',/命令搜索|命令面板|command (search|palette)/],
+ ['Approval Queue',/审批|approval queue/],
+ ['Export Panel',/导出|export panel/],
  ['Detent Dial',/旋钮|拨盘|dial|knob/],
  ['Download Ring',/下载.*进度|download progress/],
  ['Vernier Slider',/游标|精度|精密|精确|微调|精细|精调|细调|小数|卡尺|0\.1|精準|精准|precision|precise|fine.?tun|fine.?control|vernier|accurat|tenths/],
@@ -50,10 +68,10 @@ const dict=[
  ['Optimistic Switch',/乐观更新|optimistic/],
  ['Number Scrub',/数字拖动|拖.*数字|拖.*数值|scrub.*number/]
 ];
-const types={buttons:/button|action|按钮|按键/,sliders:/slider|slide bar|滑块|滑条|旋钮|拨盘|调节器|dial/,toggles:/toggle|switch|check box|checkbox|开关|勾选|复选/,menus:/menu|navigation|菜单|侧栏|导航/,loaders:/loading|loader|waiting|spinner|加载|等待|进度|转圈/,lists:/card|list|卡片|列表/,inputs:/input|form field|输入|表单|文本框/,status:/status|feedback|状态|反馈/,text:/numbers|typography|数字|文字/};
+const types={charts:/charts?|图表|柱状图|环形图/,buttons:/button|action|按钮|按键/,sliders:/slider|slide bar|滑块|滑条|旋钮|拨盘|调节器|dial/,toggles:/toggle|switch|check box|checkbox|开关|勾选|复选/,menus:/menu|navigation|菜单|侧栏|导航/,loaders:/loading|loader|waiting|spinner|加载|等待|进度|转圈/,lists:/card|list|卡片|列表/,inputs:/input|form field|输入|表单|文本框/,status:/status|feedback|状态|反馈/,text:/numbers|typography|数字|文字/};
 const index=G.entries.map(e=>{const it=e.it,ty=G.typeOf[e.type];
 return {e,title:[compact(it.en),compact(it.zh)],set:[compact(e.set.name.en),compact(e.set.name.zh)],manual:e.hands,
- lab:norm([it.en,it.zh].join(' ')),body:norm([it.dEn,it.dZh,...(it.how||[]),ty.en,ty.zh].join(' '))}});
+ lab:norm([it.en,it.zh].join(' ')),body:norm([it.searchAliases || "", e.sourceName.en, e.sourceName.zh, it.dEn,it.dZh,...(it.how||[]),ty.en,ty.zh].join(' '))}});
 function rank(raw){
  const q=norm(raw),k=compact(q);if(!k)return[];
  const names=new Set(dict.filter(x=>x[1].test(q)).map(x=>x[0])),cats=Object.keys(types).filter(z=>types[z].test(q));
@@ -241,11 +259,17 @@ let press=null;
 openBtn.addEventListener('touchstart',e=>{press=e.touches[0]?.clientX},{passive:true});
 openBtn.addEventListener('touchend',e=>{if(press!==null&&e.changedTouches[0]?.clientX-press>22){if(e.cancelable)e.preventDefault();fold(true)}press=null},{passive:false});
 const phone=matchMedia('(max-width: 900px)');
+const wideItem=document.querySelector('.hp-main .hp-wide-item');
 // Mobile: rest at the lower right. Avoid a link's center where a small rise suffices.
 let parked=0,parkJob=0;
 function park(){
  parkJob=0;if(!phone.matches||!pane.hidden||openBtn.hidden||Z.open)return;
- const rect=openBtn.getBoundingClientRect(),top=rect.top+parked,bottom=rect.bottom+parked;
+ const rect=rack.getBoundingClientRect(),top=rect.top+parked,bottom=rect.bottom+parked;
+ // Dock to the edge while a full-row editor or its controls are underneath.
+ const wide=wideItem?.getBoundingClientRect();
+ const dock=wide && wide.height>0 && wide.bottom>top-5 && wide.top<bottom+5;
+ rack.toggleAttribute('data-glass-edge',!!dock);
+ if(dock){parked=0;rack.style.setProperty('--mg-rise','0px');return}
  const rows=Array.from(document.querySelectorAll('#top a,#top button,#top summary,.hp-win-live,.hp-item-name')).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.right>rect.left-3&&r.top<bottom+3&&r.bottom>top-120);
  let best=Infinity,rest=0;
  for(let d=0;d<=108;d+=4){
@@ -262,6 +286,7 @@ function park(){
 }
 function queuePark(){if(phone.matches&&!parkJob)parkJob=requestAnimationFrame(park)}
 window.addEventListener('scroll',queuePark,{passive:true});
+if(wideItem)new ResizeObserver(queuePark).observe(wideItem);
 const nav=navEl;
 function sizeMount(){
  if(!frame)return;
@@ -362,8 +387,8 @@ function renderCard(e){
  if(!e){pick.hidden=true;slot.replaceChildren();return}
  pick.hidden=false;
  $('mgName').textContent=title(e);
- $('mgLink').href=(window.DawnOffline?'https://dawnuix.vercel.app/components/':'components/')+'?q='+encodeURIComponent(e.it.en);
- $('mgLabel').textContent=G.setNo(e.set)+' · '+String(e.i+1).padStart(2,'0')+'   /   '+L(e.set.name.en,e.set.name.zh);
+ $('mgLink').href=(window.DawnOffline?'https://dawnuix.vercel.app/components/':GALLERY_URL)+'?q='+encodeURIComponent(e.it.en);
+ $('mgLabel').textContent=G.setNo(e.set)+' · '+String(e.number).padStart(2,'0')+'   /   '+L(e.set.name.en,e.set.name.zh);
  const current=duplicate(e);
  if(slot.firstElementChild!==current.el)slot.replaceChildren(current.el);
  scale();source=G.fullSnippet(e).catch(()=>null);

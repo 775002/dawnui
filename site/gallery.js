@@ -7,17 +7,30 @@ const Gallery = (() => {
   const SITE = Nav.SITE;
 
   const setNo = s => s.no || s.id;
-  const sets = [...UIM.sets].sort((a, b) => setNo(a).localeCompare(setNo(b)));
+  const sources = [...UIM.sets].sort((a, b) => setNo(a).localeCompare(setNo(b)));
   const types = CATALOG.TYPES;
   const typeOf = Object.fromEntries(types.map(t => [t.key, t]));
 
   /* One entry per component, in set order: the library's item plus what the site filters on. */
   const entries = [];
-  sets.forEach(set => set.items.forEach((it, i) => {
-    const e = { it, set, sid: set.id, i, type: CATALOG.TYPE[set.id][i], hands: !!it.how, built: false, el: null };
-    it._e = e;
-    entries.push(e);
-  }));
+  // A collection can span source files. Keep sid/i local for animation and code export.
+  const sets = [];
+  const publicId = sid => ['11', '12'].includes(sid) ? '09' : sid;
+  sources.forEach(source => {
+    const sid = source.id, id = publicId(sid);
+    let set = sets.find(s => s.id === id);
+    if (!set) {
+      const name = id === '09' ? { en: 'Blocks', zh: '构件' } : source.name;
+      set = { id, no: setNo(source), name, items: [] };
+      sets.push(set);
+    }
+    source.items.forEach((it, i) => {
+      const number = set.items.push(it);
+      const e = { it, set, sid, i, number, sourceName: source.name, type: CATALOG.TYPE[sid][i], hands: !!it.how, built: false, el: null };
+      it._e = e;
+      entries.push(e);
+    });
+  });
 
   // ---------- the animation clock ----------
   /* core.js runs a set's rAF callbacks only while that set is UIM.active (one set is active at a
@@ -34,7 +47,7 @@ const Gallery = (() => {
     requestAnimationFrame(frame);
   });
 
-  /* Components are built the first time they come near the screen, so a page of 187 starts light. */
+  /* Components are built the first time they come near the screen, so a page of 205 starts light. */
   function build(e) {
     if (e.built) return;
     e.built = true;
@@ -71,23 +84,36 @@ const Gallery = (() => {
   function makeItem(e, { compact = false, onOpen } = {}) {
     const { it } = e;
     const item = $('article', 'hp-item');
-    const tile = $('div', 'hp-tile');
+    const wide = it.wide && !compact;
+    const tile = $('div', wide ? 'hp-feature' : 'hp-tile');
     tile.tabIndex = 0;
     tile.setAttribute('role', 'button');
     tile.setAttribute('aria-label', it.en);
     const stage = $('div', 'stage');
-    tile.append(
-      $('span', 'hp-tile-no', `${setNo(e.set)} · ${pad2(e.i + 1)}`),
-      stage,
-      $('span', 'label'),
-      $('span', 'hp-tile-open', icon('expand', 12, { sw: 2.2 })),
-    );
-    const txt = $('div', 'hp-item-txt',
-      `<h3 class="hp-item-name">${T(it.en, it.zh)}<small>${T(it.zh, it.en)}</small></h3>`
-      + (compact ? '' : `<p class="hp-item-desc">${T(it.dEn, it.dZh)}</p><div class="hp-tags">${tagsHTML(e)}</div>`));
-    item.append(tile, txt);
+    // Grid previews open the viewer. Keep their controls out of the tab order until then.
+    it.previewOnly = !!e.set.previewOnly && !compact;
+    if (it.previewOnly) stage.inert = true;
+    item.append(tile);
+    if (wide) {
+      item.classList.add('hp-wide-item');
+      const heading = $('div', 'hp-feature-heading',
+        icon('star', 15, { fill:'currentColor', sw:1.4 }) + T('Featured','精选作品')
+        + `<span class="hp-feature-open">${icon('expand', 14)}</span>`);
+      tile.append(heading, stage, $('span','label'));
+    } else {
+      tile.append(
+        $('span', 'hp-tile-no', `${setNo(e.set)} · ${pad2(e.number)}`),
+        stage,
+        $('span', 'label'),
+        $('span', 'hp-tile-open', icon('expand', 12, { sw: 2.2 })),
+      );
+      item.append($('div', 'hp-item-txt',
+        `<h3 class="hp-item-name">${T(it.en, it.zh)}<small>${T(it.zh, it.en)}</small></h3>`
+        + (compact ? '' : `<p class="hp-item-desc">${T(it.dEn, it.dZh)}</p><div class="hp-tags">${tagsHTML(e)}</div>`)));
+    }
     item.addEventListener('click', () => onOpen(e));
     tile.addEventListener('keydown', ev => {
+      if (ev.target !== tile) return;
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(e); }
     });
     Object.assign(it, { card: tile, stage });
@@ -111,7 +137,7 @@ const Gallery = (() => {
   const fileCache = new Map();
   const libText = p => {
     if (!fileCache.has(p)) {
-      fileCache.set(p, fetch(new URL(p, libRoot)).then(r => {
+      fileCache.set(p, fetch(new URL(p, libRoot), {cache:'no-cache'}).then(r => {
         if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
         return r.text();
       }));
@@ -137,7 +163,7 @@ const Gallery = (() => {
   );
   const standaloneCore = s => safeStorage(trimCore(s));
 
-  /* Sets 04/05/06/08 keep all 36 components in one file. Pull out just the selected def(...) call
+  /* Sets 04/05/06/08/09/11 keep their components in one file. Pull out just the selected def(...) call
      (plus the set's shared prelude: registration, helpers, the set-06 engine) so the standalone copy
      carries one component, not the whole set. */
   function componentJs(text, index) {
@@ -211,6 +237,7 @@ const Gallery = (() => {
 
   const fullCache = new Map();
   async function fullSnippet(e) {
+    if (e.it.standalone) return e.it.standalone(e.it.stage, libText);
     const key = `${e.sid}:${e.i}`;
     if (!fullCache.has(key)) {
       const f = CATALOG.files(e.sid, e.i);
@@ -264,7 +291,7 @@ UIM.building = null;
   async function fill() {
     if (!Z.open) return;
     const e = Z.set.items[Z.i]._e, seq = ++fillSeq;
-    Z.el.querySelector('.z-num').textContent = `${setNo(e.set)} · ${pad2(e.i + 1)}   ${Z.i + 1} / ${Z.set.items.length}`;
+    Z.el.querySelector('.z-num').textContent = `${setNo(e.set)} · ${pad2(e.number)}   ${Z.i + 1} / ${Z.set.items.length}`;
     zTags.innerHTML = tagsHTML(e);
     zCode.textContent = L('Building the full file…', '正在生成完整文件…');
     if (zCopyFull) zCopyFull.disabled = true;
@@ -344,5 +371,5 @@ UIM.building = null;
   /* Call once the page has built its own content. */
   const boot = () => applyLang(LANG);
 
-  return { SITE, sets, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, fullSnippet, boot };
+  return { SITE, sets, publicId, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, fullSnippet, boot };
 })();

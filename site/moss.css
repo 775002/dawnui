@@ -146,12 +146,6 @@
 }
 @media(max-width:380px){
  :root{--mg-size:48px;--mg-right:max(4px,env(safe-area-inset-right))}
- @media(max-width:350px){.hp-nav .hp-gh-stars{display:none}}
- .hp-nav .hp-gh{padding-inline:8px}
- .hp-nav .hp-nav-in{gap:7px;padding-inline:11px}
- .hp-nav .hp-tools{gap:4px}
- .hp-nav .hp-brand{gap:7px}
- .hp-nav .hp-theme{scale:.88}
 }
 
 @media(max-width:900px){#mgRack:not([data-open]):not([data-folded]){bottom:calc(var(--mg-safe) + var(--mg-rise,0px))}}

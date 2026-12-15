@@ -20,7 +20,7 @@
   document.getElementById('setLinks').innerHTML = G.sets.map(s => {
     const [en, zh] = CATALOG.ABOUT[s.id] || ['', ''];
     return `<a class="hp-set-row" href="components/?set=${s.id}"><span class="hp-pn">${G.setNo(s)}</span>`
-      + `<b>${T(s.name.en, s.name.zh)}</b><p>${T(en, zh)}</p><span>${T(`${s.items.length} components`, `${s.items.length} 个组件`)}</span></a>`;
+      + `<b>${T(s.name.en, s.name.zh)}</b><p>${T(en, zh)}</p><span>${T(s.items.length === 1 ? '1 component' : `${s.items.length} components`, `${s.items.length} 个组件`)}</span></a>`;
   }).join('');
 
   // ---------- license ----------

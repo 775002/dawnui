@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DawnUI · 应用</title>
+<link rel="icon" href="../site/mark.svg">
+<script>document.documentElement.dataset.theme=localStorage.getItem('dawnui-theme')||'light'</script>
+<link rel="stylesheet" href="../lib/base.css">
+<link rel="stylesheet" href="../lib/set-05.css">
+<link rel="stylesheet" href="../site/site.css?v=three">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans)}
+a{text-decoration:none;color:inherit}
+button{font:inherit;background:transparent;color:inherit;border:0;cursor:pointer;padding:0}
+main{max-width:var(--max);margin:auto;padding:clamp(36px,5vw,70px) 20px 68px}
+.heading, .caption, .viewer nav a, .controls,.switch, .viewer button{display:flex;align-items:center}
+.heading{justify-content:space-between;gap:18px;margin-bottom:24px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(34px,3.2vw,48px);line-height:1.15;letter-spacing:-.045em;margin:0}
+
+
+.viewer button:hover{background:var(--chip)}
+
+small{font:12px var(--mono);opacity:.65}
+#cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:34px 20px}
+#cards a{grid-column:span 2;min-width:0}
+#cards [data-kind=creative]{grid-column:span 3}
+.cover{width:100%;aspect-ratio:10/7;overflow:hidden;border-radius:15px;position:relative;box-shadow:0 3px 6px #19191508,0 10px 28px -15px #28231633}
+.cover:after{content:'';position:absolute;inset:0;border:1px solid #1c1c171a;border-radius:inherit}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.caption{padding:15px 1px 0;gap:10px;line-height:1.35}
+.caption b{font-size:16px;font-weight:620;letter-spacing:-.02em}
+.caption span{color:var(--fg2);font-size:13px}
+.caption em{font:20px/1 Arial;margin-left:auto;transition:transform .2s}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #cards a:hover img{transform:scale(1.035)}
+ #cards a:hover em{color:var(--dawn);transform:translate(2px,-2px)}
+}
+.viewer{position:fixed;inset:0;background:var(--chip);z-index:60}
+.viewer nav{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;height:56px;background:var(--bg);border-bottom:1px solid var(--line);padding:0 2%;font-size:13px}
+.viewer nav a{width:max-content;font-weight:600;gap:8px}
+.viewer button{padding:0 10px;height:32px;border-radius:8px;justify-content:center}
+.viewer nav a:hover{color:var(--dawn)}
+.switch{gap:8px}
+.switch button{font:23px/1 Arial;width:32px}
+.switch strong{text-align:center;font-size:15px}
+.controls{justify-content:end;gap:5px}
+.controls button{border:1px solid var(--line2)}
+#canvas{position:absolute;inset:56px 0 0;overflow:auto}
+#box{position:relative;margin:auto;overflow:hidden;border-radius:16px;box-shadow:0 1px 1px #0001,0 13px 34px -12px #1112,0 0 0 1px #0001}
+#box.pending{visibility:hidden}
+iframe{border:0;display:block;transform-origin:top left;width:1280px;height:896px}
+.viewer.creative #canvas{overflow:hidden}
+.viewer.creative #box{height:100%!important;width:100%!important;border-radius:0}
+.viewer.creative iframe{width:100%;height:100%}
+[hidden]{display:none!important}
+@media(max-width:980px){
+ #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
+ #cards a,#cards [data-kind=creative]{grid-column:span 1}
+ .controls button{padding:0 6px}
+}
+@media(max-width:720px){
+ .viewer nav{height:48px;padding:0 8px;gap:0}
+ #canvas{inset:48px 0 0}
+ #box{border-radius:0}
+ iframe{width:100%;height:100%}
+ .switch small,#fit,.viewer nav a span,#reload{display:none}
+ .switch strong{font-size:12px}
+ .switch button{width:29px}
+ .controls button{font-size:12px;padding:0 5px}
+ .switch{gap:1px}
+ .viewer nav a{font-size:20px;padding:5px}
+ .heading{padding-bottom:16px;margin-bottom:18px}
+
+ .caption{gap:6px}
+}
+@media(max-width:610px){
+ main{padding:32px 16px 44px}
+ #cards{grid-template-columns:1fr}
+ .caption{padding-top:12px;gap:10px}
+ .caption b{font-size:15px}
+ .caption span{font-size:12px}
+
+
+}
+@media(max-width:360px){.caption{gap:6px}.caption b{font-size:14px}.caption span{font-size:11px}}
+.total{font:16px var(--mono);color:var(--fg2)}
+.local-tabs{display:flex;align-items:center;gap:8px}
+.local-tabs a{font-size:14px;padding:7px 12px;border-radius:18px;color:var(--fg2)}
+.local-tabs [aria-current]{background:var(--chip);color:var(--fg)}
+@media(max-width:600px){
+ .local-tabs{gap:0}
+ .local-tabs a{font-size:12px;padding:7px}
+ .portable .hp-brand{font-size:14px;gap:3px}
+ .portable .hp-nav-in{padding-inline:10px;gap:3px}
+ .portable .hp-brand svg{display:none}
+ .portable .hp-lang button{padding-inline:5px}
+}
+</style>
+</head>
+<body data-page="apps">
+<header class="hp-nav">
+  <div class="hp-nav-in">
+    <a class="hp-brand" href="../" aria-label="DawnUI">
+      <svg class="hp-brand-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true">
+        <rect width="32" height="10" rx="5" fill="currentColor"/>
+        <circle class="hp-dawn" cx="39" cy="5" r="5"/>
+        <rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/>
+      </svg>
+      <span data-en="DawnUI" data-zh="DawnUI">DawnUI</span>
+    </a>
+    <nav class="hp-links" aria-label="Pages">
+      <a href="../" data-page="home"><span data-en="Home" data-zh="首页">Home</span></a>
+      <a href="../components/" data-page="components"><span data-en="Components" data-zh="组件">Components</span></a>
+      <a href="../#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
+      <a href="../works/" data-page="works"><span data-en="Works" data-zh="作品">Works</span></a>
+      <a href="../author/" data-page="author"><span data-en="Author" data-zh="作者">Author</span></a>
+    </nav>
+    <div class="hp-tools">
+      <div class="hp-lang" id="langSeg" aria-label="Language">
+        <button data-lang="en">EN</button>
+        <button data-lang="zh">中</button>
+      </div>
+      <button class="hp-theme" id="themeBtn" role="switch" aria-checked="false" aria-label="Dark mode"></button>
+      <a class="hp-gh" data-repo href="https://github.com/" target="_blank" rel="noopener" aria-label="DawnUI on GitHub, 0 stars">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        <span class="hp-gh-txt">GitHub</span>
+        <span class="hp-gh-stars"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.31l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92z"/></svg><b data-stars>0</b></span>
+      </a>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="heading">
+    <h1>应用</h1><small class="total"></small>
+  </div>
+  <section id="cards"></section>
+</main>
+<aside class="viewer" hidden>
+  <nav>
+    <a href="#">← <span>应用</span></a>
+    <div class="switch"><button id="prev">‹</button><strong></strong><small></small><button id="next">›</button></div>
+    <div class="controls">
+      <button id="lang">EN</button><button id="tour" hidden>导览</button><button id="fit">铺满宽度</button>
+      <button id="reload"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 5"/></svg></button>
+    </div>
+  </nav>
+  <div id="canvas"><div id="box"></div></div>
+</aside>
+<script src="../lib/core.js"></script>
+<script src="../lib/set-05.js"></script>
+<script src="../site/nav.js?v=three"></script>
+<script>
+(()=>{
+const pages=[{"key": "workspace", "kind": "apps", "zh": "AI 工作台", "en": "AI Workspace", "color": "#e6e7e6", "src": "../web/apps/workspace.html", "tour": "atlas", "cover": "../web/shots/workspace.jpg", "coverEn": "../web/shots/workspace-en.jpg"}, {"key": "home", "kind": "apps", "zh": "智能家居", "en": "Smart Home", "color": "#d6c8b8", "src": "../web/apps/home.html", "cover": "../web/shots/home.jpg", "coverEn": "../web/shots/home-en.jpg"}, {"key": "creator", "kind": "apps", "zh": "创作者平台", "en": "Creator Studio", "color": "#d7d0f0", "src": "../web/apps/creator.html", "cover": "../web/shots/creator.jpg", "coverEn": "../web/shots/creator-en.jpg"}, {"key": "health", "kind": "apps", "zh": "医疗监测", "en": "Health Monitor", "color": "#f0d6cd", "src": "../web/apps/health.html", "tour": "med", "cover": "../web/shots/health.jpg", "coverEn": "../web/shots/health-en.jpg"}, {"key": "subscriptions", "kind": "apps", "zh": "订阅分析", "en": "Subscriptions", "color": "#48494c", "src": "../web/apps/subscriptions.html", "cover": "../web/shots/subscriptions.jpg", "coverEn": "../web/shots/subscriptions-en.jpg"}, {"key": "finance", "kind": "apps", "zh": "个人财务", "en": "Personal Finance", "color": "#bac6b2", "src": "../web/apps/finance.html", "cover": "../web/shots/finance.jpg", "coverEn": "../web/shots/finance-en.jpg"}];
+const $ = s => document.querySelector(s)
+const stage = $('.viewer'), box = $('#box'), canvas = $('#canvas')
+const portable = document.body.dataset.page === 'portable'
+const sections = {apps:['Applications','应用'],creative:['Creative','创意']}
+const defaultSection = portable ? 'apps' : document.body.dataset.page
+let section = defaultSection
+let current, frame, wide = false, observer, scrollYBefore = 0
+const list = () => pages.filter(p => p.kind === section)
+const name = p => L(p.en, p.zh)
+const arrows = direction => {
+  const items = list()
+  location.hash = items[(items.indexOf(current) + direction + items.length) % items.length].key
+}
+for (const p of pages) {
+  const card = document.createElement('a')
+  card.dataset.kind = p.kind
+  card.href = '#' + p.key
+  card.innerHTML = '<div class="cover"><img alt="" width="1280" height="896"></div><div class="caption"><b></b><span></span><em aria-hidden="true">↗</em></div>'
+  card.querySelector('.cover').style.background = p.color
+  p.card = card
+  $('#cards').append(card)
+}
+function labels() {
+  const title = L(...sections[section])
+  $('h1').textContent = $('.viewer nav a span').textContent = title
+  $('.total').textContent = pad2(list().length)
+  $('.viewer nav a').href = portable ? '#' + section : '#'
+  $('.viewer nav a').ariaLabel = L('Back to ' + title,'返回' + title)
+  for (const a of document.querySelectorAll('.local-tabs a')) {
+    if(a.hash === '#' + section) a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
+  for (const p of pages) {
+    p.card.hidden = p.kind !== section
+    if (p.card.hidden) continue
+    const img = p.card.querySelector('img')
+    const src = LANG === 'en' ? p.coverEn || p.cover : p.cover
+    if (img.getAttribute('src') !== src) img.src = src
+    p.card.querySelector('b').textContent = name(p)
+    p.card.querySelector('.caption span').textContent = p.kind === 'creative' ? L(p.detailEn,p.detailZh) : L(p.zh,p.en)
+  }
+  const pageTitle = current ? name(current) : title
+  document.title = 'DawnUI · ' + pageTitle
+  $('.switch strong').textContent = pageTitle
+  $('#prev').ariaLabel = L('Previous','上一页')
+  $('#next').ariaLabel = L('Next','下一页')
+  $('#reload').ariaLabel = $('#reload').title = L('Reload','重新载入')
+  $('#lang').textContent = L('中文','EN')
+  $('#fit').textContent = wide ? L('Fit window','适应窗口') : L('Fit width','铺满宽度')
+  if (frame) {
+    frame.title = pageTitle
+    frame.contentWindow?.DawnLocale?.set(LANG)
+    reflect()
+  }
+}
+function reflect() {
+  if (!current?.tour) return
+  const running = frame.contentDocument?.getElementById(current.tour)?.dataset.playing === 'true'
+  $('#tour').textContent = running ? L('Stop','停止') : L('Tour','导览')
+}
+function resize() {
+  if (!frame) return
+  const w = canvas.clientWidth, h = canvas.clientHeight
+  const fluid = w <= 720 || current.kind === 'creative'
+  const scale = fluid ? 1 : Math.min((w-32)/1280, wide ? Infinity : (h-32)/896)
+  box.style.width = (fluid ? w : 1280*scale) + 'px'
+  box.style.height = (fluid ? h : 896*scale) + 'px'
+  box.style.marginTop = (fluid ? 0 : Math.max(16,(h-896*scale)/2)) + 'px'
+  frame.style.transform = 'scale(' + scale + ')'
+}
+function route() {
+  const last = current
+  observer?.disconnect()
+  if (!last) scrollYBefore = window.scrollY
+  box.replaceChildren()
+  frame = null
+  current = pages.find(p => p.key === location.hash.slice(1))
+  const hash = location.hash.slice(1)
+  section = current?.kind || (portable && hash === 'creative' ? 'creative' : defaultSection)
+  stage.hidden = !current
+  $('main').hidden = !!current
+  $('.hp-nav').hidden = !!current
+  labels()
+  if (!current) {
+    if (last && last.kind === section) {
+      window.scrollTo({top:scrollYBefore,behavior:'instant'})
+      last.card.focus({preventScroll:true})
+    }
+    return
+  }
+  const creative = current.kind === 'creative'
+  stage.classList.toggle('creative',creative)
+  $('#lang').hidden = $('#fit').hidden = creative
+  $('#tour').hidden = !current.tour
+  $('.switch small').textContent = pad2(list().indexOf(current)+1) + ' / ' + pad2(list().length)
+  canvas.scrollTop = 0
+  box.classList.add('pending')
+  // Replacing the frame also stops any audio and discards the previous site's WebGL context.
+  const child = frame = document.createElement('iframe')
+  child.title = name(current)
+  child.onload = () => {
+    if (child !== frame) return
+    const doc = child.contentDocument
+    box.classList.remove('pending')
+    if (!doc) return
+    child.contentWindow.DawnLocale?.set(LANG)
+    if (current.tour) {
+      doc.addEventListener('click', e => {
+        const l = e.target.closest('[data-set-language]')?.dataset.setLanguage
+        if (l && l !== LANG) applyLang(l)
+      })
+      const node = doc.getElementById(current.tour)
+      observer = new MutationObserver(reflect)
+      if (node) observer.observe(node, {attributes:true,attributeFilter:['data-playing']})
+      reflect()
+    }
+  }
+  if (current.html) {
+    const data = atob(current.html), bytes = new Uint8Array(data.length)
+    for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i)
+    child.srcdoc = new TextDecoder().decode(bytes)
+  }
+  else child.src = current.src
+  box.append(child)
+  resize()
+}
+$('#tour').onclick = () => frame.contentDocument.querySelector('[data-tour="'+current.tour+'"]')?.click()
+$('#lang').onclick = () => applyLang(L('zh','en'))
+$('#fit').onclick = () => {wide = !wide; resize(); canvas.scrollTop = 0; labels()}
+$('#reload').onclick = route
+$('#prev').onclick = () => arrows(-1)
+$('#next').onclick = () => arrows(1)
+addEventListener('keydown', e => {
+  if (!current) return
+  if (e.key === 'Escape') {
+    const dialog = frame.contentDocument?.querySelector('dialog[open]')
+    if (dialog) dialog.close()
+    else location.hash = portable ? section : ''
+  }
+  if (e.key === 'ArrowLeft') arrows(-1)
+  if (e.key === 'ArrowRight') arrows(1)
+})
+addEventListener('resize', resize)
+addEventListener('hashchange', route)
+document.addEventListener('langchange',labels)
+applyLang(LANG)
+route()
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>DawnUI</title>
+<script>
+const old = new URL(location.href), key = old.hash.slice(1)
+const sections = new Map(Object.entries({"workspace": "apps", "home": "apps", "creator": "apps", "health": "apps", "subscriptions": "apps", "finance": "apps", "thirty-three": "creative", "vanta": "creative"}))
+const section = sections.get(key) || (old.searchParams.get('filter') === 'creative' ? 'creative' : 'apps')
+const dest = new URL('../'+section+'/',old)
+old.searchParams.delete('filter')
+dest.search = old.search
+if (sections.has(key)) dest.hash = key
+location.replace(dest)
+</script>
+<noscript><a href="../apps/">应用</a> · <a href="../creative/">创意</a></noscript>

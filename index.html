@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DawnUI — 187 micro-interactions in plain HTML, CSS &amp; JS</title>
-<meta name="description" content="DawnUI: 187 interface micro-interactions in six sets, in plain HTML, CSS and JavaScript. No build step, no dependencies. By 清晨方白晓.">
+<title>DawnUI — 205 micro-interactions in plain HTML, CSS &amp; JS</title>
+<meta name="description" content="DawnUI: 205 interface micro-interactions in six sets, in plain HTML, CSS and JavaScript. No build step, no dependencies. By 清晨方白晓.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="site/mark.svg" type="image/svg+xml">
 <script>
@@ -19,9 +19,11 @@
 <link rel="stylesheet" href="lib/set-07/kit.css">
 <link rel="stylesheet" href="lib/set-08.css">
 <link rel="stylesheet" href="lib/set-09.css">
-<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="lib/set-11.css?v=205b">
+<link rel="stylesheet" href="lib/set-12.css">
+<link rel="stylesheet" href="site/site.css?v=three">
 <link rel="stylesheet" href="site/moss.css">
-</head>
+<link rel="stylesheet" href="site/library.css?v=three"><script>if(!localStorage.getItem("uim-lang"))localStorage.setItem("uim-lang","zh");document.documentElement.dataset.mode=location.hash==="#creative"?"creative":["#apps","#web"].includes(location.hash)?"apps":"parts"</script></head>
 <body data-page="home">
 
 <header class="hp-nav">
@@ -59,21 +61,34 @@
 <div class="hp-rails" id="top">
 
   <!-- ============ hero ============ -->
-  <section class="hp-hero">
+  <section class="hp-hero"><canvas id="motion" aria-hidden="true"></canvas><div class="c-switch" role="group" aria-label="Library">
+<button data-view="parts" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.55" fill="none"><rect x="2" y="2" rx="1.5" width="6" height="6"/><rect x="2" y="12" rx="1.5" width="6" height="6"/><rect x="12" y="12" rx="1.5" width="6" height="6"/><path d="M15 1v8m-4-4h8"/></svg><span data-en="Components" data-zh="组件">组件</span><small>205</small></button>
+<button data-view="apps" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="1.5" y="3" width="17" height="14" rx="3"/><path d="M2 7.6h16M5 5.3h1m1 0h1"/></svg><span data-zh="应用" data-en="Applications">应用</span><small>06</small></button>
+<button data-view="creative" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M8.5 2C9.2 7.4 10.6 8.8 16 9.5 10.6 10.2 9.2 11.6 8.5 17 7.8 11.6 6.4 10.2 1 9.5 6.4 8.8 7.8 7.4 8.5 2Z"/><path d="M16 1v5M13.5 3.5h5M16 14v5M13.5 16.5h5"/></svg><span data-zh="创意" data-en="Creative">创意</span><small>02</small></button></div>
+<div class="c-parts c-copy">
     <h1>
       <span class="hp-l"><span data-en="Tiny moments," data-zh="界面里的每个瞬间，">Tiny moments,</span></span>
       <span class="hp-l"><span data-en="worth getting right." data-zh="都值得做得刚刚好。">worth getting right.</span></span>
     </h1>
     <p class="hp-lede">
-      <span data-en="187 interface micro-interactions in plain HTML, CSS and JavaScript. No build step, no dependencies. Open one, play with it, then take it home." data-zh="187 个网页微交互，纯 HTML、CSS 与 JavaScript，无需构建、零依赖。先点开、拨一拨、玩一玩，再把它带回你的作品。">187 interface micro-interactions in plain HTML, CSS and JavaScript. No build step, no dependencies. Open one, play with it, then take it home.</span>
+      <span data-en="205 standalone interactions in plain HTML, CSS and JavaScript. Try one, copy the code and make it yours." data-zh="205 个可独立使用的微交互组件。点开体验，复制代码，即可放进你的项目。">205 standalone interactions in plain HTML, CSS and JavaScript. Try one, copy the code and make it yours.</span>
     </p>
     <div class="hp-ctas">
-      <a class="hp-btn hp-primary" href="components/"><span data-en="Browse all 187" data-zh="浏览全部 187 个">Browse all 187</span>
+      <a class="hp-btn hp-primary" href="components/"><span data-en="Browse all 205 components" data-zh="浏览全部 205 个组件">Browse all 205 components</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="hp-btn hp-ghost" href="#use"><span data-en="How to use" data-zh="如何使用">How to use</span></a>
     </div>
 
-    <!-- live showcase: real components, not screenshots -->
+    </div><div class="c-web c-copy"><h1><span class="hp-l" data-en="From components" data-zh="从一个组件，"></span><span class="hp-l" data-en="to working apps." data-zh="到一个完整的应用。"></span></h1><p class="hp-lede"><span data-en="Set the lights, design a poster or review your spending." data-zh="调暗客厅的灯，设计一张海报，或看看这个月的钱花在了哪里。"></span></p><div class="hp-ctas"><a class="hp-btn hp-primary" href="/apps/"><span data-en="Browse all 6 apps" data-zh="浏览全部 6 个应用"></span> <span aria-hidden="true">→</span></a><a class="hp-btn hp-ghost" href="/components/?set=09"><span data-en="Explore 25 blocks" data-zh="查看 25 个构件"></span></a></div></div><div class="c-web c-stage">
+<div class="c-deck"></div>
+<div class="c-controls"><button id="backWeb" aria-label="Previous">←</button><a href="/apps/#creator" class="c-label"></a><button id="nextWeb" aria-label="Next">→</button></div></div>
+<div class="c-creative c-copy">
+  <h1><span class="hp-l" data-zh="一张唱片，" data-en="A record label."></span><span class="hp-l" data-zh="一件机能外套。" data-en="A streetwear label."></span></h1>
+  <p class="hp-lede" data-zh="从唱针落下到衣料展开，探索两个品牌各自的声音和质感。" data-en="Hear the needle drop and explore the layers of a technical shell."></p>
+  <div class="hp-ctas"><a class="hp-btn hp-primary" href="/creative/"><span data-zh="浏览 2 个创意网站" data-en="Explore both sites"></span> →</a></div>
+</div>
+<div class="c-creative c-brands"></div>
+<!-- live showcase: real components, not screenshots -->
     <div class="hp-window">
       <div class="hp-win-bar">
         <span class="hp-win-dots"><i></i><i></i><i></i></span>
@@ -84,14 +99,14 @@
     </div>
 
     <ul class="hp-stats">
-      <li><b>187</b><span data-en="components" data-zh="个组件">components</span></li>
+      <li><b>205</b><span data-en="components" data-zh="个组件">components</span></li>
       <li><b>10</b><span data-en="types" data-zh="种类型">types</span></li>
       <li><b>0</b><span data-en="dependencies" data-zh="个依赖">dependencies</span></li>
       <li><b>0</b><span data-en="build steps" data-zh="个构建步骤">build steps</span></li>
     </ul>
   </section>
 
-  <!-- ============ browse ============ -->
+  <section class="hp-block c-web" id="webGrid"><div class="hp-block-hd hp-row"><div><p class="hp-kicker">DawnUI Applications</p><h2 data-zh="全部应用" data-en="All applications"></h2></div><a href="/components/?set=09" class="hp-text-link" data-zh="查看构件 ↗" data-en="View blocks ↗"></a></div><div class="c-catalog"></div></section><!-- ============ browse ============ -->
   <section class="hp-block" id="browse">
     <div class="hp-block-hd hp-row">
       <div>
@@ -123,8 +138,8 @@
       </article>
       <article class="hp-pcard">
         <span class="hp-pn">03</span>
-        <h3><span data-en="Black, white, grey" data-zh="只用黑白灰">Black, white, grey</span></h3>
-        <p><span data-en="Hierarchy comes from luminance, depth and motion, so every piece drops into your palette without a fight." data-zh="层次来自明暗、景深与动效，所以每个组件都能自然融入你自己的配色。">Hierarchy comes from luminance, depth and motion, so every piece drops into your palette without a fight.</span></p>
+        <h3><span data-en="Colour with purpose" data-zh="用色有意图">Colour with purpose</span></h3>
+        <p><span data-en="Light, depth and motion guide the eye. Colour marks a selection, a state or a change in the data." data-zh="明暗、景深与动效引导视线，颜色标示选中项、状态和数据变化。">Light, depth and motion guide the eye. Colour marks a selection, a state or a change in the data.</span></p>
       </article>
       <article class="hp-pcard">
         <span class="hp-pn">04</span>
@@ -135,7 +150,14 @@
   </section>
 
   <!-- ============ use it ============ -->
-  <section class="hp-block" id="use">
+  <section class="hp-block" id="use"><div class="c-web">
+<div class="hp-block-hd"><p class="hp-kicker" data-en="Use it" data-zh="开始使用"></p><h2 data-en="From an app to a component" data-zh="在应用里找到喜欢的组件"></h2></div>
+<div class="hp-steps">
+<a class="hp-step" href="/apps/#home"><span class="hp-pn">01</span><h3 data-en="Try the smart home ↗" data-zh="体验智能家居 ↗"></h3><p data-en="Set the temperature or compare daily energy use." data-zh="在客厅里调整温度，或点选不同日期查看用电量。"></p></a>
+<a class="hp-step" href="/components/?set=09"><span class="hp-pn">02</span><h3 data-en="Find the controls ↗" data-zh="找到对应组件 ↗"></h3><p data-en="Open Blocks to explore the thermostat and energy chart on their own." data-zh="打开「构件」，单独体验智能温控器和用电柱状图。"></p></a>
+<a class="hp-step" href="/components/?set=09"><span class="hp-pn">03</span><h3 data-en="Copy a component ↗" data-zh="复制组件代码 ↗"></h3><p data-en="Open the component details and copy the standalone HTML file." data-zh="点击组件进入详情，复制完整的 HTML 文件，在你的项目中使用。"></p></a>
+</div></div>
+
     <div class="hp-block-hd">
       <p class="hp-kicker"><span data-en="Use it" data-zh="开始使用">Use it</span></p>
       <h2><span data-en="From this page to yours" data-zh="从这里，到你的页面">From this page to yours</span></h2>
@@ -198,6 +220,8 @@
     <span><span data-en="DawnUI" data-zh="DawnUI">DawnUI</span> · © 2026 <span data-en="Fang Baixiao in the morning" data-zh="清晨方白晓">Fang Baixiao in the morning</span></span>
     <span class="hp-foot-links">
       <a href="components/"><span data-en="Components" data-zh="组件">Components</span></a>
+      <a href="/apps/" data-zh="应用" data-en="Applications">Applications</a>
+      <a href="/creative/" data-zh="创意" data-en="Creative">Creative</a>
       <a href="#use"><span data-en="Use it" data-zh="使用">Use it</span></a>
       <a data-license href="#"><span data-en="License" data-zh="协议">License</span></a>
       <a href="works/"><span data-en="Works" data-zh="作品">Works</span></a>
@@ -286,11 +310,13 @@
 <script src="lib/set-07/36-snooze-picker.js"></script>
 <script src="lib/set-08.js"></script>
 <script src="lib/set-09.js"></script>
+<script src="lib/set-11.js?v=205b"></script>
+<script src="lib/set-12.js"></script>
 <!-- the website -->
-<script src="site/catalog.js"></script>
-<script src="site/nav.js"></script>
-<script src="site/gallery.js"></script>
+<script src="site/catalog.js?v=library8"></script>
+<script src="site/nav.js?v=three"></script>
+<script src="site/gallery.js?v=library8"></script>
 <script src="site/home.js"></script>
-<script src="site/moss.js"></script>
+<script src="site/moss.js?v=library8"></script><script src="web/catalog.js"></script><script src="site/library.js?v=waves"></script>
 </body>
 </html>

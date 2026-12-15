@@ -1,0 +1,1994 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DawnUI · Web</title>
+<meta name="description" content="DawnUI Web · 本地演示">
+<style>/* Native rendering. 1200×900 reference units, 1200×675 motion stage. */
+*{box-sizing:border-box}
+:root{font-family:"Avenir Next","Segoe UI",Arial,sans-serif;color:#121515;--m-accent:#ea6240;--line:#eeeded;--panel:#fcfcfc;font-synthesis:none;accent-color:#e95e3e}
+body{margin:0;background:#f7f7f8}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:not-allowed;opacity:.5}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #5567f8;outline-offset:3px}
+[hidden]{display:none!important}
+.hub{display:flex;position:relative;align-items:center;padding:12px 18px;justify-content:center;min-height:58px;border-bottom:1px solid #e5e5e6;background:#fafafa}
+.projects{display:flex;gap:3px;padding:3px;background:#ededee;border-radius:24px;max-width:100%;overflow:auto;align-items:center}
+.projects button{white-space:nowrap;padding:8px 15px;border-radius:20px;font-size:12px;font-weight:650;color:#5b5c5d}
+.projects button[aria-selected="true"]{background:#151615;color:white}
+#med,#atlas,#day{min-height:calc(100dvh - 58px);background:#f5f5f5}
+#day{background:#060606;color:#f8f8f8}
+.caption{margin:0;padding:11px 18px 14px;text-align:center;color:#555;font-size:12px;background:#f5f5f5}
+.mat{position:relative;width:100%;max-width:1440px;margin:auto;aspect-ratio:4/3;overflow:hidden;background:#d6d6d6;isolation:isolate}
+.reference{position:absolute;inset:0 auto auto 0;width:1200px;height:900px;transform:scale(var(--scale,1));transform-origin:top left;overflow:hidden;font-size:11px}
+.board{position:absolute;left:57px;right:57px;top:57px;bottom:57px;border:2px solid #fff;border-radius:23px;background:#f2f2f2;box-shadow:0 31px 65px #1b1b1b43;overflow:hidden;padding:25px;display:flex;flex-direction:column;gap:16px}
+.board .viewbody{flex:1;min-height:0}
+.board small,.muted{color:#898989}
+.ico{width:1.2em;height:1.2em;vertical-align:middle;display:inline-block;flex:none}
+.row,.between{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.inline{display:inline-flex}
+.clean{margin:0}
+.vwrap{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.hwrap{display:flex;gap:11px}
+.hwrap>*{min-width:0;flex:1}
+.card{position:relative;background:var(--panel);border-radius:18px;min-width:0;min-height:0;padding:16px;box-shadow:0 5px 12px #00000006}
+.card h2,.card h3{margin:0;font-weight:550;font-size:11.5px}
+.card h2{font-size:12.5px}
+.shade{color:#fff;background:#171717;box-shadow:none;display:flex;flex-direction:column}
+.shadeHead{background:#1f1f1f;margin:-16px -16px 0;padding:14px 16px;border-radius:18px 18px 0 0}
+.shade small,.shade .muted{color:#a7a7a7}
+.shade .chip:not(.coral):not(.mint),.shade .switchrow,.shade .mgr{background:#222;color:#eee}
+.flex1{flex:1}
+.flex2{flex:2}
+.spread{flex:1;min-height:0}
+.dim{opacity:.60}
+.num{font-weight:500;letter-spacing:-.059em;line-height:1;font-variant-numeric:tabular-nums}
+.chip,.pill,.seg button,.round{display:inline-flex;gap:4px;align-items:center;justify-content:center;border-radius:100px;min-width:0;white-space:nowrap;font-size:9px;padding:6px 10px;line-height:1.1;text-decoration:none}
+.chip{background:#f1f1f1;color:#575757}
+.round{width:32px;height:32px;padding:0;background:#fff;flex:none;font-size:12px}
+.pill{background:#fff;padding:9px 14px;font-weight:600;min-height:30px}
+.pill:not(:disabled):hover,.round:hover,.seg button:hover{filter:brightness(.96)}
+.pill.solid,.seg button[aria-pressed="true"],.activePill{background:#121615;color:#fff}
+.pill.hot{background:var(--m-accent);color:#fff}
+.coral{background:#fbe9e4;color:#c7442b}.mint{background:#e3f2ea;color:#327358}.yellow{background:#fbf0d0;color:#986912}.lilac{background:#ece5fb;color:#5c3ca7}.azure{background:#e2ebfc;color:#134ca6}.rose{background:#f6e5fa;color:#78208f}
+.seg{padding:2px;display:flex;gap:2px;align-items:center;border-radius:100px;background:#f2f2f2;flex-wrap:nowrap}
+.seg button{min-height:25px;padding:6px 12px;color:#5b5b5b}
+.seg.light{background:transparent}
+.kpi{display:flex;align-items:end;gap:9px;margin:13px 0 10px}
+.kpi .num{font-size:31px}.kpi small{line-height:1.55}
+.shade .kpi .num{font-size:49px;font-weight:400}
+.toggle{height:17px;min-width:29px;border-radius:100px;padding:2px;background:#d5d5d5;display:inline-flex;justify-content:start;flex:none}
+.toggle::after{content:"";width:13px;height:13px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:translate .24s}
+.toggle[aria-checked="true"]{background:#e86140;justify-content:end}
+.line-items{display:grid;gap:6px}
+.listitem{background:#f3f3f3;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;text-align:left;min-width:0}
+.listitem>div:nth-child(2),.listitem>span:nth-child(2){flex:1;min-width:0}
+.listitem strong{display:block;font-weight:590}
+.listitem small{display:block;margin-top:3px}
+.listitem.interactive:hover{background:#eaeaea}
+.listdot{height:24px;width:24px;display:grid;place-items:center;flex:none;border-radius:100px;background:#fff}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 11px;background:#f3f3f3;border-radius:12px;margin:6px 0}
+.switchrow small{display:block;margin-top:3px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-family:inherit;dominant-baseline:middle}
+.animate-in>*{animation:content .45s both cubic-bezier(.16,.85,.28,1)}
+.animate-in>*:nth-child(2){animation-delay:.055s}
+.animate-in>*:nth-child(3){animation-delay:.095s}
+@keyframes content{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+#notice{position:fixed;bottom:22px;left:50%;transform:translate(-50%,14px);color:#fff;background:#181a1b;border-radius:24px;padding:10px 16px;opacity:0;pointer-events:none;transition:.22s;z-index:30;font-size:13px;max-width:95vw}
+#notice.show{opacity:1;transform:translate(-50%,0)}
+#dialog{width:min(520px,calc(100% - 26px));border:1px solid #eee;border-radius:23px;background:white;padding:22px;box-shadow:0 20px 70px #0003;z-index:50;font-size:14px}
+#dialog::backdrop{background:#0005;backdrop-filter:blur(2px)}
+#dialog h2{margin:0 0 8px;font-size:21px}
+#dialog p{line-height:1.6}
+#dialog .dialog-close{float:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+html.proof .hub,html.proof .caption,html.proof .motion-controls{display:none}
+html.proof .mat{max-width:none}
+@media(max-width:720px){
+.hub{padding:10px 8px;position:sticky;top:0;z-index:22}
+.projects button{font-size:11.5px;padding:9px 11px}
+html:not(.proof) .mat{aspect-ratio:auto;overflow:visible;background:#f1f1f1}
+html:not(.proof) .reference{position:relative;width:100%;height:auto;transform:none;overflow:visible;font-size:14px}
+html:not(.proof) .board{position:relative;inset:auto;margin:8px;box-shadow:none;padding:12px;border-radius:19px;overflow:visible}
+html:not(.proof) .card{padding:14px}.card h2,.card h3{font-size:14px}
+html:not(.proof) .pill,html:not(.proof) .chip,html:not(.proof) .seg button{font-size:11px;min-height:32px}
+html:not(.proof) .shadeHead{margin:-14px -14px 0;padding:14px}
+html:not(.proof) .hwrap{flex-direction:column}
+}
+
+html.proof *,html.proof *::before,html.proof *::after{animation:none!important;transition:none!important;caret-color:transparent}
+.demoActions{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 12px 13px;background:#f5f5f5;font-size:11.5px}
+.demoActions .pill{font-size:11px;min-height:28px;border:1px solid #e5e5e5}
+html.proof .demoActions{display:none}
+.reference.tourCam{transform:scale(var(--scale,1)) translate(var(--tx,0px),var(--ty,0px)) scale(var(--zoom,1));transform-origin:0 0}
+@media(max-width:720px){html:not(.proof) .reference.tourCam{transform:none}}
+
+/* Language is a root control, outside the project-tab keyboard group. */
+.localeSwitch{display:inline-flex;gap:2px;padding:3px;flex:none;background:#efeff0;border:1px solid #e5e5e7;border-radius:99px;white-space:nowrap;align-items:center}
+.hub>.localeSwitch{position:absolute;right:18px}
+.localeSwitch button{font-size:11px;font-weight:680;line-height:1;min-width:37px;padding:8px 7px;min-height:32px;border-radius:99px;color:#55595c}
+.localeSwitch button[aria-pressed=true]{background:#191a1a;color:white}
+.localeSwitch button[lang=zh-CN]{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+#dialog .localeSwitch{display:flex;width:max-content;margin-left:auto;margin-right:39px;margin-bottom:8px}
+html[lang=zh-CN]{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Avenir Next",Arial,sans-serif}
+html[lang=en] #tab-day{letter-spacing:-.08px}
+@media(max-width:720px){.hub{justify-content:space-between;gap:7px}.hub>.localeSwitch{position:static}.projects{min-width:0}.localeSwitch button{min-width:33px;min-height:36px;padding:6px}}
+@media(max-width:360px){.projects button{padding-inline:8px;font-size:10.5px}.hub{gap:4px}}
+@media(max-width:720px){html[lang=en] .motion-transport{grid-template-columns:65px minmax(32px,1fr) auto auto}}
+/* At narrow widths keep every tab label fully visible, not just overflow-free page bounds. */
+@media(max-width:720px){html[lang=en] .projects button{font-size:11px;padding:9px 8px;min-height:38px}}
+@media(max-width:360px){html[lang=en] .projects button{font-size:10.5px;padding-inline:6px}}
+
+/* DawnUI */
+.medBoard{gap:16px}
+.medTop{position:relative;height:34px;min-height:34px;display:flex;align-items:center;justify-content:space-between;}
+.medBrand{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:720;letter-spacing:-.03em}
+.medBrand svg{width:24px;height:13px}
+.medNav{position:absolute;left:50%;transform:translateX(-50%);display:flex;padding:3px;border-radius:28px;gap:1px;background:#fff;box-shadow:0 5px 8px #00000006;white-space:nowrap}
+.medNav button{border-radius:22px;padding:7px 12px;font-size:9px;color:#636363;}
+.medNav button[aria-pressed="true"]{background:#111513;color:#fff;}
+.medUser{display:flex;align-items:center;gap:4px}
+.profile{height:32px;background:#fff;padding:3px 10px 3px 3px;border-radius:22px;display:flex;align-items:center;gap:7px;text-align:left;font-size:8px;}
+.profile small{display:block;font-size:7px;}
+.avatar,.statIcon{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;flex:none;background:#ed6647;color:#fff}
+.medGrid{display:grid;grid-template-columns:minmax(0,1fr) 294px;gap:11px;min-height:0;height:100%}
+.medGrid.pat{grid-template-columns:291px minmax(0,1fr) 294px}
+.medLeft,.medRight{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.medHero{height:146px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;padding:10px 3px 8px}
+.medHero h1{margin:0;font-size:31.5px;line-height:1.35;letter-spacing:-.047em;font-weight:490}
+.medHero h1 span{display:block;color:#a0a0a0}
+.medDay{font-size:8px;line-height:1.2}
+.medDay .round{font-size:13px;}
+.medDay .pill{margin-left:7px;padding-inline:13px;min-width:104px;justify-content:space-between;}
+.medStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.medStats .card{height:128px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.medStats .hotcard{background:#e85f3d;color:#fff}
+.hotcard::after{content:"";position:absolute;width:142px;height:142px;border-radius:100%;border:2px solid #ffffff1a;right:-50px;bottom:-69px;box-shadow:0 0 0 18px #ffffff17,0 0 0 39px #ffffff0b;pointer-events:none}
+.medStats .hotcard small{color:#ffded5}
+.medStats .statIcon{background:#f4f4f4;color:#151715}
+.medStats .hotcard .statIcon,.hotcard .chip{background:#ffffff27;color:#fff}
+.medStats .num{font-size:26px;margin-right:5px}
+.statProgress{display:flex;gap:3px;margin-top:7px}
+.statProgress i{flex:1;height:10px;border-radius:8px}
+.spark{position:absolute;right:12px;bottom:18px;width:35%;height:36px}
+.medChart{display:flex;flex-direction:column;gap:5px}
+.medChart .chart{flex:1;min-height:0}
+.medChart [data-act=point]{cursor:pointer}
+.medChart [data-act=point]:focus-visible{outline:none}
+.medChart [data-act=point]:focus-visible .focusline{stroke:#6164fc;stroke-width:1.4}
+.chartTools{display:flex;justify-content:space-between;align-items:start;gap:9px}
+.legend{text-align:right;color:#777;font-size:8px;margin:14px 0}
+.legend span{margin:0 4px}
+.medOverview .medRight .shade{flex:1.78}
+.medOverview .medRight>.card:not(.shade){flex:1}
+.aiSummary .kpi{margin:27px 0 0}
+.aiSummary .chip{padding:4px 8px;font-size:7.5px}
+.aiSummary .cards{gap:4px;display:grid;margin:8px 0 13px}
+.aiSummary .listitem{background:#232323;padding:7px 9px;border-radius:11px}
+.aiSummary .listitem strong{font-size:8.7px}
+.aiSummary .listitem small{font-size:7.3px}
+.aiSummary .listdot{background:transparent;width:8px;height:8px;color:#ec633e}
+.aiSummary .row .pill{flex:1}
+.radar{overflow:hidden;flex:1.69;display:flex;flex-direction:column}
+.radar svg{width:100%;height:auto;margin-top:4px}
+.radar .score{border-radius:13px;background:#131313;color:#fff;text-align:center;padding:8px 12px}
+.radar .score strong{display:block;font-size:16px;font-weight:550}
+.assist{flex:1;display:flex;flex-direction:column;position:relative}
+.assist .assistHeadline{font-size:17px;letter-spacing:-.04em;margin:13px 0}
+.assistHeadline span{display:block;color:#9e9e9e;margin-top:3px}
+.assist .chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.assist .chips button{font-size:7px;padding:5px 9px;background:#fff;border:1px solid #eee;border-radius:14px}
+.medForm{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 10px;background:#f4f4f4;border-radius:100px}
+.medForm input{flex:1;min-width:0;background:transparent;border:0;padding:7px 3px;font-size:9px;}
+.medForm .round{width:24px;height:24px;color:#fff;background:#eb6241}
+.medVitals{height:235px;display:flex;flex-direction:column}
+.medVitals .num{font-size:49px}
+.medVitals .ekg{flex:1;min-height:0}
+.medMetrics{display:flex;gap:6px}
+.medMetric{flex:1;min-width:0;background:#f4f4f4;border-radius:10px;min-height:44px;padding:7px 8px}
+.medMetric span{display:block;color:#6a6a6a;font-size:7.6px;margin-bottom:7px}
+.medMetric strong{font-size:15px;font-weight:560}
+.medMetric small{font-size:7px}
+.medAppointment{flex:1.47}
+.checklist{display:grid;margin-top:9px;gap:6px}
+.checkRow{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:2px 0;min-height:29px}
+.checkcircle{width:14px;height:14px;border-radius:50%;border:1px solid #ccc;display:grid;place-items:center;flex:none;font-size:8px}
+.checkRow[aria-pressed=true] .checkcircle{background:#101411;color:#fff;border-color:#101411}
+.checkRow .notes{min-width:0;flex:1}.checkRow .notes small{display:block;margin-top:1px;font-size:7.5px}
+.checkRow time{font-size:7.5px;color:#777}
+.metricRing{display:flex;flex-direction:column;}
+.metricRing svg{flex:1;min-height:0;max-height:174px;margin:auto}
+.metricRing .centerNote{text-align:center;font-size:7.5px}
+.medRisk{height:267px}
+.medRisk .kpi{margin-top:28px}
+.medRisk .kpi .num{font-size:42px}
+.medRisk .riskButtons{margin-left:auto;display:flex;gap:5px}
+.medRisk .riskButtons button{background:#252525;color:#fff}.medRisk .riskButtons button:last-child{background:#e8623f}
+.medRisk .conditions{display:flex;gap:4px;margin:7px 0}
+.medRisk .conditions .pill{min-height:20px;font-size:7px;padding:5px 9px;background:#242424}
+.medRisk .conditions .pill[aria-pressed=true]{background:#fff;color:#121212}
+.medRisk .switchrow{margin-bottom:0}
+.flow{flex:.89}
+.flow .chart{height:81px}
+.alerts{flex:1;display:flex;flex-direction:column}
+.alerts .line-items{margin-top:10px}
+.alerts .pill{width:100%}
+.medBottom{display:flex;flex:1;gap:10px;min-height:0}
+.medBottom .card{flex:1}.medBottom .card:first-child{flex:1.55}
+.medDiag .medHero,.medInsight .medHero,.medReport .medHero{height:148px}
+.medDiag .medVitals{height:278px}
+.medDiag .ekg{background:#fbf3ef;border-radius:11px;overflow:hidden;margin:4px 0 9px}
+.aiDiagnosis{flex:1.15}
+.aiDiagnosis .bar,.chatBox .bar{height:12px;margin:6px 0 8px;border-radius:6px;background:#2b2b2b;overflow:hidden}
+.aiDiagnosis .bar>i,.chatBox .bar>i{display:block;height:100%;border-radius:6px;background:#eb6241}
+.lab{flex:1}
+.lab .list-item{margin-top:11px}
+.lab .line{height:4px;border-radius:5px;background:linear-gradient(90deg,#eee 0 22%,#efad9c 22% 64%,#eee 64%);margin-top:6px;position:relative}
+.lab .line i{position:absolute;width:8px;height:8px;border-radius:50%;border:2px solid #ea6240;top:-2px;background:#fff}
+.medForecast{height:279px}
+.medForecast .chart{height:145px}
+.forecastDrivers{display:flex;gap:4px;margin-top:6px}
+.forecastDrivers .chip{flex:1;justify-content:space-between;font-size:7.4px}
+.clusterPlot{width:100%;height:86%;margin-top:7px;position:relative;min-height:140px}
+.clusterPlot button{position:absolute;color:#181818;display:grid;place-items:center;line-height:1.1;border-radius:100%;aspect-ratio:1;}
+.clusterPlot small{color:inherit;font-size:7px}
+.chatBox{flex:1.5}
+.chatBox .medForm{background:#242424;margin-top:auto}.chatBox .medForm input{color:#fff}
+.chatBubble{align-self:end;margin:12px 0 6px;border-radius:12px 12px 2px 12px;background:#e65f3d;color:#fff;padding:9px 11px;max-width:82%;line-height:1.45}
+.chatReply{background:#222;border-radius:12px;margin:5px 0 10px;padding:10px;line-height:1.55}
+.chatBox .bar{height:4px;margin:0}
+.chatBox .perm{font-size:7px;color:#ada9a5;margin:4px 0}
+.medReport .medChart{height:279px}
+.medExport{flex:1.44}.medExport .formats{margin:9px 0 13px}.medExport .formats .seg{background:#191919}.medExport .formats .seg button{color:#b7b7b7;min-width:64px}.medExport .formats .seg button[aria-pressed=true]{background:#fff;color:#151515}
+.medExport select{padding:10px;border:0;background:#222;color:#fff;border-radius:8px;width:100%;margin:8px 0 12px}
+.medExport .pill.hot{width:100%;margin-top:5px}
+.medSchedule{flex:1}
+.reportGauge svg{width:100%;max-height:180px;margin-top:8px}
+.actionBar{height:3px;background:linear-gradient(90deg,#e96341 0 40%,#eee 40%);border-radius:7px;margin:12px 0}
+@media(max-width:720px){
+html:not(.proof) .medTop{height:auto;min-height:88px;align-items:start;padding:4px}
+html:not(.proof) .medNav{top:43px;left:0;right:0;transform:none;overflow:auto;justify-content:start}
+html:not(.proof) .medNav button{font-size:10px;padding:10px}
+html:not(.proof) .medGrid,html:not(.proof) .medGrid.pat{display:flex;flex-direction:column;height:auto}
+html:not(.proof) .medHero{height:auto;gap:16px;padding:12px 2px;}
+html:not(.proof) .medHero h1{font-size:27px}
+html:not(.proof) .medStats{grid-template-columns:repeat(2,1fr)}
+html:not(.proof) .medStats>.card:last-child{grid-column:1/-1;height:114px}
+html:not(.proof) .medBottom{flex-direction:column}
+html:not(.proof) .medRight>.card,html:not(.proof) .medOverview .shade,html:not(.proof) .aiSummary{min-height:220px}
+html:not(.proof) .medRight>.flow{min-height:175px}
+html:not(.proof) .medMetric{padding:5px}
+html:not(.proof) .medMetric strong{font-size:12px}
+html:not(.proof) .medChart{min-height:255px}
+html:not(.proof) .medForecast .chart{height:auto}
+html:not(.proof) .forecastDrivers{flex-wrap:wrap}
+html:not(.proof) .radar{order:2}
+html:not(.proof) .medGrid.pat>.medLeft:nth-child(2){order:-1}
+html:not(.proof) .medForm input{font-size:14px}
+}
+
+@media(min-width:721px){.medNav{left:45.5%}}
+.metricRing .chart{flex:none;width:100%;height:auto;max-height:163px;margin:0 auto}
+.medHero h1{letter-spacing:-.042em;font-size:31.1px}
+.medRisk .kpi .num,.medVitals .kpi .num{font-weight:470}
+
+
+/* DawnUI reference */
+#atlas .mat{background:#d6d6d6}
+.atlasBoard{top:63px;bottom:63px;padding:16px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;color:#111419;background:radial-gradient(ellipse at 94% 3%,#f5f5f5 4%,#e8e8e9 44%,#e3e3e5 71%,#f4f4f5 100%)}
+.aRail{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}
+.aRail button,.atlas-mark{height:36px;width:36px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:12px}
+.atlas-mark{background:#101316;color:#fff;margin-bottom:52px}
+.atlas-mark svg{width:22px;height:22px}
+.aRail button{background:#ffffff53;border:1px solid #fff9;color:#666972}
+.aRail button[aria-pressed=true]{background:#fff;color:#101316;box-shadow:0 6px 16px #12121913}
+.aRail .aAvatar{margin-top:auto;overflow:hidden;border-radius:12px;background:linear-gradient(135deg,#d0d7d8,#98a2a4);color:#314b55;font-weight:700}
+.aMain{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.aHeader{height:64px;display:flex;align-items:start;justify-content:space-between;gap:13px}
+.aHeader h1{font-size:34px;letter-spacing:-.061em;line-height:1.2;font-weight:460;margin:6px 0 0}
+.aHeader .subtitle{color:#777;font-size:9px}
+.aHeaderTools{display:flex;gap:6px;align-items:center}
+.aAsk{position:relative;width:284px}
+.aAsk .pill{width:100%;height:36px;justify-content:start;background:#fafafa;font-weight:480;padding-inline:11px;font-size:9.5px}
+.aAsk .pill kbd{margin-left:auto;border-radius:7px;background:#ececec;padding:3px 5px;color:#777;font:8px sans-serif}
+.aAlert{position:relative}.aAlert::after{content:"";position:absolute;right:8px;top:7px;width:6px;height:6px;border-radius:50%;background:#f8468c;pointer-events:none}
+.aAll{display:grid;grid-template-rows:200px 200px 1fr;gap:12px;min-height:0;flex:1}
+.aFirst{display:grid;grid-template-columns:minmax(0,2.075fr) minmax(0,1fr);gap:12px;min-width:0}
+.aMiddle{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,.98fr) minmax(0,2.08fr);gap:12px;min-width:0}
+.aBottom{display:grid;grid-template-columns:minmax(0,1.54fr) minmax(0,1fr);gap:12px;min-width:0}
+.aCard{background:#ffffff74;border:1px solid #ffffffc7;border-radius:24px;padding:19px;min-width:0;min-height:0;box-shadow:none}
+.aCard h2{font-size:14px;font-weight:520;margin:0}
+.aCard .muted,.aCard small{font-size:9px;color:#858688}
+.aBrief,.aPending{display:flex;flex-direction:column;gap:13px}
+.aBrief p{font-size:19.5px;font-weight:480;line-height:1.45;letter-spacing:-.025em;margin:3px 0 0;max-width:640px}
+.aBlob{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;background:radial-gradient(circle at 30% 18%,#ffcebe 1%,transparent 39%),linear-gradient(140deg,#f7aa74,#ef7c40 69%,#db6e2a);flex:none}
+.aBlob.purple{background:radial-gradient(circle at 30% 18%,#e1d8fb,transparent 41%),linear-gradient(140deg,#c2a9ff,#8e77ee 72%,#7050c9)}
+.aBlob.green{background:radial-gradient(circle at 30% 18%,#bcedc6,transparent 41%),linear-gradient(140deg,#73c892,#48a970 72%,#388355)}
+.aBlob.gold{background:radial-gradient(circle at 30% 18%,#fce8b4,transparent 41%),linear-gradient(140deg,#f1d274,#e3b135 72%,#b58929)}
+.aBrief .pill,.aSchedule .pill,.aTitle .pill{background:#fbfbfb;min-height:27px;font-size:8.5px}
+.aBrief .aTalk{border:1px solid #e5e5e5;background:#fbfbfb}
+.aBrief footer,.aPending footer{margin-top:auto}
+.aPending{gap:7px;padding:16px}
+.aPending .chip{padding:3px 6px;font-size:8px}
+.aPendingInner{background:#ffffff74;border-radius:15px;padding:10px;display:grid;gap:7px}
+.aPendingInner .aBlob{width:27px;height:27px;font-size:12px}
+.aPendingInner .pill{flex:1}
+.aPendingInner .suggestion{border-radius:100px;background:#f0f0f0;padding:6px 9px;color:#5e5f61;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aPendingInner .suggestion .ico{color:#7658ff}
+.aPendingInner .title{font-weight:610;font-size:12.5px}
+.aTextBtn{padding:5px 4px;font-size:9px;white-space:nowrap;font-weight:600}
+.aMetric{position:relative;color:#fff;overflow:hidden;padding:14px 17px}
+.aMetric.g{background:radial-gradient(ellipse at 20% 11%,#dbe99a 1%,#dfe6a5aa 13%,#78ca7010 41%,transparent 62%),radial-gradient(ellipse at 80% 104%,#269e3d 0%,transparent 57%),linear-gradient(155deg,#98d67b,#6cd455 65%,#3ebb47)}
+.aMetric.o{background:radial-gradient(ellipse at 0% 12%,#c7bdca 0%,#cbbbc9bb 13%,#fb967847 42%,transparent 59%),radial-gradient(ellipse at 99% 100%,#ff6e0a,transparent 56%),linear-gradient(155deg,#f0a278,#ff9145 54%,#ff7313);}
+.aMetric .aLabel{position:absolute;top:14px;left:15px;color:#1a1b1b;background:#ffffff73;border-radius:12px;padding:5px 8px;font-size:9px;font-weight:560}
+.aMetric .round{position:absolute;right:15px;top:14px;background:#ffffff73;width:20px;height:20px;color:#1a1b1b;font-size:10px}
+.aMetric .lcd{height:64px;width:105px;display:block;position:absolute;top:61px;left:50%;transform:translateX(-50%);color:#fff}
+.aMetric .aHealth{display:flex;gap:7px;justify-content:center;align-items:center;position:absolute;bottom:47px;left:0;right:0;font-size:8.5px}
+.aHealth span:first-child{background:#fff;color:#121515;border-radius:13px;padding:4px 9px}
+.aTicks{position:absolute;left:22px;right:22px;bottom:15px;display:flex;align-items:end;justify-content:space-between;height:20px}
+.aTicks i{display:block;width:1.5px;background:#ffffff91;border-radius:1px}
+.aSchedule{display:flex;flex-direction:column;gap:6px;padding:17px 20px}
+.timelineAtlas{position:relative;height:74px;min-height:74px;margin-top:6px}
+.timelineAtlas::before{content:"";position:absolute;inset:49px 4% auto 0;border-top:2px dotted #d4d4d4}
+.timegrid{position:absolute;top:62px;left:0;right:4%;display:flex;justify-content:space-between;font-size:8px;color:#97989a}
+.now{position:absolute;top:0;height:57px;width:1px;left:34.5%;background:#222;pointer-events:none;}
+.now span{position:absolute;left:50%;top:-17px;transform:translateX(-50%);padding:3px 6px;border-radius:8px;white-space:nowrap;font-size:8px;background:#d4f35c}
+.meeting{position:absolute;top:12px;height:28px;border-radius:8px;padding:5px 8px;text-align:left;white-space:nowrap;font-size:8px;min-width:17.5%}
+.meeting::before{content:"";display:inline-block;margin-right:5px;height:11px;width:2px;vertical-align:middle;background:var(--m-color)}
+.nextAtlas{padding:6px 8px;border-radius:13px;background:#ffffffa8;min-height:37px}
+.nextAtlas b{padding:7px 8px;border-radius:9px;background:#111417;color:#fff;font-size:9px;font-weight:600}
+.nextAtlas .nextLabel{font-size:9.5px;font-weight:570}.nextAtlas small{display:block;font-size:7.5px;margin-top:2px}
+.peopleAv{display:flex;align-items:center;padding-left:8px}
+.peopleAv i{font-size:7px;font-style:normal;font-weight:600;display:grid;place-items:center;width:20px;height:20px;margin-left:-4px;border-radius:50%;border:1px solid #fff;color:#564538;background:#f9d8c3}
+.peopleAv i:nth-child(2){background:#d5e4fb;color:#224184}.peopleAv i:nth-child(3){background:#e2f3d8;color:#176429}
+.nextAtlas .round{height:23px;width:23px;background:#ededed;font-size:10px}
+.aTaskList{display:grid;margin-top:6px}
+.task{display:flex;align-items:center;gap:9px;text-align:left;padding:6px 0;border-bottom:1px solid #e9e9e9;min-height:36px;}
+.task:last-child{border-bottom:0}
+.task .aCheck{background:#f7f7f7;border-radius:50%;border:1px solid #bcbfc2;width:16px;height:16px;padding:0;display:grid;place-items:center;color:#fff;font-size:9px;flex:none}
+.task .aCheck[aria-pressed=true]{background:#101215;border-color:#101215}
+.task.done .aTaskBody{color:#8a8b8e}
+.aTaskBody{flex:1;min-width:0;text-align:left;font-weight:565;padding:0}
+.aTaskBody small{display:block;margin-top:2px;font-weight:400}
+.task .pill{padding:5px 9px;min-height:23px;font-size:8px}
+.task .chip{padding:5px 9px;font-size:7px}
+.aAgents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.aAgent{background:#ffffff75;border-radius:17px;display:flex;flex-direction:column;justify-content:space-between;padding:10px;min-height:145px;min-width:0;text-align:left}
+.aAgent .chip{padding:4px 6px;font-size:7.3px}
+.aAgent .row{gap:4px}
+.aAgent .aBlob{width:23px;height:23px;font-size:10px}
+.aPalette{position:absolute;z-index:8;left:0;right:0;top:42px;border-radius:15px;background:#fff;box-shadow:0 18px 40px #1113;overflow:hidden;padding:10px;color:#1b1b1b}
+.aAsk form{margin:0}
+.aAsk form input{width:100%;height:36px;outline:2px solid #d7cbf4;background:#fff;border:0;padding:0 25px;border-radius:22px}
+.aPalette a,.aPalette button,.aPalette .result{display:block;width:100%;padding:7px 8px;text-align:left;border-radius:7px}
+.aPalette button:hover{background:#f5f1fb}
+.aPalette p{margin:8px 3px;line-height:1.5}
+.aPalette .listitem{padding:7px 8px;margin:6px 0;font-size:9px;font-weight:560;display:flex}
+.aVeil{position:absolute;z-index:9;inset:0;background:#20242b40;animation:content .24s both}
+.aDrawer{position:absolute;top:6px;bottom:6px;right:6px;width:408px;border-radius:24px;background:#f8f8f8;box-shadow:-15px 4px 40px #1113;display:flex;flex-direction:column;padding:22px;gap:13px;animation:drawer .36s both cubic-bezier(.2,.9,.3,1)}
+@keyframes drawer{from{opacity:.65;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+.aDrawer h2{font-weight:490;letter-spacing:-.046em;font-size:25px;margin:0 0 5px}
+.aDrawer .cap{display:flex;align-items:center;justify-content:space-between}
+.aDrawer .cap .round{background:#eee}
+.aAmount{background:#edf1f1;border-radius:16px;padding:14px 16px}
+.aAmount .num{font-size:38px;margin-top:5px}
+.aExplain{background:#fff9;border:1px solid #e6e6e6;border-radius:15px;padding:13px}
+.aExplain .chip{margin-top:6px}
+.aDrawer h3{margin:0 0 8px;font-size:12px;font-weight:560}
+.aDrawer .amountRow{border-bottom:4px solid #edeeee;padding:7px 0}
+.aDrawer footer{margin-top:auto;display:flex;justify-content:end;gap:7px}
+.aDrawer footer .pill{min-height:33px}
+.aStack{display:grid;gap:8px}
+@media(max-width:720px){
+html:not(.proof) .atlasBoard{padding:10px;gap:8px;grid-template-columns:1fr;overflow:visible;background:#ededee}
+html:not(.proof) .aRail{display:none}
+html:not(.proof) .aHeader{height:auto;flex-direction:column;gap:9px;padding:7px 2px}
+html:not(.proof) .aHeader h1{font-size:28px}
+html:not(.proof) .aHeaderTools,html:not(.proof) .aAsk{width:100%}
+html:not(.proof) .aAll{grid-template-rows:none;display:flex;flex-direction:column}
+html:not(.proof) .aFirst,html:not(.proof) .aBottom{grid-template-columns:1fr}
+html:not(.proof) .aMiddle{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:not(.proof) .aSchedule{grid-column:1/-1}
+html:not(.proof) .aMetric{height:187px}
+html:not(.proof) .aBrief .row{flex-wrap:wrap}
+html:not(.proof) .aBrief p{font-size:17px;margin-bottom:5px}
+html:not(.proof) .aCard{padding:14px}
+html:not(.proof) .aAgent{min-height:120px;padding:7px}
+html:not(.proof) .aAgent .row{flex-wrap:wrap}
+html:not(.proof) .aPending .suggestion{white-space:normal}
+html:not(.proof) .aCard small{font-size:10px}
+html:not(.proof) .aVeil{position:fixed;z-index:24}
+html:not(.proof) .aDrawer{width:min(420px,calc(100vw - 12px));max-height:calc(100dvh - 12px);overflow:auto}
+}
+.aHeader h1{font-size:36px;font-weight:430}.aBrief p{font-weight:445}.aAgent .chip{white-space:nowrap}
+
+.du-word{position:absolute;left:18px;display:flex;align-items:center;gap:9px;letter-spacing:-.03em;font-size:17px;font-weight:700}
+@media(max-width:720px){.du-word{display:none}}
+@media(max-width:410px){html[lang=en] .projects button{padding-inline:5px;font-size:10.5px}}
+@media(max-width:360px){.hub{flex-wrap:wrap;justify-content:center}.projects{max-width:100%}}
+@media(min-width:721px){
+.aAll{grid-template-rows:200px 190px minmax(0,1fr)}.aBottom .task{padding:4px 0;min-height:34px}.aBottom .aCard{padding:15px 18px}.aAgents{margin-top:10px}.aAgent{min-height:138px}
+}
+.trace,.focusWork{display:flex;flex:1;flex-direction:column;gap:16px;min-height:0;height:100%}
+.trace header,.focusTitle{padding:8px 4px}.trace h1,.focusTitle h2{margin:4px 0;font-size:25px;font-weight:540;letter-spacing:-.035em;outline:none}
+.traceLayout,.workSplit{display:grid;min-height:0;flex:1;gap:14px;grid-template-columns:1fr 2.35fr}
+.traceLayout .card,.workSplit .aCard{padding:26px;overflow:auto}
+.traceLayout .card h2,.focusWork .aCard h2{margin:8px 0;font-size:20px;font-weight:520;letter-spacing:-.025em}
+.traceLayout:where(:not(.reportCompose)) aside button{width:100%;display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;padding:17px;margin-top:10px;border-radius:16px;text-align:left}
+.traceLayout time{font-size:22px;font-variant-numeric:tabular-nums}.traceLayout:where(:not(.reportCompose)) aside button span{grid-row:2;color:#626b74}
+.traceLayout:where(:not(.reportCompose)) aside button[aria-pressed=true]{background:#ffede7;color:#c74c30}.traceLayout:where(:not(.reportCompose)) aside button:hover{background:#f7f5f1}
+.traceLayout article{display:flex;flex-direction:column;gap:24px}.traceScreen{background:linear-gradient(#ea765316 1px,transparent 1px),linear-gradient(90deg,#ea765316 1px,transparent 1px),#fff9f6;background-size:20px 20px;padding:43px 0;border-radius:17px}
+.traceScreen svg.ekg{width:100%;height:auto}.traceReadings b{display:block;font-weight:500;font-size:26px;margin-top:6px}.trace footer{margin-top:auto}.trace footer .pill{min-height:38px}.trace small{font-size:13px}
+.focusTitle{display:flex;align-items:center;gap:14px}.focusTitle button{transform:rotate(180deg);background:#fff}
+.workSplit{grid-template-columns:1.13fr 1fr;padding-bottom:8px}.workSplit .aCard{padding:32px}.workSplit article+article{background:#ffffffad}
+.workSplit strong{display:block;font-size:60px;letter-spacing:-.06em;font-weight:470;line-height:1.1;margin:8px 0 22px}
+.workSplit small{display:block;font-size:13px}.workSplit h3{margin:25px 0 10px;font-size:15px;font-weight:500}.workSplit p{font-size:16px;line-height:1.55;margin:14px 0 24px;color:#515562}
+.workSplit .pill{padding:11px 16px;font-size:13px;margin:8px 8px 8px 0;white-space:normal;height:auto}
+.workSplit .between+small,.workSplit label{display:block;margin:28px 0 8px}
+.workItem{display:flex;align-items:center;gap:15px;text-align:left;width:100%;border-radius:17px;padding:20px 14px;margin-top:14px;background:#ffffff85}.workItem>span{border-radius:50%;background:#0001;width:34px;height:34px;display:grid;place-items:center;font-size:12px;flex:none}
+.workItem b{font-weight:510;font-size:15px}.workItem small{margin-top:5px}.workItem svg{margin-left:auto;flex:none}.workItem[aria-pressed=true]{background:#dfd7ff}.workItem:hover{box-shadow:inset 0 0 0 1px #13172055}
+.sparkDays,.months{display:flex;gap:8px;align-items:end;margin-top:40px}.sparkDays div{display:grid;flex:1;text-align:center;gap:9px}.sparkDays i{border-radius:9px;background:radial-gradient(circle,#164a3677 1.3px,transparent 1.6px) 0 0/7px 7px,#bce4cf}.sparkDays div:last-child i{background-color:#63d39b}
+.months i{height:98px;flex:1;background:#fc8f60;border-radius:7px}.workSplit output{float:right}.workSplit input{width:100%;accent-color:#262328;margin-top:17px}
+.workSplit .contribution{border-bottom:1px solid #0001;padding:17px 0;font-size:15px}.workSplit textarea{display:block;width:100%;min-height:108px;border:1px solid #0002;border-radius:15px;background:white;padding:14px;font:inherit;resize:vertical;margin:12px 0}
+@media(max-width:720px){.traceLayout,.workSplit{grid-template-columns:1fr}.traceLayout:where(:not(.reportCompose)) aside.card{display:grid;grid-template-columns:1fr 1fr;gap:6px}.traceLayout:where(:not(.reportCompose)) aside .between{grid-column:1/-1}.traceLayout:where(:not(.reportCompose)) aside button{margin:0;padding:10px}.traceLayout time{font-size:18px}.traceReadings b{font-size:16px}.traceLayout article{gap:14px}.traceLayout .card,.workSplit .aCard{padding:16px}.sparkDays{gap:4px}.sparkDays small{font-size:10px}.workSplit strong{font-size:44px}.workItem{padding:12px;margin-top:7px}.months{gap:4px}.trace small{font-size:11px}.focusTitle h2,.trace h1{font-size:21px}.focusWork,.trace{height:auto}}
+
+
+.dist{grid-template-columns:1fr 1.65fr}.dist aside button{display:flex;justify-content:space-between;padding:14px;gap:8px;margin-top:6px;min-height:54px}.dist aside b{font-weight:500}.dist aside time{font-size:19px}
+.proportion{width:min(80%,260px);aspect-ratio:1;background:conic-gradient(#ee7452 var(--percent),#f4ede9 0);margin:auto;border-radius:50%;display:grid;place-items:center}.proportion>div{border-radius:50%;width:77%;height:77%;background:#fff;display:grid;align-content:center;text-align:center;gap:4px}
+.proportion b{font-size:36px;font-weight:480;letter-spacing:-.045em}.comparison{display:flex;justify-content:center;align-items:end;gap:12%;text-align:center;margin:auto 0}.comparison b{font-size:29px;font-weight:500}.comparison i{margin:12px auto;background:#f3d7ce;display:block;border-radius:14px;width:82px}.comparison div:last-child i{background:linear-gradient(#ee754e,#fac0ac)}
+@media(max-width:720px){.traceLayout.dist{grid-template-columns:1fr}.dist aside button{flex-direction:column;align-items:start;padding:10px}.dist aside b{font-size:12px}.proportion b{font-size:26px}.dist .card{overflow:visible}}
+
+
+/* In-context approval desk and activity feed */
+.requests,.decision,.meters{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.requests button{border:1px solid #fff9;background:#ffffff75;text-align:left;padding:16px 20px;border-radius:21px;transition:background .18s}
+.requests button[aria-pressed=true]{background:linear-gradient(125deg,white,color-mix(in srgb,var(--tint) 40%,white));border-color:var(--tint)}
+.requests button:hover,.feedRow:hover,.meters button:hover{background:white;box-shadow:0 0 0 1px #0002}
+.requests button>span{display:block;font-size:14px;margin:10px 0 5px}
+.requests button>b{font-size:29px;font-weight:490;letter-spacing:-.04em}
+.requests .aBlob{width:32px;height:32px}
+.decision{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);flex:1;min-height:0}
+.decision article{padding:24px 26px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.decision .sheet{background:#fffdf9}.decision h2{font-size:20px;font-weight:520;letter-spacing:-.03em;margin:0}
+.sheet strong{font-size:32px;font-weight:460;letter-spacing:-.04em}.sheet .between>small:first-child{font:12px ui-monospace,monospace}
+.costStrip{display:flex;gap:4px;margin:8px 0;height:38px;flex:none}.costStrip i{border-radius:7px}.costStrip i:nth-child(2){background-image:repeating-linear-gradient(125deg,#fff4 0 2px,transparent 2px 5px)!important}
+.costLine{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px}.costLine i{width:10px;height:10px;border-radius:50%}.costLine span{margin-right:auto}.costLine b{font-weight:510;text-align:right;width:77px;font-variant-numeric:tabular-nums}
+.decision footer{margin-top:auto;border-top:1px solid #0001;padding-top:14px}.decision .pill{padding:11px 16px;font-size:13px}.decision .response footer button{width:100%}
+.response textarea{resize:none;flex:1;min-height:90px;font:inherit;background:#ffffffaa;border:1px solid #0001;padding:16px;border-radius:16px;line-height:1.6;font-size:14px}
+.officeFocus .pill{white-space:normal}.workSplit .feedRow{display:flex;align-items:center;text-align:left;gap:14px;width:100%;padding:12px 14px;margin-top:9px;background:#ffffff89;border-radius:16px}
+.feedRow>svg{margin-left:auto}.feedRow b,.meters button{font-size:14px;font-weight:500}.feedRow small{margin-top:4px}.feedRow .aBlob{flex:none}
+.meters{gap:7px}.meters button{background:#fff9;border-radius:16px;padding:16px 10px;text-align:left;font-size:12px}.meters b{font-size:21px;font-weight:480;display:block;margin-bottom:7px}.meters i{background:#e4e1ec;display:block;height:5px;margin-top:13px;border-radius:8px}.meters em{height:100%;display:block;background:#9272e6;border-radius:8px}
+.preference{padding:14px;background:#fff9;border-radius:14px}.preference .toggle{background:#bfc2c7;min-width:40px;height:24px;padding:3px}.preference .toggle[aria-checked=true]{background:#8360da}.preference .toggle:after{width:18px;height:18px}
+.aPalette{max-height:380px;overflow:auto}.aPalette .answer{display:flex;align-items:center;gap:7px;font-size:12px;background:#f7f6f9;padding:12px 9px;margin-top:7px}.answer small{margin-left:auto;white-space:nowrap}.answer svg{flex:none}
+.workSplit textarea[data-meeting]{min-height:68px;height:72px}
+@media(max-width:720px){
+ .requests{gap:6px}.requests button{padding:10px 7px;border-radius:14px;min-width:0}.requests .aBlob{display:none}.requests button>span{font-size:12px;min-height:35px;line-height:1.4;overflow-wrap:anywhere}.requests button>b{font-size:17px}.requests small{font-size:10px}
+ .decision{grid-template-columns:1fr}.decision article{padding:18px}.decision h2{font-size:16px}.decision .between{flex-wrap:wrap;gap:6px}.sheet strong{font-size:23px}
+ .aDrawer footer{flex-wrap:wrap}.decision .sheet footer small{font-size:10px!important}.decision .pill{padding:9px 13px;font-size:12px}
+ .meters button{font-size:11px;padding:10px 6px}.meters b{font-size:16px}.feedRow b{font-size:13px}
+}
+
+
+.traceLayout.reportCompose{grid-template-columns:340px 1fr}
+.reportCompose h3,.reportCompose label{display:block;margin:26px 0 10px;font-size:14px;font-weight:500}
+.reportCompose select{display:block;font:inherit;border:0;background:#f5f5f4;color:#212223;border-radius:10px;padding:12px 15px;width:100%;margin-top:9px}
+.reportCompose .seg button{padding:9px 19px;font-size:13px}.reportCompose aside .pill{width:100%;margin-top:25px;font-size:14px;min-height:42px}
+.reportCompose aside .pill:disabled{opacity:.5;cursor:default}.reportCompose aside .switchrow{padding:12px 14px;font-size:14px;display:flex;justify-content:space-between;align-items:center}.reportCompose .switchrow small{font-size:12px;display:block;margin-top:6px}
+.reportCompose .sampleSheet{background:#fffaf6;border:1px solid #eddccf;padding:30px 38px;border-radius:6px;overflow:auto}
+.sampleSheet header{border-bottom:1px solid #191919;padding:0 0 20px}.sampleSheet header b{font-size:20px;letter-spacing:-1px}
+.reportCompose .sampleSheet h2{font-size:32px;margin:5px 0}.reportNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
+.reportNumbers>div{border-top:1px solid #e1dad7;padding-top:17px}.reportNumbers b{display:block;margin:6px 0;font-size:30px;letter-spacing:-.025em;font-weight:480}.sampleSheet footer{padding-top:12px;border-top:1px solid #ddd}
+#scheduleTime{border:none;background:#eee;padding:12px;font-size:17px;border-radius:8px}
+@media(max-width:720px){.traceLayout.reportCompose{grid-template-columns:1fr}.reportCompose .sampleSheet{padding:20px}.reportNumbers b{font-size:22px}.reportCompose h3,.reportCompose label{margin-top:12px}.reportCompose aside .pill{margin-top:10px}.reportCompose .seg button{padding:9px 13px}.reportCompose .sampleSheet h2{font-size:24px}}
+
+.aBottom>.aCard:first-child{overflow:auto}
+.sourceNote{white-space:pre-wrap;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0 29px,#9d8e6926 29px 30px),#fff7da;line-height:30px;padding:28px 22px 32px;border-radius:4px 4px 18px 4px;box-shadow:0 9px 20px #5945200c;margin:18px 0}
+.responsibility{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0}
+.responsibility label{margin:0;flex:auto;min-width:0}
+.responsibility input,.responsibility select,.compareRef select{display:block;background:white;padding:10px;border:1px solid #1112;border-radius:12px;margin:7px 0 0;width:100%;min-height:44px;font:inherit;color:inherit}
+.compareRef select{background:#e5f4ef;color:#16695f;border:0;font-size:14px}
+.traceScreen{position:relative}.traceScreen small{position:absolute;left:16px;bottom:10px;color:#805347;font-size:11px}
+.traceScreen.paired{padding:14px 8px 32px}
+.traceScreen.paired svg{display:block;width:100%}
+.traceReadings em{display:block;color:#16776e;font:500 14px/1.6 system-ui}
+@media(max-width:720px){.traceLayout article>.between{flex-wrap:wrap;gap:8px}.traceLayout .traceReadings b{font-size:17px}.compareRef select{min-height:35px;margin:0}.traceLayout .traceScreen{margin:0 -9px}.traceScreen.paired{padding:15px 2px 30px}.workSplit .sourceNote{padding:14px 16px}}
+ .hub,.caption,.demoActions{display:none!important}
+@media(min-width:721px){.mat{height:100vh;max-width:none;aspect-ratio:auto;margin:0}.reference{width:1086px;height:760.2px}.board,.atlasBoard{inset:0;border:0;box-shadow:none;border-radius:0}}
+@media(max-width:720px){.medChart .chartTools,.medForecast .between{flex-wrap:wrap;gap:6px}}
+</style>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHN0eWxlPi5we2ZpbGw6IzBhMGIwY31AbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOmRhcmspey5we2ZpbGw6I2ZhZmFmYX19PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEwLjU1KSI+PHJlY3QgY2xhc3M9InAiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjUiIHI9IjUiIGZpbGw9IiNmZTRkMDAiLz48cmVjdCBjbGFzcz0icCIgeD0iMTIiIHk9IjEyLjkiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48L2c+PC9zdmc+Cg==">
+</head>
+<body>
+<header class="hub"><div class="du-word"><svg class="du-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true"><rect width="32" height="10" rx="5" fill="currentColor"/><circle cx="39" cy="5" r="5" fill="#fe4d00"/><rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/></svg>DawnUI</div><nav id="projects" class="projects" role="tablist" aria-label="DawnUI 演示">
+<button id="tab-med" role="tab" aria-controls="med" aria-selected="true" data-view="med">医疗监测</button>
+<button id="tab-day" role="tab" aria-controls="day" aria-selected="false" data-view="day" tabindex="-1">超级个体的一天</button>
+<button id="tab-atlas" role="tab" aria-controls="atlas" aria-selected="false" data-view="atlas" tabindex="-1">AI 工作台</button>
+</nav><div class="localeSwitch" role="group" aria-label="界面语言"><button type="button" data-set-language="zh" lang="zh-CN" aria-label="切换至简体中文" aria-pressed="true">中文</button><button type="button" data-set-language="en" lang="en" aria-label="Switch to English" aria-pressed="false">EN</button></div></header>
+<main>
+<section id="med" role="tabpanel" aria-labelledby="tab-med"></section>
+<section id="day" role="tabpanel" aria-labelledby="tab-day" hidden></section>
+<section id="atlas" role="tabpanel" aria-labelledby="tab-atlas" hidden></section>
+</main>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="dialog" aria-labelledby="dialog-heading"><article id="dialog-body"></article></dialog>
+<script>'use strict';
+const $=(q,n=document)=>n.querySelector(q),$$=(q,n=document)=>[...n.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs=new URLSearchParams(location.search);
+const state={view:'med'};
+if(qs.has('proof'))document.documentElement.classList.add('proof');
+const ICON={
+ heart:'<path d="M20.8 8.7c0 4.5-5.4 8-8.8 11C8.6 16.7 3.2 13.2 3.2 8.7a4.8 4.8 0 0 1 8.8-2.5 4.8 4.8 0 0 1 8.8 2.5Z"/>',
+ bell:'<path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20a2 2 0 0 0 4 0"/>',
+ search:'<circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 4.5 4.5"/>',
+ calendar:'<rect x="4.3" y="5.5" width="15.4" height="14.4" rx="2.8"/><path d="M4.4 10h15M9 4v4m6-4v4"/>',
+ wave:'<path d="M2 13h4l2-4 3 8 4-11 3 7h4"/>',
+ grid:'<rect x="4" y="4" width="6" height="6" rx="1.3" fill="currentColor"/><rect x="14" y="4" width="6" height="6" rx="1.3" fill="currentColor"/><rect x="4" y="14" width="6" height="6" rx="1.3" fill="currentColor"/><rect x="14" y="14" width="6" height="6" rx="1.3" fill="currentColor"/>',
+ team:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-4 2.1-6 5.5-6s5.5 2 5.5 6zM15 6a3 3 0 1 1 0 6m1 2c3 0 4 2 4 5h-3"/>',
+ ai:'<path d="M12 2.7 14 10l7.3 2-7.3 2-2 7.3-2-7.3-7.3-2 7.3-2z" fill="currentColor" stroke="none"/>',
+ bed:'<path d="M2.8 17v-9M2.8 14h17c1 0 1.6.7 1.6 1.7V18M9 14v-4h9a3.5 3.5 0 0 1 3.5 3.5M5.2 10h1"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="m10 3-.7 3-2 .9-2.7-1.2-2 3 2.2 2v2.7l-2.2 2 2 3 2.7-1.2 2 .9.7 3h4l.7-3 2-.9 2.7 1.2 2-3-2.2-2v-2.7l2.2-2-2-3-2.7 1.2-2-.9-.7-3z"/>',
+ wallet:'<rect x="3" y="5" width="18" height="14" rx="2.8"/><path d="M20 9h-5a3 3 0 0 0 0 6h5m-4-3h.1"/>',
+ arrow:'<path d="M4 12h15m-5-5 5 5-5 5"/>',
+ external:'<path d="m6 18 12-12M9 6h9v9"/>',
+ more:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ download:'<path d="M12 4v11m-4-4 4 4 4-4M4 18v2h16v-2"/>',
+ document:'<path d="M6 3h8l4 4v14H6zm8 0v5h4M8 12h8m-8 4h8"/>',
+ mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
+ shield:'<path d="m12 3 8 3v6c0 4-2.7 7-8 9-5.3-2-8-5-8-9V6zm-3 9 2 2 4-4"/>',
+ chat:'<path d="M4 6h16v10H9l-5 4z"/><path d="M8 11h8"/>'
+};
+function icon(k){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[k]||ICON.ai)+'</svg>'}
+function chip(s,c=''){return '<span class="chip '+c+'">'+s+'</span>'}
+function pill(s,action,c='',value='',attr=''){return '<button class="pill '+c+'" data-act="'+action+'" data-val="'+esc(value)+'" '+attr+'>'+s+'</button>'}
+function rb(k,name,a,v=''){return '<button class="round" aria-label="'+esc(name)+'" data-act="'+a+'" data-val="'+esc(v)+'">'+icon(k)+'</button>'}
+function seg(name,arr,active){return '<div class="seg" role="group" aria-label="'+esc(name)+'">'+arr.map(s=>'<button data-act="segment" data-val="'+esc(name+'|'+s)+'" aria-pressed="'+(s===active)+'">'+esc(s)+'</button>').join('')+'</div>'}
+function toggle(k,on,label){return '<button type="button" class="toggle" role="switch" aria-checked="'+Boolean(on)+'" aria-label="'+esc(label)+'" data-act="toggle" data-val="'+esc(k)+'"></button>'}
+const dialog=$('#dialog'),dialogBody=$('#dialog-body');
+let restoreFocus=null;
+function modal(title,body){restoreFocus=document.activeElement;dialogBody.innerHTML=rb('close','Close dialog','close')+langControl('dialogLocale')+'<h2 id="dialog-heading">'+esc(title)+'</h2>'+body;dialogBody.firstElementChild.classList.add('dialog-close');if(!dialog.open)dialog.showModal();dialogBody.querySelector('button')?.focus()}
+dialog.addEventListener('close',()=>restoreFocus?.focus());
+function notify(s){const n=$('#notice');n.textContent=s;localizeTree(n);n.classList.add('show');clearTimeout(notify.tm);notify.tm=setTimeout(()=>n.classList.remove('show'),2800)}
+function downloadable(name,contents,mime='text/plain;charset=utf-8'){const u=URL.createObjectURL(new Blob([contents],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2500)}
+function setScale(){for(const m of $$('.mat')){if(!m.offsetWidth)continue;m.style.setProperty('--scale',m.clientWidth/1086)}}
+let medFocus=null,atlasFocus=null;
+function activate(view,focus=false){if(!['med','day','atlas'].includes(view))return;state.view=view;for(const v of ['med','day','atlas']){$('#'+v).hidden=v!==view;const b=$('#tab-'+v);b.setAttribute('aria-selected',String(v===view));b.tabIndex=v===view?0:-1}if(focus)$('#tab-'+view).focus();requestAnimationFrame(setScale)}
+$('#projects').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)activate(b.dataset.view)});
+$('#projects').addEventListener('keydown',e=>{const ids=['med','day','atlas'];if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let j=ids.indexOf(state.view);activate(ids[e.key==='Home'?0:e.key==='End'?2:(j+(e.key==='ArrowRight'?1:2))%3],true)});
+function reFocus(selector,value,root){requestAnimationFrame(()=>{const b=$$(selector,root).find(x=>x.dataset.val===value);b?.focus({preventScroll:true})})}
+function dispatch(e){const q=e.target.closest('[data-act]');if(!q)return;const a=q.dataset.act,v=q.dataset.val;if(a==='close'){dialog.close();return}if(a.startsWith('day-')){dayAct(a,v);return}const sec=q.closest('#med,#atlas,#day');if(sec?.id==='med'||q.dataset.owner==='med'){medicalAct(a,v,q,e);return}if(sec?.id==='atlas'||q.dataset.owner==='atlas'){atlasAct(a,v,q,e);return}}
+document.addEventListener('click',dispatch);
+new ResizeObserver(setScale).observe(document.body);
+
+
+const PHRASES_EN_ZH=`Overview	概览
+Patients	患者
+Diagnostics	诊断演示
+AI Insights	AI 洞察
+Reports	报告
+DawnUI sections	DawnUI 功能导航
+Good evening, Dr. Sarah	晚上好，Sarah 医生
+here’s today at a glance.	这是今天的演示概览。
+Start rounds	开始查房
+Sun,	星期日
+November	11月
+Demo calendar	演示日历
+Search sample records	搜索示例记录
+Sample alerts	示例提醒
+Dr. Sarah	Sarah 医生
+Demo workspace	演示工作区
+Total patients	患者总数
+vs 1,197 last month	上月 1,197 人
++2 today	今日新增 2 例
+Critical cases · sample	重症示例
+patients	名患者
+3 in ICU · 4 in general ward	ICU 3 人 · 普通病房 4 人
+High	高
+Medium	中
+Low	低
+Bed occupancy	床位使用率
+164 / 200 beds	已用 164 / 200 张
+Patient Admissions	患者入院统计
+admissions	入院数
+in month	本月
+in week	本周
+in year	今年
+Admissions period	入院统计周期
+Week	周
+Month	月
+Year	年
+Admitted	入院
+Discharged	出院
+Synthetic admissions range chart	模拟入院统计图
+AI Daily Summary	AI 每日摘要
+Sample data	示例数据
+sample records in	条示例记录
+today’s demo queue	今日演示队列
+AI insights · demo	AI 洞察 · 演示
+· demo monitoring event	· 演示监测事件
+· sample observation	· 示例观察
+Synthetic signal · Cardiology	模拟信号 · 心内科
+Simulated metric · Endocrinology	模拟指标 · 内分泌科
+Review with AI	用 AI 查看
+View report	查看报告
+ER Wait Time	急诊等候时间
+Sample	示例
+min average wait	分钟平均等待
+Sample hourly wait distribution	各时段等候人数示例
+Peak · 2 PM	高峰 · 14时
+Follow-up · demo ECG review	随访 · 查看示例心电图
+Demo lab results	示例化验结果
+Demo evaluation	示例评估
+Synthetic consult	模拟会诊
+Sample appointment	示例预约
+Open sample record	打开示例记录
+Sample record · Monitoring	监测中的模拟记录
+Synthetic patient vital signs radar	模拟生命体征雷达图
+Heart · 72 bpm	心率 · 72 bpm
+Lungs · SpO₂ 98%	血氧 · SpO₂ 98%
+Brain · sample	神经 · 示例
+Glucose · demo	血糖 · 演示
+Fictional record · Ward 3B	虚拟记录 · 病区 3B
+Fictional record	虚拟记录
+Demo score	演示评分
+AI Assistant	AI 助手
+Local demo	本地演示
+Hey Doctor, need help?	医生，需要帮忙吗？
+Just ask me anything!	可以问我这个演示里的任何问题。
+Summarize demo ECG	概述示例心电图
+Flag sample events	标记示例事件
+Show test queue	查看检查队列
+Ask DawnUI…	向 DawnUI 提问…
+Your patients are stable,	患者状态平稳（演示）
+AI is watching 24/7.	此处展示全天监测界面。
+Show my tasks	查看我的任务
+Live Vitals	生命体征
+Demo	演示
+Cardiology	心内科
+bpm · sample trace	bpm · 示例波形
+Blood pressure	血压
+Temperature	体温
+Resp. rate	呼吸频率
+Today’s Appointments	今日预约
+AI Accuracy	AI 准确率
+About demo accuracy	关于示例准确率
+Demo accuracy	示例准确率
++3.2% this month	本月 +3.2%
+AI Risk Analysis	AI 风险分析演示
+% demo risk	% 示例风险
+Decrease demo risk	降低示例风险值
+Increase demo risk	提高示例风险值
+Condition focus · demo	示例病情类别
+Cardiac	心脏
+Diabetes	糖尿病
+Stroke	卒中
+Kidney	肾脏
+Auto triage	自动分诊演示
+Demonstration only	仅原型演示
+Weekly Patient Flow	每周患者流量
+About sample flow	关于示例流量
+Mon	周一
+Tue	周二
+Wed	周三
+Thu	周四
+Fri	周五
+Sat	周六
+Sun	周日
+Critical Alerts	关键提醒
+Sample vital-sign event	示例生命体征事件
+Synthetic monitoring reminder	模拟监测提醒
+View all alerts	查看全部提醒
+ECG · 12-lead sample	模拟 12 导联心电图
+Queued	已入队
+Analyzing	分析中
+Sample chest X-ray	示例胸部 X 光
+Demo review	演示审查
+Synthetic MRI	模拟 MRI
+Diagnostics, simplified.	更直观的诊断界面。
+1,284 scans reviewed by AI.	AI 检查评估示例：1,284 次。
+New scan	新增扫描示例
+ECG Analysis	心电图分析
+Synthetic sample	模拟样本
+Lead	导联
+Lead I	I 导联
+Lead II	II 导联
+Demo marker	示例标记
+PR interval	PR 间期
+QRS duration	QRS 时限
+QT / QTc	QT / QTc
+ST segment	ST 段
+Heart axis	心电轴
+Test Queue	检查队列
+Test queue	检查队列
+All	全部
+Pending	待处理
+Ready	已就绪
+Scans by Type	按扫描类型统计
+About synthetic scans	关于模拟扫描
+scans	次扫描
+this month	本月
+X-ray	X 光
+Blood	血液
+AI Diagnosis	AI 诊断演示
+Simulation	模拟
+demo confidence	模拟置信度
+synthetic ECG output	模拟心电图输出
+Example signal categories	信号分类示例
+Sample detected pattern A	识别示例 A
+Sample detected pattern B	识别示例 B
+Generate report	生成报告
+Preview	预览
+Lab Results	化验结果
+View all	查看全部
+Synthetic panel · 2h ago	模拟化验 · 2 小时前
+Hemoglobin	血红蛋白
+Glucose (fasting)	空腹血糖
+Total cholesterol	总胆固醇
+Creatinine	肌酐
+HbA1c	糖化血红蛋白
+Insights that think ahead.	提前了解趋势。
+4 new patterns found today.	今日发现 4 条模拟趋势。
+Ask DawnUI	向 DawnUI 提问
+7-Day Forecast	7 天预测
+Demo model v3.2	演示模型 v3.2
+expected admission change	预计入院人数变化
+sample peak on Wednesday	示例峰值在周三
+Forecast	预测
+Admissions	入院量
+ICU load	ICU 负荷
+ER visits	急诊就诊
+Actual	实测示例
+Forecast　Confidence	预测　置信区间
+━ Actual	━ 实测示例
+┅ Forecast	┅ 预测
+Confidence	置信区间
+Today	今天
+Seasonal trend	季节性趋势
+Air quality demo	空气质量示例
+Public holiday	公共假日
+Planned discharges	计划出院
+Top Insights	重点洞察
+Sample readmission trend	再入院趋势示例
+Fictional numbers for the replica only.	数字为虚构，仅演示界面。
+Synthetic adherence trend	模拟依从性趋势
+Demonstration data only.	仅演示数据。
+Sample unit capacity	科室容量示例
+Example change by Friday.	展示截至周五的示例变化。
+Patient Clusters	患者分组
+Respiratory	呼吸
+Neuro	神经
+Renal	肾脏
+Start a new local conversation	开启本地对话
+Show the synthetic readmission demo	查看模拟再入院示例
+Three fictional sample records appear in the demo queue. Values are illustrative only.	演示队列有三条虚拟记录，数值仅供展示。
+DawnUI demo · local data	DawnUI 演示 · 本地数据
+Sample trend	示例趋势
+Show risk factors	查看示例风险因素
+Clear	清空
+Ask about the demo…	询问这个演示…
+Send demo prompt	发送演示问题
+Recommended Actions	建议演示操作
+Review demo ECG flags	查看示例心电图标记
+Review trend example	查看趋势示例
+Fictional data	虚拟数据
+Schedule sample follow-up	安排示例随访
+Demo task	演示任务
+Update sample notes	更新示例笔记
+Local only	仅本地
+Archive example	归档示例
+No real action	不会产生实际操作
+Reports, ready to share.	报告已准备就绪。
+12 new reports this week.	本周新增 12 份演示报告。
+Monthly Performance	月度表现
+synthetic recovery rate	模拟康复率
+November 2026 · sample	2026 年 11 月 · 示例
+Report view	报告视图
+Recovery	康复
+Satisfaction	满意度
+Revenue	收入
+▦ Jan – Nov 2026	▦ 2026年1—11月
+Recent Reports	近期报告
+Recent reports	近期报告
+Clinical	临床
+Financial	财务
+Lab	化验
+Monthly Outcomes · November	11 月康复情况
+Cardiology Department Review	心内科报告
+Q3 Financial Summary	第三季度财务摘要
+Reports by Type	报告分类
+Progress toward this month’s targets	本月目标完成进度
+total	合计
+Export Center	导出中心
+Demo summary	演示摘要
+Format	格式
+Export format	导出格式
+Date range	日期范围
+Include sections	包含以下章节
+Patient outcomes	患者结果
+Synthetic outcomes only	仅模拟结果
+Financial breakdown	财务明细
+Illustrative costs and billing	成本与账单示例
+Sample report	示例报告
+Local export	本地导出
+Export report	导出报告
+Scheduled Reports	预定报告
++ New schedule	+ 新建计划
+Weekly ward summary	病房周报
+Every Monday · 9:00 AM	每周一 · 09:00
+Monthly outcomes report	康复月报
+1st of every month · 8:00 AM	每月 1 日 · 08:00
+Quarterly compliance audit	季度合规检查
+Every 3 months · Manual review	每 3 个月 · 手动审查
+New local schedule saved	已保存本地计划
+Demo scheduler · no background run	计划演示 · 不在后台执行
+Edit	编辑
+Search sample patient, reports, or ECG	搜索示例患者、报告或心电图
+Search medical demo	搜索医疗演示
+Synthetic ECG	模拟心电图
+Monthly outcomes	月度康复结果
+No local matches.	没有匹配的本地结果。
+The test queue has 3 fictional entries: demo ECG, sample chest X-ray, and synthetic MRI.	检查队列含 3 条虚拟记录：演示心电图、胸部 X 光和模拟 MRI。
+The plotted ECG is a synthetic waveform for UI testing. It is not intended for interpretation.	图中心电信号由程序合成，只用于测试界面，不能用于医学判读。
+This local demo only summarizes the illustrative dashboard; it does not make a real clinical recommendation.	这个本地演示只总结示例面板，不给出真实的临床建议。
+Demo CSV downloaded.	已下载演示 CSV。
+Excel-compatible sample downloaded.	已下载可在 Excel 打开的示例。
+Demo PDF downloaded.	已下载演示 PDF。
+Demo report downloaded.	已下载演示报告。
+Added one synthetic scan to the test queue.	已在检查队列加入一条模拟记录。
+Generate a sample report	生成示例报告
+Choose a format and sections in Export Center. No real patient information is included.	请在导出中心选择格式和章节。报告不包含真实患者信息。
+Export using current settings	按当前设置导出
+Local report schedule	本地报告计划
+This replica stores the draft only for the current session. Nothing is sent or scheduled externally.	草稿仅保留在当前网页会话中，不会发送内容或安排外部任务。
+Reminder time	提醒时间
+Save demo schedule	保存演示计划
+Demo schedule saved in this session.	演示计划已保存在当前会话。
+Read	已读
+Example alert	示例提醒
+Today’s demo tasks	今日演示任务
+To mark a sample task complete, select its circle in Today’s Appointments.	要完成模拟任务，请在「今日预约」中点选相应圆圈。
+Sunday, November 22	11月22日，星期日
+This fully synthetic example contains no identifiable patient data.	此记录完全为模拟，不含可识别的患者信息。
+Role shown for visual demonstration. No account is connected.	该角色仅用于界面展示，不连接任何账户。
+Accuracy chart	准确率图表
+This percentage is illustrative only. It does not measure a real medical system.	该百分比仅作示例，不衡量真实医疗系统的准确率。
+The bar heights are synthetic fixture data.	柱形高度来自模拟数据。
+Synthetic signal preview	模拟信号预览
+This interface renders a constructed waveform. It provides no assessment.	界面绘制的是合成波形，不提供任何评估。
+Example panel	示例化验面板
+Hemoglobin, glucose, cholesterol, creatinine and HbA1c are shown as synthetic UI fixture values.	血红蛋白、血糖、胆固醇、肌酐和糖化血红蛋白均为模拟数值。
+These counts are sample interface fields.	这些计数为界面示例。
+Synthetic cluster	模拟分组
+Sample category	示例类别
+Synthetic bar chart	模拟柱状图
+Synthetic report trends	模拟报告趋势
+Close dialog	关闭对话框
+DawnUI application	DawnUI 功能导航
+Home	首页
+Team	团队
+Assistant	助手
+Calendar	日历
+Settings	设置
+Demo profile	演示资料
+Wednesday, 11 November	11月11日，星期三
+Good morning, Daniel	早上好，Daniel
+Notifications	通知
+Morning brief · 07:30 AM	晨间简报 · 07:30
+Talk to DawnUI	和 DawnUI 聊聊
+Three things need you today. Two deals closed overnight, and the Q4 marketing budget is waiting for your approval.	今天有三件事需要你处理。昨晚有两笔交易完成，第四季度营销预算等你审批。
+What is blocked?	什么遇到阻碍？
+What is blocked today?	今天有什么障碍？
+Summarise yesterday	总结昨天
+Show me my next meeting	查看下一场会议
+Weekly report	周报
+Read full brief	阅读完整简报
+Needs your approval	待你审批
+Q4 marketing budget	第四季度营销预算
+Finance Agent	财务代理
+18% below last quarter · 94% sure	比上季度低 18% · 把握度 94%
+18% below Q3	比第三季度低 18%
+Q3 spend · $15,100	第三季度支出 · $15,100
+Paid ads	广告投放
+Content	内容
+Events	活动
+18% below the previous quarter’s spend	比上季度支出低 18%
+All three categories are within target	三类支出均在目标范围内
+Pending approval is delaying planning	计划在等待这笔审批
+Vendor contract renewal	供应商合同续签
+Operations Agent	运营代理
+Same price as last year · 91% sure	与去年同价 · 把握度 91%
+No price increase	没有涨价
+Previous term · $3,200	上一期 · $3,200
+Annual agreement	年度合同
+Setup & support	部署与支持
+Cost is unchanged compared with the previous term	费用与上一期相同
+Terms are the same in the sample record	示例记录中条款不变
+Approval allows the demo task to proceed	通过后演示任务可继续
+New hire offer	新员工录用
+People Agent · due next week	人事代理 · 下周截止
+People Agent	人事代理
+Within hiring target · 87% sure	符合招聘目标 · 把握度 87%
+Within target	在目标内
+Example offer	示例录用
+Sample monthly amount	月薪示例
+Sample salary falls within the intended range	示例薪资位于目标范围内
+Offer stage is ready in the demo list	演示流程已进入待发录用阶段
+Approve	批准
+Review	审查
++2 more · Vendor contract, New hire offer	还有 2 项 · 供应商合同、员工录用
++1 more · New hire offer	还有 1 项 · 员工录用
+Last item in your morning queue	晨间队列中的最后一项
+See outstanding approvals	查看未处理审批
+All caught up	已全部处理
+All three sample requests were approved.	三项示例请求均已批准。
+Restore demo approvals	重置演示审批
+Needs approval	待审批
+Close approval review	关闭审批面板
+Total amount	总金额
+Why DawnUI recommends it	DawnUI 推荐原因
+Breakdown	费用明细
+Ask DawnUI	问 DawnUI
+Approve request	批准请求
+Business health	经营状况
+On track	进展正常
++4 this week	本周 +4
+Cash runway	现金储备周期
+Healthy	稳健
+months left	剩余月数
+Schedule	日程
+Open calendar	打开日历
+Investor call	投资人会议
+Design review	设计评审
+1:1 with Sara	与 Sara 一对一
+Next: Design review	下一场：设计评审
+1 h 43 min · Office, Room 4	1 小时 43 分 · 办公室 4 号会议室
+Design review details	设计评审详情
+Today’s priorities	今日重点
+See all	查看全部
+Sign the DawnUI partnership	签署 DawnUI 合作协议
+Legal · done at 09:40	法务 · 09:40 完成
+Send the investor call follow-up	发送投资人会议跟进
+DawnUI · draft ready	DawnUI · 草稿就绪
+Review the Q1 hiring plan	审核第一季度招聘计划
+People Agent · due today	人事代理 · 今日截止
+Choose a vendor for the office move	选择办公室搬迁供应商
+Operations Agent · 2 options	运营代理 · 2 个选项
+Done	已完成
+Working	处理中
+Decision	待决定
+Decide	决定
+Open	打开
+AI team	AI 团队
+4 of 6 working · all on track	6 位中 4 位运行中 · 均正常
+3 of 6 working · 1 needs you	6 位中 3 位运行中 · 1 项待你处理
+Workforce	查看成员
+Sales	销售
+Following up 12 leads	正在跟进 12 条线索
+Finance	财务
+Planning Q4 spend	规划第四季度支出
+Waiting on you	等待你处理
+Approval	待审批
+Marketing	营销
+Writing 3 launch posts	撰写 3 篇发布稿
+Ask DawnUI anything…	向 DawnUI 提问…
+just now	刚刚
+Your weekly demo summary is ready.	示例周报已经准备好。
+Two example deals closed yesterday. The sample brief is ready.	昨天完成了两笔示例交易，简报已经就绪。
+Two things are blocked. I can move one forward right now.	有两件事卡住了，我现在可以推进其中一件。
+Next: Design review at 13:30, Office, Room 4.	下一场是 13:30 的设计评审，地点是办公室 4 号会议室。
+The fictional Q4 marketing request totals $12,400. Review the line items in the approval panel.	第四季度营销预算示例合计 $12,400。可在审批面板查看明细。
+Vendor contract	供应商合同
+Q1 hiring plan	第一季度招聘计划
+Blocked	受阻
+Needs review	待审查
+Show the budget review	查看预算审批
+Approved in this demo. No external request sent.	已在演示中批准，没有发送外部请求。
+Mark done	标记完成
+Mark as attended	标为已参加
+Call notes available in the local demo.	会议记录可在本地演示查看。
+Weekly check-in · 30 min	每周沟通 · 30 分钟
+Demo meeting status updated.	已更新演示会议状态。
+No open requests.	没有待办的审批。
+Morning brief ready · 07:30	07:30 · 晨间简报已就绪
+Design review scheduled · 13:30	13:30 · 设计评审已安排
+This offline replica does not record audio. Type a question to try the local assistant.	离线复刻不会录音。输入问题即可体验本地助手。
+Type a demo question	输入演示问题
+DawnUI morning brief	DawnUI 晨间简报
+Two example deals closed overnight. The sample Q4 marketing budget is up for your approval. The design review is next at 1:30.	昨晚完成两笔示例交易。第四季度营销预算等待你的审批。接下来 13:30 是设计评审。
+82 · On track · up 4 points this week.	82 · 进展正常 · 本周增加 4 分。
+14 months · Healthy runway based on sample records.	14 个月 · 按示例记录计算，现金储备稳健。
+AI workforce	AI 团队成员
+Sales is working through 12 local demo leads. Finance is planning Q4 spend. Marketing is drafting launch posts.	销售正在跟进 12 条本地示例线索。财务在规划第四季度支出，营销正在撰写发布稿。
+Sales is working through 12 local demo leads. Finance is waiting on a sample approval. Marketing is drafting launch posts.	销售正在跟进 12 条本地示例线索。财务等待示例审批，营销正在撰写发布稿。
+Following up 12 example leads.	正在跟进 12 条示例线索。
+Reviewing the fictional Q4 marketing budget.	正在审查虚拟的第四季度营销预算。
+Writing 3 sample launch posts.	正在撰写 3 篇发布稿示例。
+Daniel · demo	Daniel · 演示
+This page uses local sample records and no account is linked.	此页仅用本地示例记录，未绑定任何账户。
+Local demo settings	本地演示设置
+Reload to reset demo data. Your language choice is saved on this device when storage is available. No tracking, accounts, or live backend.	刷新将重置演示数据。如设备允许存储，语言选择会保留。不追踪使用，不连接账号或在线后端。
+Synthetic demo document	虚拟演示文件`;
+const PHRASES_ZH_EN=`医疗监测	Health
+AI 工作台	Workspace
+DawnUI · Web	DawnUI · Web
+DawnUI Web · 本地演示	DawnUI Web demo.
+DawnUI 演示	DawnUI demos
+超级个体的一天	A Super Individual’s Day
+本页为视觉复刻。所有病例、数据与 AI 响应均为本地演示，不提供诊断或用药建议。	Visual recreation only. All cases, data, and AI responses are local demos. This is not diagnosis or medication advice.
+示例工作台。搜索、审批、待办和日程变化只在当前网页会话中生效。	Demo workspace. Search, approvals, tasks, and calendar changes only apply to this session.
+超级个体的一天：代码绘制的动画，点击播放或暂停；使用下方章节或进度条定位。	A Super Individual’s Day, a code-rendered animation. Tap to play or pause, or use the chapters and timeline to seek.
+回到开头	Back to the beginning
+视频时间	Animation position
+动画章节	Chapters
+播放	Play
+暂停	Pause
+重置	Reset
+循环	Loop
+序幕	Opening
+手机	Phone
+批文件	Paperwork
+文件	Documents
+扫码	QR scan
+早上 7:00	7:00 AM
+上午 9:00	9:00 AM
+中午 12:00	12:00 PM
+下午 3:00	3:00 PM
+傍晚 6:00	6:00 PM
+晚上 9:00	9:00 PM
+凌晨 1:00	1:00 AM
+升级	Level up
+又一天	Another Day
+回到起点	Back to start
+在吗	You there?
+甲方	Client
+本人扫码	Scan in Person
+妥	OK
+改	Edit
+新	NEW
+网页重绘，非视频播放。空格播放/暂停，方向键前后 2 秒。	Live vector recreation, not a video. Space to play/pause, arrow keys to seek by 2 seconds.
+播放操作导览	Play guided tour
+停止导览	Stop tour
+演示原片所见的切换顺序	Replays the interaction sequence shown in the reference`;
+
+/* Local, authored UI translation. Preserve control IDs, data, focus and input values. */
+const STORAGE_LOCALE='three-video-replica.locale.v1';
+function localeFromDisk(){
+ let saved='';try{saved=localStorage.getItem(STORAGE_LOCALE)||''}catch{}
+ const q=qs.get('lang');
+ if(q==='en'||q==='zh')return q;
+ if(qs.has('proof'))return qs.get('tab')==='day'?'zh':'en';
+ return saved==='en'?'en':'zh';
+}
+let appLang=localeFromDisk();
+const DICT_ZH=new Map(PHRASES_EN_ZH.trim().split('\n').map(s=>s.split('\t')));
+const DICT_EN=new Map(PHRASES_ZH_EN.trim().split('\n').map(s=>s.split('\t')));
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FIXTURE_LABELS={
+ 'demo monitoring event':'演示监测事件','sample observation':'示例观察','Demo summary':'演示摘要',
+ 'Patient outcomes (sample)':'患者结果（示例）','Financial breakdown (sample)':'财务明细（示例）',
+};
+function word(s){return (appLang==='zh'?DICT_ZH:DICT_EN).get(s)||s}
+function zhDynamic(s){
+ const m=s.match(/^([✓●🟠＋+△◈○✦▦━┅]\s+)[　 ]*(.+)$/u);
+ if(m){const x=zhText(m[2]);if(x!==m[2])return m[1]+x}
+ const months=s.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: (\d{1,2}))?$/);
+ if(months)return (MONTHS.indexOf(months[1])+1)+'月'+(months[2]?months[2]+'日':'');
+ const p=[
+  [/^Sample Patient (\d+)$/,'示例患者 $1'],
+  [/^Required by (.+)$/,(m,x)=>'需求方：'+word(x)],
+  [/^Jan – Nov (\d{4})$/,'$1 年 1—11 月'],
+  [/^Sample Patient (\d+) · (.+)$/,(m,n,t)=>'示例患者 '+n+' · '+zhText(t)],
+  [/^November (\d+), sample admitted (\d+)$/,'11月$1日，示例入院 $2 人'],
+  [/^(\d+) admitted$/,'入院 $1 人'],
+  [/^Sample accuracy (\d+) percent$/,'示例准确率 $1%'],
+  [/^([\d,.]+) synthetic records by category$/,'$1 条模拟记录，按类别显示'],
+  [/^([\d,.]+) synthetic scans$/,'$1 次模拟扫描'],
+  [/^([\d,.]+) sample reports$/,'$1 份示例报告'],
+  [/^(\d+) new$/,'新增 $1 条'],
+  [/^(\d+) of (\d+) done$/,'已完成 $1 / $2'],
+  [/^(\d+) of (\d+)$/,'第 $1 / $2 项'],
+  [/^(\d+) of (\d+) done · picked by DawnUI$/,'已完成 $1 / $2 · DawnUI 选择'],
+  [/^Today · (\d+) meetings · (\d+) done$/,'今天 · $1 场会议 · 已完成 $2 场'],
+  [/^Now ([\d:]+)$/,'现在 $1'],
+  [/^(\d+) admissions · Wed$/,'周三 · 入院 $1 人'],
+  [/^([\d%]+) peak · Wed$/,'周三 · 峰值 $1'],
+  [/^(\d+) visits · Wed$/,'周三 · 就诊 $1 人'],
+  [/^([\d,.]+) · sample$/,'$1 · 示例'],
+  [/^Next report in (\d+) hours$/,'下份报告将在 $1 小时后生成'],
+  [/^Scanning ([\d%]+)$/,'扫描中 $1'],
+  [/^Demo recording · ([\d:]+ AM|[\d:]+ PM)$/,(m,x)=>'演示记录 · '+zhText(x)],
+  [/^([\d:]+) · Follow-up example$/,'$1 · 随访示例'],
+  [/^([\d:]+) · Review sample labs$/,'$1 · 查看示例化验记录'],
+  [/^([\d:]+) · Synthetic appointment$/,'$1 · 虚拟预约'],
+  [/^([\d:]+) · (.+)$/,(m,t,k)=>t+' · '+word(k)],
+  [/^(Clinical|Financial|Lab)\s+([\d%]+)$/,(m,k,v)=>word(k)+' '+v],
+  [/^(Clinical|Financial) · (.+)$/,(m,k,v)=>word(k)+' · '+v],
+  [/^Requested by (.+) · due today$/,(m,v)=>'申请人：'+word(v)+' · 今天截止'],
+  [/^(\$[\d,.]+) · (Finance Agent|Operations Agent) · due (12:00|Fri)$/,(m,a,k,t)=>a+' · '+word(k)+' · '+(t==='Fri'?'周五截止':t+' 截止')],
+  [/^Explore (.+)$/,(m,x)=>'查看'+word(x)],
+  [/^Download synthetic (.+)$/,(m,x)=>'下载示例 '+word(x)],
+  [/^Synthetic ECG, (.+)$/,(m,x)=>'模拟心电图，'+word(x)],
+  [/^Synthetic (.+) forecast$/,(m,x)=>'模拟'+word(x)+'预测'],
+  [/^([\d%]+) sure$/,'把握度 $1'],
+  [/^(.*)\. This action applies only to the demo\.$/,(m,t)=>word(t)+'。此操作仅影响演示。'],
+  [/^(Nov|Oct|Sep) (\d+) – (Nov|Oct|Sep) (\d+), (\d{4})$/,(m,a,b,c,d,y)=>y+'年'+(MONTHS.indexOf(a)+1)+'月'+b+'日 – '+(MONTHS.indexOf(c)+1)+'月'+d+'日'],
+  [/^([\d:]+) (AM|PM)$/,(m,t,k)=>{const [h,j]=t.split(':');const n=(Number(h)%12)+(k==='PM'?12:0);return j?String(n).padStart(2,'0')+':'+j:n+'时'}],
+  [/^(\d+)m$/,'$1 分钟'],
+ ];
+ for(const [r,v] of p)if(r.test(s))return s.replace(r,v);
+ return s;
+}
+function zhText(s){return DICT_ZH.get(s)||FIXTURE_LABELS[s]||zhDynamic(s)}
+function localText(s){
+ const p=s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+ if(!p||!p[2])return s;
+ const t=appLang==='zh'?zhText(p[2]):(DICT_EN.get(p[2])||p[2]);
+ return p[1]+t+p[3];
+}
+const localeNodes=new WeakMap(),localeAttrs=new WeakMap();
+const ATTRS=['aria-label','title','placeholder'];
+function localizeNode(n){
+ if(n.nodeType===3){
+  if(n.parentElement?.closest('style,script,[data-user-text],[data-set-language]'))return;
+  const before=n.nodeValue,old=localeNodes.get(n),raw=old&&before===old.applied?old.raw:before;
+  const hint=n.parentElement?.getAttribute('data-zh-caption');const applied=appLang==='zh'&&hint!==null&&hint!==undefined?hint:localText(raw);
+  localeNodes.set(n,{raw,applied});
+  if(applied!==before)n.nodeValue=applied;
+ }else if(n.nodeType===1){
+  if(n.matches('[data-set-language]')){n.setAttribute('aria-pressed',String(n.dataset.setLanguage===appLang));return}
+  if(n.matches('.localeSwitch')){n.setAttribute('aria-label',appLang==='zh'?'界面语言':'Interface language');return}
+  let m=localeAttrs.get(n);
+  for(const k of ATTRS){
+   if(!n.hasAttribute(k))continue;
+   const before=n.getAttribute(k),old=m?.[k],raw=old&&before===old.applied?old.raw:before,applied=localText(raw);
+   if(!m){m={};localeAttrs.set(n,m)}
+   m[k]={raw,applied};
+   if(applied!==before)n.setAttribute(k,applied);
+  }
+ }
+}
+function localizeTree(root){
+ localizeNode(root);
+ if(!(root instanceof Element))return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+ for(let n=w.nextNode();n;n=w.nextNode())localizeNode(n);
+}
+function langControl(cls=''){
+ return '<div class="localeSwitch '+cls+'" role="group" aria-label="界面语言"><button type="button" data-set-language="zh" lang="zh-CN" aria-label="切换至简体中文" aria-pressed="'+(appLang==='zh')+'">中文</button><button type="button" data-set-language="en" lang="en" aria-label="Switch to English" aria-pressed="'+(appLang==='en')+'">EN</button></div>';
+}
+function setLanguage(lang,save=false){
+ if(lang!=='zh'&&lang!=='en')return;
+ appLang=lang;document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.title=localText('DawnUI · Web');
+ document.querySelector('meta[name=description]').content=localText('DawnUI Web · 本地演示');
+ if(save){try{localStorage.setItem(STORAGE_LOCALE,lang)}catch{}
+  if(qs.has('lang')){try{const u=new URL(location.href);u.searchParams.delete('lang');history.replaceState(null,'',u.href)}catch{}}
+ }
+ 
+ for(const n of $$('.hub,#med,#atlas,#day,#dialog-body,#notice'))localizeTree(n);
+}
+function watchLanguage(){
+ for(const q of ['.hub','#med','#atlas','#day','#dialog-body','#notice']){
+  const obs=new MutationObserver(ms=>{
+   for(const m of ms){
+    if(m.type==='attributes'||m.type==='characterData'){localizeNode(m.target);continue;}
+    for(const n of m.addedNodes)localizeTree(n);
+   }
+  });
+  obs.observe($(q),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder']});
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-set-language]');if(b)setLanguage(b.dataset.setLanguage,true)})
+}
+
+const M={scene:'Overview',opts:{'Admissions period':'Month','Test queue':'All','Forecast':'Admissions','Lead':'Lead II','Report view':'Recovery','Recent reports':'All','Export format':'PDF'},point:4,risk:12,condition:'Cardiac',toggles:{triage:true,outcomes:true,finance:false,weekly:true,monthly:true,quarter:false},done:new Set(['0','1']),actions:new Set(['0','1']),alerts:new Set,select:'November 2026',ask:'',askPreset:false,askReply:'',pending:false,expanded:false,review:false,medScan:false,reminder:''};
+const medicalTabs=['Overview','Patients','Diagnostics','AI Insights','Reports'];
+const renderMedNode=$('#med');
+const sparkD='M0 28 C9 25 13 21 21 22 S35 29 43 19 S55 10 63 14 S77 20 89 5';
+function statOcc(n=26){return '<div class="statProgress">'+Array.from({length:n},(_,i)=>'<i style="background:'+(i<21?'rgba(233,96,62,'+(0.45+i*0.024)+')':'#edecec')+'"></i>').join('')+'</div>'}
+function medLogo(){return '<div class="medBrand"><svg class="du-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true"><rect width="32" height="10" rx="5" fill="currentColor"/><circle cx="39" cy="5" r="5" fill="#fe4d00"/><rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/></svg>DawnUI</div>'}
+function kpi(a,b='',size=''){return '<div class="kpi"><span class="num" '+(size?'style="font-size:'+size+'"':'')+'>'+a+'</span><small>'+b+'</small></div>'}
+const mockNotes=['Follow-up · demo ECG review','Demo lab results','Demo evaluation','Synthetic consult','Sample appointment'];
+function patient(i){return 'Sample Patient '+String(i+1).padStart(2,'0')}
+function addList(items){return '<div class="line-items">'+items.map((x,i)=>'<div class="listitem '+(x.ac?'interactive':'')+'"><span class="listdot '+(x.color||'')+'">'+(x.icon?icon(x.icon):x.x||'•')+'</span><div><strong>'+x.label+'</strong><small>'+x.sub+'</small></div>'+(x.tail||'')+'</div>').join('')+'</div>'}
+function checkList(name,rows,set){return '<div class="checklist">'+rows.map((x,i)=>'<button class="checkRow" data-act="'+name+'" data-val="'+i+'" aria-pressed="'+set.has(String(i))+'"><span class="checkcircle">'+(set.has(String(i))?icon('check'):'')+'</span><span class="notes">'+x[0]+'<small>'+x[1]+'</small></span><time>'+x[2]+'</time></button>').join('')+'</div>'}
+function mh(title,sub,btn,act){return '<header class="medHero"><h1>'+title+'<span>'+sub+'</span></h1><div class="row medDay"><span class="round">22</span><span>Sun,<br>November</span>'+pill(btn+' '+icon('arrow'),act,'hot')+rb('calendar','Demo calendar','calendar')+'</div></header>'}
+function sh(title,tag=''){return '<div class="shadeHead between"><h2>'+title+'</h2>'+tag+'</div>'}
+function options(k,a){return seg(k,a,M.opts[k]||a[0])}
+const p52=[78,84,74,89,68,73,57,62,49,77,68],d52=[68,96,65,94,97,51,91,72,62,103,60];
+function admissions(){
+ const s=M.opts['Admissions period'];const nums=s==='Month'?412:s==='Week'?97:4826;
+ const W=703,sel=M.point,xAt=i=>53+i*62.4;let g='';
+ for(let i=0;i<11;i++){
+  const x=xAt(i),a=p52[i]+(s==='Week'?((i*8)%17-9):s==='Year'?9:0),b=d52[i], y1=207-a*1.47,y2=207-b*1.47;
+  const colors=[i===sel?'#111513':i%3===0?'#ed6541':'#d7d7d7',i===sel?'#ec653f':i%3===1?'#191919':'#dbdbdb'];
+  g+='<g data-act="point" data-val="'+i+'" tabindex="0" role="button" aria-label="November '+[1,4,7,10,13,16,19,22,25,28,30][i]+', sample admitted '+b+'"><path class="focusline" d="M'+(x-19)+' 42v158h38V42z" fill="transparent"/><rect x="'+(x-11)+'" y="'+(y1-39)+'" height="35" width="7" rx="3.5" fill="#d4d4d4"/><rect x="'+(x-11)+'" y="'+y1+'" height="35" width="7" rx="3.5" fill="'+colors[0]+'"/><rect x="'+(x+4)+'" y="'+y2+'" height="35" width="7" rx="3.5" fill="'+colors[1]+'"/><rect x="'+(x+4)+'" y="'+(y2+39)+'" height="35" width="7" rx="3.5" fill="#d6d6d6"/><path d="M'+(x-7.5)+' '+(y1+38)+' v31" stroke="'+colors[0]+'"/><circle cx="'+(x-7.5)+'" cy="'+(y1+37)+'" r="3.1" fill="'+colors[0]+'"/><text x="'+x+'" y="211" text-anchor="middle" font-size="10" fill="'+(i===sel?'#111513':'#6c6c6c')+'">Nov '+[1,4,7,10,13,16,19,22,25,28,30][i]+'</text></g>';
+ }
+ const x=xAt(sel)-4,y=Math.max(9,183-d52[sel]*1.47);
+ return '<article class="card medChart flex1"><div class="chartTools"><div><h2>Patient Admissions</h2>'+kpi(nums.toLocaleString(),'admissions<br>in '+s.toLowerCase())+'</div><div>'+options('Admissions period',['Week','Month','Year'])+'<div class="legend"><span>🟠 Admitted</span><span>● Discharged</span></div></div></div><svg class="chart" viewBox="0 0 '+W+' 225" aria-label="Synthetic admissions range chart"><defs><pattern id="chartdots" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".45" fill="#eee"/></pattern></defs><rect x="34" y="10" width="657" height="188" fill="url(#chartdots)"/><path d="M36 48H691" stroke="#d0d0d0" stroke-dasharray="3 5"/>'+[120,100,80,60,40].map((a,i)=>'<text x="0" y="'+(12+i*36)+'" fill="#707070" font-size="11">'+a+'</text>').join('')+g+'<g pointer-events="none"><rect x="'+Math.min(x,627)+'" y="'+y+'" width="65" height="23" rx="11" fill="#101411"/><text x="'+(Math.min(x,627)+32)+'" y="'+(y+11.8)+'" font-size="9.2" fill="#fff" text-anchor="middle">'+d52[sel]+' admitted</text></g></svg></article>';
+}
+function dots(){let ss='';[3,4,5,7,5,3,4,6,8,4,3,6,7,5,4,7,8,6,4,5,7,3,4,5,6,4,4].forEach((h,i)=>{for(let j=0;j<h;j++)ss+='<circle cx="'+(7+i*9.15)+'" cy="'+(91-j*9.1)+'" r="4.25" fill="#eb6240" opacity="'+(j>h-3?.38:.95)+'"/>'});return '<svg class="chart" viewBox="0 0 252 111" aria-label="Sample hourly wait distribution">'+ss+['8 AM','11 AM','Peak · 2 PM','5 PM','8 PM'].map((t,i)=>'<text x="'+(3+i*56)+'" y="105" fill="#888" font-size="7">'+t+'</text>').join('')+'</svg>'}
+function stats(){return '<div class="medStats"><article class="card"><div class="between"><span class="statIcon">'+icon('team')+'</span>'+chip('↗ 4.2%')+'</div><div><small>Total patients</small><div style="margin:7px 0 4px" class="num">1,248</div><small>vs 1,197 last month</small></div><svg class="spark" viewBox="0 0 90 36" aria-hidden="true"><path d="'+sparkD+'" fill="none" stroke="#ea6444" stroke-width="1.4"/></svg></article><article class="card hotcard"><div class="between"><span class="statIcon">'+icon('wave')+'</span>'+chip('+2 today')+'</div><div><small>Critical cases · sample</small><div style="margin:7px 0 4px"><span class="num">07</span><small>patients</small></div><small>3 in ICU · 4 in general ward</small></div></article><article class="card"><div class="between"><span class="statIcon">'+icon('bed')+'</span>'+chip('● High','coral')+'</div><div><small>Bed occupancy</small><div style="margin:7px 0 4px"><span class="num">82%</span><small>164 / 200 beds</small></div>'+statOcc()+'</div></article></div>'}
+function overview(){
+ return '<div class="medGrid medOverview"><div class="medLeft animate-in">'+mh('Good evening, Dr. Sarah','here’s today at a glance.','Start rounds','patients')+stats()+admissions()+'</div><div class="medRight animate-in"><article class="card shade aiSummary">'+sh('AI Daily Summary',chip('● Sample data'))+kpi('03','sample records in<br>today’s demo queue')+'<div class="spread" style="position:relative;margin:4px -17px 6px;overflow:hidden"><svg aria-hidden="true" viewBox="0 0 300 92" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="ribbon"><stop stop-color="#f36739" stop-opacity=".08"/><stop offset=".3" stop-color="#ffb396"/><stop offset=".55" stop-color="#ff653a"/><stop offset=".83" stop-color="#ffc9af"/><stop offset="1" stop-color="#fb4f19" stop-opacity=".06"/></linearGradient></defs><g stroke="url(#ribbon)" fill="none" stroke-width=".66"><path d="M-1 51.0C60 11 74 100 127 52.0S189 4 222 44.0S280 93 301 43" opacity="0.79"/><path d="M-1 51.3C60 13 74 97 127 51.5S189 8 222 44.4S280 90 301 43" opacity="0.77"/><path d="M-1 51.6C60 15 74 94 127 51.0S189 12 222 44.8S280 87 301 43" opacity="0.75"/><path d="M-1 51.9C60 17 74 91 127 50.5S189 16 222 45.2S280 84 301 43" opacity="0.74"/><path d="M-1 52.2C60 19 74 88 127 50.0S189 20 222 45.6S280 81 301 43" opacity="0.72"/><path d="M-1 52.5C60 21 74 85 127 49.5S189 24 222 46.0S280 78 301 43" opacity="0.70"/><path d="M-1 52.7C60 23 74 82 127 49.0S189 28 222 46.4S280 75 301 43" opacity="0.68"/><path d="M-1 53.0C60 25 74 79 127 48.5S189 32 222 46.8S280 72 301 43" opacity="0.66"/><path d="M-1 53.3C60 27 74 76 127 48.0S189 36 222 47.2S280 69 301 43" opacity="0.65"/><path d="M-1 53.6C60 29 74 73 127 47.5S189 40 222 47.6S280 66 301 43" opacity="0.63"/><path d="M-1 53.9C60 31 74 70 127 47.0S189 44 222 48.0S280 63 301 43" opacity="0.61"/><path d="M-1 54.2C60 33 74 67 127 46.5S189 48 222 48.4S280 60 301 43" opacity="0.59"/><path d="M-1 54.5C60 35 74 64 127 46.0S189 52 222 48.8S280 57 301 43" opacity="0.57"/><path d="M-1 54.8C60 37 74 61 127 45.5S189 56 222 49.2S280 54 301 43" opacity="0.56"/><path d="M-1 55.1C60 39 74 58 127 45.0S189 60 222 49.6S280 51 301 43" opacity="0.54"/><path d="M-1 55.4C60 41 74 55 127 44.5S189 64 222 50.0S280 48 301 43" opacity="0.52"/><path d="M-1 55.6C60 43 74 52 127 44.0S189 68 222 50.4S280 45 301 43" opacity="0.50"/><path d="M-1 55.9C60 45 74 49 127 43.5S189 72 222 50.8S280 42 301 43" opacity="0.48"/><path d="M-1 56.2C60 47 74 46 127 43.0S189 76 222 51.2S280 39 301 43" opacity="0.47"/><path d="M-1 56.5C60 49 74 43 127 42.5S189 80 222 51.6S280 36 301 43" opacity="0.45"/><path d="M-1 56.8C60 51 74 40 127 42.0S189 84 222 52.0S280 33 301 43" opacity="0.43"/><path d="M-1 57.1C60 53 74 37 127 41.5S189 88 222 52.4S280 30 301 43" opacity="0.41"/><path d="M-1 57.4C60 55 74 34 127 41.0S189 92 222 52.8S280 27 301 43" opacity="0.39"/><path d="M-1 57.7C60 57 74 31 127 40.5S189 96 222 53.2S280 24 301 43" opacity="0.38"/><path d="M-1 58.0C60 59 74 28 127 40.0S189 100 222 53.6S280 21 301 43" opacity="0.36"/><path d="M-1 58.2C60 61 74 25 127 39.5S189 104 222 54.0S280 18 301 43" opacity="0.34"/><path d="M-1 58.5C60 63 74 22 127 39.0S189 108 222 54.4S280 15 301 43" opacity="0.32"/><path d="M-1 58.8C60 65 74 19 127 38.5S189 112 222 54.8S280 12 301 43" opacity="0.30"/><path d="M-1 59.1C60 67 74 16 127 38.0S189 116 222 55.2S280 9 301 43" opacity="0.29"/></g></svg></div><small>AI insights · demo</small><div class="cards"><div class="listitem"><span class="listdot">●</span><div><strong>'+patient(0)+' · demo monitoring event</strong><small>Synthetic signal · Cardiology</small></div></div><div class="listitem"><span class="listdot" style="color:#f4b748">●</span><div><strong>'+patient(1)+' · sample observation</strong><small>Simulated metric · Endocrinology</small></div></div></div><div class="row">'+pill('Review with AI '+icon('arrow'),'insights')+pill('View report','reports','mgr')+'</div></article><article class="card"><div class="between"><h2>ER Wait Time</h2>'+chip('● Sample','coral')+'</div>'+kpi('12','min average wait')+dots()+'</article></div></div>';
+}
+function ecg(mode=false){
+ const lead=M.opts.Lead||'Lead II',k=['Lead I','Lead II','V1','V5'].indexOf(lead);
+ const base=55,ns=mode?8:5, W=660; let d='M0 '+base;
+ for(let i=0;i<ns;i++){
+ const x=16+i*(W/ns);const amp=13+(i%3)*2+k*2;
+ d+='L'+(x)+' '+base+'q5 0 8 -5t10 5l5 0L'+(x+27)+' '+(base-amp*1.69)+'l4 '+(amp*2.58)+' 7 '+(-amp*.89)+' 9 0q8 -13 17 0';}
+ d+='L660 55';
+ return '<svg class="chart ekg" viewBox="0 0 660 94" role="img" aria-label="Synthetic ECG, '+esc(lead)+'"><defs><linearGradient id="ecgfade"><stop stop-color="#eb6748" stop-opacity="0"/><stop offset=".16" stop-color="#eb6748"/><stop offset=".83" stop-color="#eb6748"/><stop offset="1" stop-color="#eb6748" stop-opacity="0"/></linearGradient><pattern id="ecg-grid" width="19" height="19" patternUnits="userSpaceOnUse"><path d="M19 0H0v19" fill="none" stroke="#eaa186" stroke-opacity=".22"/></pattern></defs>'+(mode?'<rect width="660" height="94" fill="url(#ecg-grid)"/>':'')+'<path d="'+d+'" fill="none" stroke="'+(mode?'#eb6748':'url(#ecgfade)')+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'+(mode?'<path d="M535 0V94" stroke="#e85f40" stroke-width="1.5"/><circle cx="535" cy="54" r="4" fill="#fff" stroke="#e85f40" stroke-width="1.7"/><rect x="403" y="7" width="77" height="15" rx="7" fill="#121212"/><text x="441" y="15" text-anchor="middle" fill="#fff" font-size="7">Demo marker</text>':'')+'</svg>';
+}
+function metrics(data){return '<div class="medMetrics">'+data.map(q=>'<div class="medMetric"><span>'+q[0]+'</span><strong>'+q[1]+'</strong> <small>'+q[2]+'</small></div>').join('')+'</div>'}
+function bars(arr,labs,cls='',marked=3,minh=12){
+ const W=250,h=92,step=W/arr.length;
+ return '<svg class="chart" viewBox="0 0 '+W+' '+h+'" role="img" aria-label="Synthetic bar chart"><defs><linearGradient id="barsGrad" x2="0" y2="100%"><stop stop-color="#ed6540"/><stop offset="1" stop-color="#f0ac96"/></linearGradient><linearGradient id="barsPale" x2="0" y2="100%"><stop stop-color="#f4d7cd"/><stop offset="1" stop-color="#fcf4f0"/></linearGradient></defs>'+arr.map((v,i)=>{const x=(i+.5)*step,bar=Math.min(25,step*.49),hh=Math.max(minh,60*v/Math.max(...arr));return '<rect x="'+(x-bar/2)+'" y="'+(73-hh)+'" width="'+bar+'" height="'+hh+'" rx="'+(bar/2.3)+'" fill="url(#'+(i===marked?'barsGrad':'barsPale')+')"/>'+(i===marked?'<rect x="'+(x-11)+'" y="'+(57-hh)+'" width="22" height="12" rx="6" fill="#161717"/><text x="'+x+'" y="'+(63-hh)+'" text-anchor="middle" fill="#fff" font-size="6.5">'+v+'</text>':'')+'<text x="'+x+'" y="86" text-anchor="middle" fill="#767676" font-size="7"'+(labs.length===7?' data-zh-caption="'+['一','二','三','四','五','六','日'][i]+'"':'')+'>'+labs[i]+'</text>'}).join('')+'</svg>';
+}
+function ring(value=85){return '<svg class="chart" viewBox="0 0 160 160" aria-label="Sample accuracy '+value+' percent"><circle cx="80" cy="80" r="64" fill="#f1f1f1"/><circle cx="80" cy="80" r="48" fill="none" stroke="#ea6444" stroke-width="6" pathLength="100" stroke-dasharray="'+value+' 100" stroke-linecap="round" transform="rotate(-28 80 80)"/><text x="80" y="79" text-anchor="middle" font-size="25" fill="#111">'+value+'%</text><text x="80" y="98" text-anchor="middle" font-size="9" fill="#747474">Demo accuracy</text></svg>'}
+function medForm(place){return '<form class="medForm" data-form="med"><input type="text" aria-label="'+esc(place)+'" placeholder="'+esc(place)+'" autocomplete="off"><button class="round" aria-label="Send demo prompt">'+icon('arrow')+'</button></form>'}
+function radar(){
+ const pills=[['Heart · 72 bpm',12,57,'#e96442'],['Lungs · SpO₂ 98%',173,91,'#55af90'],['Brain · sample',15,227,'#6b7b70'],['Glucose · demo',182,249,'#a4c43d']];
+ return '<svg viewBox="0 0 270 287" role="img" aria-label="Synthetic patient vital signs radar"><defs><radialGradient id="radmed"><stop stop-color="#f49b7f" stop-opacity=".74"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></radialGradient><filter id="rdsh"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#e95f3e" flood-opacity=".26"/></filter></defs><circle cx="135" cy="146" r="129" fill="#f5baac" opacity=".12"/><circle cx="135" cy="146" r="98" fill="#f4a992" opacity=".19"/><circle cx="135" cy="146" r="67" fill="#f29a7d" opacity=".24"/><circle cx="135" cy="146" r="98" fill="none" stroke="#eb5f3a" stroke-width="2.2" pathLength="100" stroke-dasharray="41 100" transform="rotate(-90 135 146)"/><path d="M0 146h76l4-6 6 6h184" stroke="#e4755c" fill="none"/><circle cx="135" cy="146" r="40" fill="#ea633e" filter="url(#rdsh)"/><path d="M135 160c-6-6-14-12-14-17 0-6 9-10 14-3 6-7 14-3 14 3 0 5-8 11-14 17Z" fill="#fff"/><text x="198" y="38" fill="#d76850" font-size="7.7">Scanning 68%</text>'+pills.map(([txt,x,y,c])=>'<rect x="'+x+'" y="'+(y-10)+'" width="79" height="20" rx="10" fill="#fff"/><circle cx="'+(x+8)+'" cy="'+y+'" r="2.2" fill="'+c+'"/><text x="'+(x+14)+'" y="'+(y+2.6)+'" font-size="6.6">'+txt+'</text>').join('')+'</svg>';
+}
+function patients(){return '<div class="medGrid pat"><div class="medLeft animate-in"><article class="card radar"><div class="between">'+chip('● Sample record · Monitoring','mint')+rb('external','Open sample record','patient-detail')+'</div>'+radar()+'<div class="spread"></div><div class="between"><div><h2 style="font-size:16px">'+patient(0)+'</h2><small>Fictional record · Ward 3B</small></div><span class="score"><strong>92</strong><small>Demo score</small></span></div></article><article class="card assist"><div class="between">'+chip('✦ AI Assistant')+chip('Local demo','mint')+'</div><div class="assistHeadline">Hey Doctor, need help?<span>Just ask me anything!</span></div><div class="spread"></div><div class="chips">'+['Summarize demo ECG','Flag sample events','Show test queue'].map(t=>'<button data-act="suggest" data-val="'+t+'">'+t+'</button>').join('')+'</div>'+medForm('Ask DawnUI…')+'</article></div><div class="medLeft animate-in">'+mh('Your patients are stable,','AI is watching 24/7.','Show my tasks','task-list')+'<article class="card medVitals"><div class="between"><h2>Live Vitals</h2><div class="row">'+chip('● Demo','coral')+chip('Cardiology')+'</div></div>'+kpi('72','bpm · sample trace')+ecg()+metrics([['Blood pressure','118/76','mmHg'],['SpO₂','98','%'],['Temperature','36.8','°C'],['Resp. rate','16','/min']])+'</article><div class="medBottom"><article class="card medAppointment"><div class="between"><h2>Today’s Appointments</h2>'+chip(M.done.size+' of 5 done')+'</div>'+checkList('appointment',mockNotes.map((x,i)=>[patient(i),x,['09:30','10:15','11:40','13:00','15:20'][i]]),M.done)+'</article><article class="card metricRing"><div class="between"><h2>AI Accuracy</h2>'+rb('more','About demo accuracy','accuracy')+'</div><div class="spread"></div>'+ring()+'<p class="centerNote">'+chip('+3.2% this month','coral')+'<br><small>1,284 synthetic scans</small></p></article></div></div><div class="medRight animate-in"><article class="card shade medRisk">'+sh('AI Risk Analysis',chip('Demo'))+'<div class="kpi"><span class="num">'+M.risk+'</span><small>% demo risk</small><span class="riskButtons"><button class="round" aria-label="Decrease demo risk" data-act="risk" data-val="-1">−</button><button class="round" aria-label="Increase demo risk" data-act="risk" data-val="1">+</button></span></div><div class="spread"></div><small>Condition focus · demo</small><div class="conditions">'+['Cardiac','Diabetes','Stroke','Kidney'].map(t=>pill(t,'condition','',t,'aria-pressed="'+(t===M.condition)+'"')).join('')+'</div>'+switchRow('Auto triage','Demonstration only','triage')+'</article><article class="card flow"><div class="between"><h2>Weekly Patient Flow</h2>'+rb('more','About sample flow','flow')+'</div>'+kpi('248','patients','21px')+bars(breakdowns.flow[2],['M','T','W','T','F','S','S'])+'</article><article class="card alerts"><div class="between"><h2>Critical Alerts</h2>'+chip((3-M.alerts.size)+' new')+'</div>'+addList([{label:patient(2),sub:'Sample vital-sign event',icon:'wave',color:'coral',tail:'2m'},{label:patient(4),sub:'Synthetic monitoring reminder',icon:'wave',color:'yellow',tail:'32m'}])+'<div class="spread"></div>'+pill('View all alerts','alerts','solid')+'</article></div></div>'}
+function switchRow(t,s,k){return '<div class="switchrow"><div>'+t+'<small>'+s+'</small></div>'+toggle(k,M.toggles[k],t)+'</div>'}
+function scans(){
+ let q=M.opts['Test queue']; let ss=[{label:patient(0),sub:'ECG · 12-lead sample',icon:'wave',tail:chip(M.medScan?'Queued':'● Analyzing','coral')},{label:patient(2),sub:'Sample chest X-ray',icon:'heart',tail:chip('Demo review')},{label:patient(4),sub:'Synthetic MRI',icon:'shield',tail:chip('Queued')}];
+ if(q==='Pending')ss=ss.slice(2);else if(q==='Ready')ss=ss.slice(1,2);
+ return '<div class="medGrid medDiag"><div class="medLeft animate-in">'+mh('Diagnostics, simplified.','1,284 scans reviewed by AI.','New scan','new-scan')+'<article class="card medVitals"><div class="between"><h2>ECG Analysis '+chip('Synthetic sample')+'</h2>'+options('Lead',['Lead I','Lead II','V1','V5'])+'</div>'+kpi('72','Demo recording · 10:24 AM')+ecg(true)+metrics([['PR interval','162','ms'],['QRS duration','94','ms'],['QT / QTc','398','ms'],['ST segment','+0.2','mV'],['Heart axis','+45','°']])+'</article><div class="medBottom"><article class="card"><div class="between" style="margin-bottom:13px"><h2>Test Queue</h2>'+options('Test queue',['All','Pending','Ready'])+'</div>'+addList(ss)+'</article><article class="card"><div class="between"><h2>Scans by Type</h2>'+rb('more','About synthetic scans','queue-about')+'</div>'+kpi('1,284','scans<br>this month')+bars(breakdowns['queue-about'][2],breakdowns['queue-about'][1],'',0)+'</article></div></div><div class="medRight animate-in"><article class="card shade aiDiagnosis">'+sh('AI Diagnosis',chip('● Simulation','mint'))+kpi('96<sup style="font-size:13px">%</sup>','demo confidence<br>synthetic ECG output')+'<div class="spread"></div><h3>Example signal categories</h3><small style="margin-top:10px">Sample detected pattern A</small><div class="bar"><i style="width:56%"></i></div><small>Sample detected pattern B</small><div class="bar"><i style="width:27%;background:#dedede"></i></div><div class="row" style="margin-top:10px">'+pill('Generate report '+icon('arrow'),'reports','hot flex1')+pill('Preview','signal','mgr')+'</div></article><article class="card lab"><div class="between"><h2>Lab Results</h2>'+pill('View all','lab-dialog')+'</div>'+chip('Synthetic panel · 2h ago')+['Hemoglobin','Glucose (fasting)','Total cholesterol','Creatinine','HbA1c'].map((s,i)=>'<div class="list-item"><div class="between">'+s+' <small>'+['13.8','142','196','0.9','7.2'][i]+' · sample</small></div><div class="line"><i style="left:'+([51,70,60,46,65][i])+'%"></i></div></div>').join('')+'</article></div></div>';
+}
+function forecast(){
+ let A='M0 91 C19 89 43 81 64 84 S102 87 123 82 S164 78 190 81 S239 72 264 75 S289 74 320 75';let now=M.opts.Forecast||'Admissions';let shift=now==='Admissions'?0:now==='ICU load'?-12:13;
+ return '<svg class="chart" viewBox="0 0 700 143" aria-label="Synthetic '+esc(now)+' forecast"><rect x="320" y="7" width="377" height="122" rx="13" fill="#fcf1ec"/><path d="'+A+'" fill="none" stroke="#161616" stroke-width="1.6"/><g transform="translate(0,'+shift+')"><path d="M320 75 C370 68 427 40 480 34 S558 57 700 62L700 95 C563 88 543 64 480 58 S370 72 320 78Z" fill="#f8dcd2"/><path d="M320 75 C425 59 430 51 480 46 S555 64 700 74" fill="none" stroke="#ea6343" stroke-dasharray="3 4" stroke-width="1.8"/><circle cx="480" cy="49" r="4.5" fill="#fff" stroke="#ec6444" stroke-width="1.7"/><rect x="441" y="22" rx="9" width="79" height="17" fill="#e86140"/><text x="480" y="30.5" text-anchor="middle" font-size="8" fill="#fff">'+(shift===0?'62 admissions · Wed':shift<0?'81% peak · Wed':'49 visits · Wed')+'</text></g><path d="M320 15v115" stroke="#777" stroke-dasharray="2 3"/><circle cx="320" cy="75" r="3.3" fill="#131616"/><rect x="303" y="1" width="35" height="18" rx="9" fill="#131616"/><text x="320" y="10" text-anchor="middle" fill="#fff" font-size="8">Today</text>'+Array.from({length:14},(_,i)=>'<text x="'+(4+i*52)+'" y="138" text-anchor="start" font-size="6.7" fill="#868686">'+(i===6?'Today':'Nov '+(16+i))+'</text>').join('')+'</svg>';
+}
+function insights(){
+ let asked=M.ask||'Show the synthetic readmission demo';
+ let reply=M.askReply||'Three fictional sample records appear in the demo queue. Values are illustrative only.';
+ return '<div class="medGrid medInsight"><div class="medLeft animate-in">'+mh('Insights that think ahead.','4 new patterns found today.','Ask DawnUI','ask-med')+'<article class="card medForecast medChart"><div class="chartTools"><div><h2>7-Day Forecast '+chip('Demo model v3.2')+'</h2>'+kpi('+22%','expected admission change<br>sample peak on Wednesday')+'</div><div>'+options('Forecast',['Admissions','ICU load','ER visits'])+'<div class="legend">━ Actual　<span style="color:#e35f40">┅ Forecast</span>　Confidence</div></div></div>'+forecast()+'<div class="forecastDrivers">'+['Seasonal trend|+12%','Air quality demo|+6%','Public holiday|+4%','Planned discharges|−5%'].map(x=>chip(x.split('|')[0]+' <b>'+x.split('|')[1]+'</b>')).join('')+'</div></article><div class="medBottom"><article class="card"><div class="between" style="margin-bottom:13px"><h2>Top Insights</h2>'+chip('● 4 new','coral')+'</div>'+addList([{label:'Sample readmission trend',sub:'Fictional numbers for the replica only.',icon:'wave',color:'coral',tail:'92%'},{label:'Synthetic adherence trend',sub:'Demonstration data only.',icon:'shield',color:'yellow',tail:'87%'},{label:'Sample unit capacity',sub:'Example change by Friday.',icon:'bed',color:'mint',tail:'81%'}])+'</article><article class="card"><h2>Patient Clusters</h2><small>1,248 synthetic records by category</small><div class="clusterPlot">'+[[412,'Cardiac',0,30,47,'#ef8769'],[318,'Diabetes',47,22,34,'#121615'],[210,'Respiratory',44,72,25,'#f2c2b4'],[74,'Neuro',86,31,14,'#f9e5da'],[96,'Renal',79,76,18,'#f9f9f9']].map(([a,l,x,y,w,c])=>'<button data-act="cluster" data-val="'+l+' '+a+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;background:'+c+';color:'+(a===318||a===412?'#fff':'#1b1715')+'">'+a+'<small>'+l+'</small></button>').join('')+'</div></article></div></div><div class="medRight animate-in"><article class="card shade chatBox">'+sh('✦　Ask DawnUI',rb('chat','Start a new local conversation','chat-clear'))+'<div class="chatBubble"'+(M.ask&&!M.askPreset?' data-user-text':'')+'>'+esc(asked)+'</div><div class="perm">DawnUI demo · local data</div><div class="chatReply">'+esc(reply)+[68,52,41].map((v,i)=>'<div class="between" style="padding-top:6px"><small>'+patient(i)+'</small><span style="width:53%" class="bar"><i style="width:'+v+'%"></i></span><small>'+v+'%</small></div>').join('')+'</div><div class="spread"></div><div class="row" style="margin-bottom:8px">'+['Sample trend','Show risk factors','Clear'].map(t=>'<button class="chip" data-act="suggest" data-val="'+t+'">'+t+'</button>').join('')+'</div>'+medForm('Ask about the demo…')+'</article><article class="card"><div class="between"><h2>Recommended Actions</h2>'+chip(M.actions.size+' of 5 done')+'</div><div class="actionBar"></div>'+checkList('action-list',[['Review demo ECG flags','Synthetic sample','High'],['Review trend example','Fictional data','Medium'],['Schedule sample follow-up','Demo task','High'],['Update sample notes','Local only','Low'],['Archive example','No real action','Low']],M.actions)+'</article></div></div>';
+}
+function stackedReport(){
+ const rect=[52,71,22,44,31,80,48,35,75,41,121,31], lab=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let a=M.opts['Report view'];let out='<svg class="chart" viewBox="0 0 700 153" aria-label="Synthetic report trends"><defs><pattern id="reportHatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" stroke="#e1dfde" stroke-width="1"/></pattern><linearGradient id="reportBar" x2="0" y2="100%"><stop stop-color="#ed825f"/><stop offset="1" stop-color="#f8d3c6"/></linearGradient></defs>';
+ return out+rect.map((y,i)=>{let v=y+(a==='Satisfaction'?-7+(i*4)%21:a==='Revenue'?(i*8)%28-8:0),x=12+i*60;return '<rect x="'+x+'" y="'+(125-v-5-(i===10?9:40+(i*19)%43))+'" width="27" height="'+(i===10?13:35+(i*19)%42)+'" fill="url(#reportHatch)" rx="7"/><rect x="'+x+'" y="'+(125-v)+'" width="27" height="'+v+'" fill="url(#reportBar)" opacity="'+(i===10?1:.66)+'" rx="7"/>'+(i===10?'<rect x="'+x+'" y="77" width="27" height="48" rx="7" fill="#281916"/>':'')+'<path d="M'+(x+6)+' '+(130-v)+'h15" stroke="#fff" stroke-width="1.2"/><text x="'+(x+13)+'" y="141" text-anchor="middle" fill="'+(i===10?'#111':'#8d8d8d')+'" font-size="8">'+lab[i]+'</text>'}).join('')+'</svg>';
+}
+function reports(){
+ let q=M.opts['Recent reports'],rows=archive.map(r=>[r.title,r.format==='PDF'?'Clinical':'Financial',r.format==='PDF'?'PDF':'XLSX'])
+ if(q==='Clinical')rows=rows.slice(0,2);if(q==='Financial')rows=rows.slice(2);
+ return '<div class="medGrid medReport"><div class="medLeft animate-in">'+mh('Reports, ready to share.','12 new reports this week.','Generate report','generate-report')+'<article class="card medChart"><div class="chartTools"><div><h2>Monthly Performance</h2>'+kpi(reportsData['0-3'].rows.find(([n])=>n===M.opts['Report view'])[1],({Revenue:'Sample revenue',Satisfaction:'Sample satisfaction',Recovery:'Recovery rate'}[M.opts['Report view']])+'<br>November 2026 · sample')+'</div><div>'+options('Report view',['Recovery','Satisfaction','Revenue'])+'<div class="legend">'+chip('▦ Jan – Nov 2026')+'</div></div></div>'+stackedReport()+'</article><div class="medBottom"><article class="card"><div class="between" style="margin-bottom:11px"><h2>Recent Reports</h2>'+options('Recent reports',['All','Clinical','Financial'])+'</div>'+addList(rows.map(([label,sub,x],i)=>({label,sub,x,color:x==='PDF'?'coral':'mint',tail:rb('download','Download synthetic '+label,'report-file',label)})))+'</article><article class="card reportGauge"><h2>Reports by Type</h2><small>Progress toward this month’s targets</small><svg viewBox="0 0 260 142" aria-label="128 sample reports"><path d="M22 120a108 108 0 0 1 216 0" fill="none" stroke="#f1cebe" stroke-width="25" pathLength="100" stroke-dasharray="44 6 18 6 26" stroke-linecap="round"/><path d="M22 120a108 108 0 0 1 216 0" fill="none" stroke="#ea6341" stroke-width="25" pathLength="100" stroke-dasharray="45 100" stroke-linecap="round"/><text x="130" y="77" text-anchor="middle" font-size="10" fill="#999">total</text><text x="130" y="106" text-anchor="middle" font-size="31">128</text></svg><div class="between"><small>Clinical　90%</small><small>Lab　80%</small><small>Financial　66%</small></div></article></div></div><div class="medRight animate-in"><article class="card shade medExport">'+sh('Export Center',chip('● Demo summary'))+'<div class="formats">Format'+options('Export format',['PDF','Excel','CSV'])+'</div><label>Date range<select id="dateRange"><option>Nov 1 – Nov 30, 2026</option><option>Oct 1 – Oct 31, 2026</option><option>Sep 1 – Sep 30, 2026</option></select></label><span>Include sections</span>'+switchRow('Patient outcomes','Synthetic outcomes only','outcomes')+switchRow('Financial breakdown','Illustrative costs and billing','finance')+'<div class="spread"></div><div class="between"><small>Sample report</small><small>Local export</small></div>'+pill(icon('download')+' Export report','export','hot')+'</article><article class="card medSchedule"><div class="between"><h2>Scheduled Reports</h2>'+pill('+ New schedule','new-schedule')+'</div>'+switchRow('Weekly ward summary','Every Monday · 9:00 AM','weekly')+switchRow('Monthly outcomes report','1st of every month · 8:00 AM','monthly')+switchRow('Quarterly compliance audit','Every 3 months · Manual review','quarter')+'<div class="switchrow" style="margin-top:14px;background:#fbf1ee"><span>'+icon('clock')+'　<span>'+(M.reminder||'Local draft')+'</span><small>Demo scheduler · no background run</small></span><button data-act="new-schedule">Edit</button></div></article></div></div>';
+}
+function drawMed(){
+ renderMedNode.innerHTML='<div class="mat"><div class="reference"><div class="board medBoard"><header class="medTop">'+medLogo()+'<nav class="medNav" aria-label="DawnUI sections">'+medicalTabs.map(t=>'<button data-act="med-tab" data-val="'+t+'" aria-pressed="'+(M.scene===t)+'">'+t+'</button>').join('')+'</nav><div class="medUser">'+rb('search','Search sample records','search-med')+rb('bell','Sample alerts','alerts')+'<button class="profile" data-act="profile"><span class="avatar">SK</span><span>Dr. Sarah<small>Demo workspace</small></span><span>⌄</span></button></div></header><div class="viewbody">'+({Overview:overview,Patients:patients,Diagnostics:scans,'AI Insights':insights,Reports:reports}[M.scene]())+'</div></div></div></div><p class="caption">本页为视觉复刻。所有病例、数据与 AI 响应均为本地演示，不提供诊断或用药建议。</p>';
+ if(recordOpen)renderMedNode.querySelector('.viewbody').innerHTML=recordOpen==='generate-report'?reportPage():breakdowns[recordOpen]?breakdownView():recording()
+ const old=$('#dateRange');if(old){old.selectedIndex=M.dateIndex||0;old.onchange=()=>{M.dateIndex=old.selectedIndex;if(recordOpen==='generate-report'){drawMed();$('#dateRange').focus({preventScroll:true})}}}
+ setScale();
+}
+function setMed(t){recordOpen=false;M.scene=t;drawMed()}
+function medicalSearch(){modal('Search sample records','<input id="medSearch" type="search" placeholder="Search sample patient, reports, or ECG" aria-label="Search medical demo" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px"><div id="medSearchResults" style="margin-top:10px" class="line-items"></div>');const field=$('#medSearch');function list(){const p=[['Sample Patient 01','Patients'],['Synthetic ECG','Diagnostics'],['Monthly outcomes','Reports'],['7-Day Forecast','AI Insights']];$('#medSearchResults').innerHTML=p.filter(a=>{const q=field.value.trim().toLowerCase();return a[0].toLowerCase().includes(q)||(DICT_ZH.get(a[0])||'').toLowerCase().includes(q)||(a[0].startsWith('Sample Patient')&&('示例患者 01').includes(q))}).map(a=>'<button class="listitem interactive" data-owner="med" data-act="search-go" data-val="'+a[1]+'">'+a[0]+'</button>').join('')||'<p>No local matches.</p>'}list();field.oninput=list;field.focus()}
+function localReply(text,preset=false){if(!text.trim())return;M.ask=text.slice(0,170);M.askPreset=preset;M.askReply=/queue|scan|队列|检查列表|扫描|化验/i.test(text)?'The test queue has 3 fictional entries: demo ECG, sample chest X-ray, and synthetic MRI.':/ecg|signal|心电|信号|波形/i.test(text)?'The plotted ECG is a synthetic waveform for UI testing. It is not intended for interpretation.':'This local demo only summarizes the illustrative dashboard; it does not make a real clinical recommendation.';setMed('AI Insights')}
+const reportsData={"0-1": {"rows": [["DawnUI sample", "November 2026"], ["Recovery", "87.4%"], ["Satisfaction", "91.8%"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQAr0Cge9wAAACECAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZJNS8QwEIb/Sgh47bSprKu0AWUvXjy4iOcxm90G81GS0a7/3rQrRaH1EpIZnucdhjRDiO+p05rY2VmfWt4R9XcASXXaYSpCr33uHEN0SPkZT5D6qPEwQc6CKMsNODSey0YFm6aTOeNbXnHm8NxywdlgDtS1vC45Ux+Jgnu9FCoOsoELNxl3SCibGAYWx262jZf7rKKWG2+N13uKuW4yQXKHg395ZAldb3UDlGVjA9QP+LAGPoVP7d50ZKIUm78g5PR5BDGPIFZMz1plV/xaSl9jtjfF9dU/qfWcWq8Y9kgmHVGRCX4peY27rYrtYjL8Wj/Mv0J+A1BLAQIUAxQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAAAAhAP5bhnKKAAAA8AAAAAsAAAAAAAAAAAAAAIABCQEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAAAAhALZUqs+OAAAA8QAAABoAAAAAAAAAAAAAAIABvAEAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgAAAAhAEVm/ESTAAAA5AAAAA8AAAAAAAAAAAAAAIABggIAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIAAAAIQAr0Cge9wAAACECAAAYAAAAAAAAAAAAAACAAUIDAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAUABQBFAQAAbwQAAAAA"}, "0-2": {"rows": [["DawnUI sample", "November 2026"], ["Revenue", "$84,200"], ["Costs", "$12,400"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQA8WKsv9AAAAB0CAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZJNa8MwDIb/ijE9lilxShkjNrTrZZcdNsbOXqouZv4Ittr0589JR9gg2cXYEs/7COG6D/ErtYjErs76JHlL1D0ApKZFp9Nd6NDnzilEpyk/4yekLqI+jpCzIIpiC04bz1XdBJvGkznjJS85c/oqueCsN0dqJa8KzppzouDeb4WSg6rhxo2JB01a1TH0LA7dnDZcdjmKJDfeGo+vFHPdZILUQff+7Ykl7TqLNVAOGxrQ/ID7JfA5XNB9YGSiENu/IGT7NIKYRhALSS94QX+elS8hq/vNOu/tH201aauFjMeQKM1Jl4BVKdabeSn8Wj1MP0J9A1BLAQIUAxQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAAAAhAP5bhnKKAAAA8AAAAAsAAAAAAAAAAAAAAIABCQEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAAAAhALZUqs+OAAAA8QAAABoAAAAAAAAAAAAAAIABvAEAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgAAAAhAEVm/ESTAAAA5AAAAA8AAAAAAAAAAAAAAIABggIAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIAAAAIQA8WKsv9AAAAB0CAAAYAAAAAAAAAAAAAACAAUIDAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAUABQBFAQAAbAQAAAAA"}, "0-3": {"rows": [["DawnUI sample", "November 2026"], ["Recovery", "87.4%"], ["Satisfaction", "91.8%"], ["Revenue", "$84,200"], ["Costs", "$12,400"]], "xlsx": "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"}, "1-1": {"rows": [["DawnUI sample", "October 2026"], ["Recovery", "85.1%"], ["Satisfaction", "90.2%"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQBoIliX9gAAACACAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZJNS8QwEIb/Sgh47aQpLiptwWUvexJcxPOYzW6D+SjJaNd/b9qVotB6CckMz/sMQ+ohxPfUaU3s4qxPDe+I+geApDrtMBWh1z53TiE6pPyMZ0h91HicIGdBCrEBh8bztlbBpulkzviGl5w5vDRccjaYI3UNrwRn6iNRcK/XQsmhreHKTYk7JGzrGAYWx25OGy+POYoabrw1Xh8o5rrJBLU7HPzLniV0vdU1UA4bG6B+wO0a+KQovOnIpJCbvxxk+TyBnCeQK0HPWoVPHb+W5GvM3W1R3vxjrWZrtZJwQDLphIpM8EvmNe5eFHLRDL+2D/OnaL8BUEsBAhQDFAAAAAgAAAAhABx0/DjYAAAA9gEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEA/luGcooAAADwAAAACwAAAAAAAAAAAAAAgAEJAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEAtlSqz44AAADxAAAAGgAAAAAAAAAAAAAAgAG8AQAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAMUAAAACAAAACEARWb8RJMAAADkAAAADwAAAAAAAAAAAAAAgAGCAgAAeGwvd29ya2Jvb2sueG1sUEsBAhQDFAAAAAgAAAAhAGgiWJf2AAAAIAIAABgAAAAAAAAAAAAAAIABQgMAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLBQYAAAAABQAFAEUBAABuBAAAAAA="}, "1-2": {"rows": [["DawnUI sample", "October 2026"], ["Revenue", "$79,600"], ["Costs", "$12,150"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQD18EFn8wAAABwCAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZJNS8QwEIb/Sgh7XJw0xYrSBtzdiydBEc8xG20wHyWZtfvzTbtSFBovIZnheZ9hSDuG+Jl6rZGcnfWpoz3icAeQVK+dTFdh0D533kN0EvMzfkAaopbHGXIWOGMNOGk8Fa0KNs0nccZ3tKLEyXNHOSWjOWLf0ZpRok4Jg3u9FCoKooULNyceJErRxjCSOHVz2nS5z1HYUeOt8foZY66bTKA4yNG/PJAk3WB1C5jDpgaoH3BXAh8VhjcdCWe8+ctBli8T8GUCXgh60l/an1bdJWRzc7ttGPtHWy/aupCxDwnTmrQEbCq+ra5XpfBr87B8CPENUEsBAhQDFAAAAAgAAAAhABx0/DjYAAAA9gEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAAAACEA/luGcooAAADwAAAACwAAAAAAAAAAAAAAgAEJAQAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAAACEAtlSqz44AAADxAAAAGgAAAAAAAAAAAAAAgAG8AQAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAMUAAAACAAAACEARWb8RJMAAADkAAAADwAAAAAAAAAAAAAAgAGCAgAAeGwvd29ya2Jvb2sueG1sUEsBAhQDFAAAAAgAAAAhAPXwQWfzAAAAHAIAABgAAAAAAAAAAAAAAIABQgMAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLBQYAAAAABQAFAEUBAABrBAAAAAA="}, "1-3": {"rows": [["DawnUI sample", "October 2026"], ["Recovery", "85.1%"], ["Satisfaction", "90.2%"], ["Revenue", "$79,600"], ["Costs", "$12,150"]], "xlsx": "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"}, "2-1": {"rows": [["DawnUI sample", "September 2026"], ["Recovery", "83.9%"], ["Satisfaction", "89.5%"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQDsFwLo9QAAACICAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZLBSsQwEIZfJQS8dropLrvSFJS9eHURz2N21gabpCSjXd/etCtFofUSkhm+/5uE1EOI76klYnFxnU9atsz9HUAyLTlMRejJ5845RIecj/ENUh8JTxPkOlBluQWH1sumNqFL0yqc9VpupHB40VJJMdgTt1pWpRTmI3FwL9fCRkJTw5WbEg/I2NQxDCKO3Zw2bu5zFGtpfWc9HTnmus0ENwcc/POjSOj6jmrgHDY2wPyAD2vgkXom90pRqFJt/5KQ9fMMap5BrUQ9kQmfFL+W9GvMrir2N/9Yq9larV0A2aYzGrbBL5nXuN2+uF00w6/3h/lbNN9QSwECFAMUAAAACAAAACEAHHT8ONgAAAD2AQAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAIAAAAIQD+W4ZyigAAAPAAAAALAAAAAAAAAAAAAACAAQkBAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAAAAAAAAAAACAAbwBAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc1BLAQIUAxQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAAAAAAAAAAACAAYICAAB4bC93b3JrYm9vay54bWxQSwECFAMUAAAACAAAACEA7BcC6PUAAAAiAgAAGAAAAAAAAAAAAAAAgAFCAwAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsFBgAAAAAFAAUARQEAAG0EAAAAAA=="}, "2-2": {"rows": [["DawnUI sample", "September 2026"], ["Revenue", "$76,900"], ["Costs", "$11,840"]], "xlsx": "UEsDBBQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK2RvU4DMQzHX+WUtWpcGDqgXhfKCgy8gJvz9aLLl2K3XN++uVAYUIGFyUr+Hz9L3rydE3EzeRe4VYNIegBgM5BH1jFRKEofs0cpz3yAhGbEA8H9arUGE4NQkKXMHWq72VGPRyfN01S+2cbQqkyOVfP4YZxZrcKUnDUoRYdT6L5RlleCLsnq4cEmXhSDgpuEWfkZcM29nChn21Hzilme0RcXTA7eYx73MY7695IbW8a+t4a6aI6+RDSnTNjxQCTe6Tq1RxsWf/OrmaGOu39e5Kv/cw+o595eAFBLAwQUAAAACAAAACEA/luGcooAAADwAAAACwAAAF9yZWxzLy5yZWxzjc8xDsIwDAXQq1Q+QF0YGFDaiaUr4gImddqqTRw5QZTbk7EgBkbrf70vmyuvlGcJaZpjqja/htTClHM8IyY7sadUS+RQEifqKZdTR4xkFxoZj01zQt0b0Jm9WfVDC9oPB6hur8j/2OLcbPki9uE55B8TX40ik46cW9hWfIoud5GlLihgZ/Djwe4NUEsDBBQAAAAIAAAAIQC2VKrPjgAAAPEAAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHONzz0OwjAMBeCrVDlA3TIwoCYTS1fEBaLUbaI2P7KNgNsTMaAiMTBZfpa+Jw8X3KyEnNiHws0jbom18iLlBMDOY7Tc5oKpXuZM0UpdaYFi3WoXhEPXHYH2hjLD3mzGSSsap14112fBf+w8z8HhObtbxCQ/KuCeaWWPKBW1tKBo9YkY3qNvq6rADPD1oXkBUEsDBBQAAAAIAAAAIQBFZvxEkwAAAOQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwDEWvEvkANXTogICJhQP0ACmYJoLEkR1Ej18EZe9k///l9+V6Y5lfzLP5hCVqAy7nVCHq4ChYvXGiuCcTS7B5l/JGTUJ2VEeUw4L3onhgsD7CSajkHwZPkx+o42ENFPMJEVps9hzV+aTQ1keD/qaJNlADnd3iswdzeP3YQAlGKr8v0o8lYFvjdYbXZ+0XUEsDBBQAAAAIAAAAIQC9gwUd9AAAAB4CAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sfZJNS8QwEIb/Sgh7XJw0lapLG1D34tVFPMfuaIP5KMms3Z9v2pWi0HoJyQzP+wxD6iHEz9QhEjs761PDO6J+B5DaDp1OV6FHnzvvITpN+Rk/IPUR9XGCnAUpRAVOG89V3QabppM54xtecOb0ueGSs8EcqWt4KThrT4mCe70UCg6qhgs3Je41aVXHMLA4dnPaeLnPUdRw463xeKCY6yYTpPZ68C9PLGnXW6yBctjYgPYHfFgDD9gTujeMTApZ/SUh6+cZ5DyDXIl6xi/0p0X7GrK5qbZ3QvyjLWdtuZLxGBKlJekasCmK7e31ohR+7R7mL6G+AVBLAQIUAxQAAAAIAAAAIQAcdPw42AAAAPYBAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAAAAhAP5bhnKKAAAA8AAAAAsAAAAAAAAAAAAAAIABCQEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAAAAhALZUqs+OAAAA8QAAABoAAAAAAAAAAAAAAIABvAEAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgAAAAhAEVm/ESTAAAA5AAAAA8AAAAAAAAAAAAAAIABggIAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIAAAAIQC9gwUd9AAAAB4CAAAYAAAAAAAAAAAAAACAAUIDAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAUABQBFAQAAbAQAAAAA"}, "2-3": {"rows": [["DawnUI sample", "September 2026"], ["Recovery", "83.9%"], ["Satisfaction", "89.5%"], ["Revenue", "$76,900"], ["Costs", "$11,840"]], "xlsx": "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"}, "quarter": {"rows": [["DawnUI sample", "Q3 2026"], ["July", "$72,200"], ["August", "$74,800"], ["September", "$76,900"], ["Revenue", "$223,900"]], "xlsx": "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"}}
+const archive=[
+ {title:'Monthly Outcomes · November',format:'PDF',key:'0-1'},
+ {title:'Cardiology Department Review',format:'PDF',rows:[['DawnUI sample','November 2026'],['ECG','412'],['Reviewed segment','3']]},
+ {title:'Q3 Financial Summary',format:'Excel',key:'quarter'}
+]
+for(const [a,b] of Object.entries({'Report preview':'报告预览','Costs':'成本','Clinical':'临床','Financial':'财务','November 2026':'2026 年 11 月','October 2026':'2026 年 10 月','September 2026':'2026 年 9 月','DawnUI sample':'DawnUI 模拟数据','Select at least one section.':'请至少选择一项报告内容。','Monthly report':'月度报告','Export format':'导出格式','Report contents':'报告内容','Edit local reminder':'编辑本地提醒','Local draft':'本地草稿','Remove reminder':'移除提醒','Recovery rate':'康复率','Sample revenue':'模拟收入','Sample satisfaction':'模拟满意度','Q3 2026':'2026 年第三季度','Save changes':'保存更改','Report settings':'报告设置'}))DICT_ZH.set(a,b)
+function reportSource(){
+ const mask=(M.toggles.outcomes?1:0)+(M.toggles.finance?2:0)
+ return reportsData[(M.dateIndex||0)+'-'+mask]
+}
+function reportPage(){
+ const doc=reportSource()
+ const month=reportsData[(M.dateIndex||0)+'-3'].rows[0][1]
+ return `<section class="trace"><header class="between"><div><small>Reports</small><h1>Report preview</h1></div>${pill('Return','record-close')}</header>
+  <div class="traceLayout reportCompose"><aside class="card">
+   <h2>Report settings</h2>
+   <label><span>Date range</span><select id="dateRange">${['November 2026','October 2026','September 2026'].map(t=>'<option>'+t+'</option>').join('')}</select></label>
+   <h3>Export format</h3>${options('Export format',['PDF','Excel','CSV'])}
+   <h3>Report contents</h3>${switchRow('Patient outcomes','Synthetic outcomes only','outcomes')}${switchRow('Financial breakdown','Illustrative costs and billing','finance')}
+   ${pill(icon('download')+' <span>Export report</span>','export','hot','',doc?'':'disabled')}
+  </aside>
+  <article class="card sampleSheet"><header class="between"><b>DawnUI</b>${chip('Synthetic sample','coral')}</header>
+  <div><small>${month}</small><h2>Monthly report</h2></div>
+  <div class="reportNumbers">${doc?doc.rows.slice(1).map(([text,v])=>`<div><small>${text}</small><b>${v}</b></div>`).join(''):'<p>Select at least one section.</p>'}</div>
+  <footer class="between"><small>No personal data. Demonstration only.</small><b>${M.opts['Export format']}</b></footer></article></div></section>`
+}
+function exportMed(item){
+ const doc=item?item.rows?item:reportsData[item.key]:reportSource()
+ if(!doc){notify('Select at least one section.');return}
+ const rows=doc.rows,kind=item?.format||M.opts['Export format'],name='DawnUI-'+(item?.title||rows[0][1]).replace(/[^a-zA-Z0-9]+/g,'-')
+ if(kind==='CSV')downloadable(name+'.csv',rows.map(r=>r.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv')
+ else if(kind==='Excel')downloadable(name+'.xlsx',Uint8Array.from(atob(doc.xlsx),s=>s.charCodeAt(0)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+ else samplePDF(name+'.pdf',[item?.title||'Monthly report',...rows.map(r=>r.join('  -  ')),'','Synthetic sample. No personal data.'])
+ notify('Demo report downloaded.')
+}
+function scheduleEditor(){
+ modal('Edit local reminder',`<p>This replica stores the draft only for the current session. Nothing is sent or scheduled externally.</p>
+ <label><span>Reminder time</span> <input id="scheduleTime" type="time" required value="${M.reminder||'09:00'}"></label>
+ <p>${M.reminder?'<button class="pill" data-owner="med" data-act="remove-reminder">Remove reminder</button>':''} <button class="pill solid" data-owner="med" data-act="save-schedule">Save changes</button></p>`)
+}
+
+
+function samplePDF(name,lines){
+ // Text and vector shapes only. These demo exports use fixed ASCII captions.
+ const clean=s=>s.replace(/[^\x20-\x7e]/g,'-').replace(/([\\()])/g,'\\$1')
+ const office=approval.some(t=>t.files===name)
+ const ink='.11 .12 .15',muted='.37 .4 .43',accent=office?'.43 .28 .75':'.86 .29 .15'
+ const commands=[]
+ function rect(x,y,w,h,c){commands.push(`${c} rg ${x} ${y} ${w} ${h} re f`)}
+ function text(x,y,size,t,color=ink,bold=false){
+  commands.push(`${color} rg BT /F${bold?2:1} ${size} Tf ${x} ${y} Td (${clean(t)}) Tj ET`)
+ }
+ const title=lines[office?1:0],caption=lines[office?0:1]
+ rect(0,780,612,12,accent)
+ text(46,719,19,'DawnUI',ink,true)
+ text(409,720,10,office?'WORKSPACE    /    REVIEW':'HEALTH    /    REPORT',accent,true)
+ rect(46,693,520,1,ink)
+ text(46,622,30,title,ink,true)
+ text(47,594,12,caption,muted)
+ rect(46,498,520,48,office?'.94 .92 1':'1 .94 .90')
+ text(62,518,11,office?lines[2]:'Monthly indicators',accent,true)
+ text(422,518,11,office?'USD':'Sample value',accent,true)
+ let y=461
+ for(const line of lines.slice(office?4:2)){
+  if(!line)break
+  const [label,value]=line.split(/  -  | {3,}/)
+  text(62,y,14,label,ink,label==='Total')
+  if(value)text(422,y,15,value,ink,true)
+  rect(46,y-18,520,1,'.9 .9 .91')
+  y-=58
+ }
+ if(office)text(46,148,14,lines.at(-2),accent,true)
+ rect(46,92,520,1,ink)
+ text(46,62,10,lines.at(-1),muted)
+ text(528,62,10,'1 / 1',muted)
+ const stream=commands.join('\n')
+ const objects=[
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+  `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+ ]
+ let pdf='%PDF-1.4\n',offsets=['0000000000 65535 f ']
+ objects.forEach((object,i)=>{
+  offsets.push(String(pdf.length).padStart(10,'0')+' 00000 n ')
+  pdf+=`${i+1} 0 obj\n${object}\nendobj\n`
+ })
+ const start=pdf.length
+ pdf+=`xref\n0 ${offsets.length}\n${offsets.join('\n')}\ntrailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`
+ downloadable(name,pdf,'application/pdf')
+}
+
+function medicalAct(a,v,b,e){
+ if(traceAction(a,v))return
+ const moves={patients:'Patients',insights:'AI Insights',reports:'Reports'};
+ if(moves[a]){setMed(moves[a]);return}
+ if(a==='med-tab'||a==='search-go'){if(dialog.open)dialog.close();setMed(v);reFocus('.medNav button',v,renderMedNode);return}
+ if(a==='segment'){const [k,opt]=v.split('|');M.opts[k]=opt;drawMed();reFocus('[data-act=segment]',v,renderMedNode);return}
+ if(a==='point'){M.point=+v;drawMed();reFocus('[data-act=point]',v,renderMedNode);return}
+ if(a==='condition'){M.condition=v;drawMed();reFocus('[data-act=condition]',v,renderMedNode);return}
+ if(a==='risk'){M.risk=Math.max(0,Math.min(100,M.risk+Number(v)));drawMed();reFocus('[data-act=risk]',v,renderMedNode);return}
+ if(a==='toggle'){M.toggles[v]=!M.toggles[v];b.setAttribute('aria-checked',String(M.toggles[v]));if(recordOpen==='generate-report'){drawMed();reFocus('[data-act=toggle]',v,renderMedNode)}return}
+ if(a==='appointment'||a==='action-list'){const o=a==='appointment'?M.done:M.actions;o.has(v)?o.delete(v):o.add(v);drawMed();reFocus('[data-act='+a+']',v,renderMedNode);return}
+ if(a==='suggest'){if(v==='Clear'){M.ask='';M.askReply='';drawMed()}else{localReply(v,true)}return}
+ if(a==='ask-med'){setMed('AI Insights');renderMedNode.querySelector('form input')?.focus();return;}
+ if(a==='chat-clear'){M.ask='';M.askReply='';drawMed();return}
+ if(a==='search-med'){medicalSearch();return}
+ if(a==='export'){exportMed();return}
+ if(a==='report-file'){exportMed(archive.find(r=>r.title===v));return}
+ if(a==='new-scan'){M.medScan=true;notify('Added one synthetic scan to the test queue.');drawMed();return}
+ if(a==='generate-report'){recordOpen=a;drawMed();scrollTo(0,0);return}
+ if(a==='new-schedule'){scheduleEditor();return}
+ if(a==='save-schedule'||a==='remove-reminder'){
+  const t=$('#scheduleTime')
+  if(a==='save-schedule'&&!t.reportValidity())return
+  M.reminder=a==='save-schedule'?t.value:''
+  dialog.close();drawMed();return
+ }
+ if(a==='alerts'){modal('Sample alerts','<div class="line-items">'+[0,1,2].map(i=>'<button class="listitem interactive" data-owner="med" data-act="mark-alert" data-val="'+i+'" aria-pressed="'+M.alerts.has(i)+'">●　'+patient(i)+' · '+(M.alerts.has(i)?'Read':'Example alert')+'</button>').join('')+'</div>');return}
+ if(a==='mark-alert'){M.alerts.add(Number(v));b.setAttribute('aria-pressed','true');b.textContent='✓　'+patient(Number(v))+' · Read';localizeTree(b);drawMed();return}
+ if(a==='task-list'){modal('Today’s demo tasks','<ul>'+mockNotes.map(x=>'<li>'+x+'</li>').join('')+'</ul><p>To mark a sample task complete, select its circle in Today’s Appointments.</p>');return}
+ if(a==='calendar'){modal('Sunday, November 22','<p>09:30 · Follow-up example</p><p>10:15 · Review sample labs</p><p>15:20 · Synthetic appointment</p>');return}
+ const d={profile:['Dr. Sarah','Role shown for visual demonstration. No account is connected.']};
+ if(d[a])modal(d[a][0],'<p>'+esc(d[a][1])+'</p>');
+}
+renderMedNode.addEventListener('submit',e=>{if(!e.target.matches('[data-form=med]'))return;e.preventDefault();localReply(e.target.querySelector('input').value)});
+renderMedNode.addEventListener('keydown',e=>{const b=e.target.closest('svg [role=button]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();medicalAct('point',b.dataset.val,b,e)}});
+
+
+const A={signed:new Set(),request:0,showDone:true,query:'',palette:false,response:false,drawer:false,schedule:1,done:new Set(['0']),task:'',notifications:true};
+const aNode=$('#atlas');
+const approval=[
+ {title:'Q4 marketing budget',sub:'$12,400 · Finance Agent · due 12:00',amount:'$12,400',delta:'18% below last quarter · 94% sure',low:'18% below Q3',cost:'Q3 spend · $15,100',kind:'purple',src:'Finance Agent',files:'Q4-marketing-budget.pdf',breakdown:[['Paid ads','$6,200'],['Content','$3,800'],['Events','$2,400']],reasons:['18% below the previous quarter’s spend','All three categories are within target','Pending approval is delaying planning']},
+ {title:'Vendor contract renewal',sub:'$3,200 · Operations Agent · due Fri',amount:'$3,200',delta:'Same price as last year · 91% sure',low:'No price increase',cost:'Previous term · $3,200',kind:'gold',src:'Operations Agent',files:'Vendor-renewal-summary.pdf',breakdown:[['Annual agreement','$2,750'],['Setup & support','$450']],reasons:['Cost is unchanged compared with the previous term','Terms are the same in the sample record','Approval allows the demo task to proceed']},
+ {title:'New hire offer',sub:'People Agent · due next week',amount:'$4,500',delta:'Within hiring target · 87% sure',low:'Within target',cost:'Example offer',kind:'green',src:'People Agent',files:'Sample-offer-note.pdf',breakdown:[['Sample monthly amount','$4,500']],reasons:['Sample salary falls within the intended range','Offer stage is ready in the demo list']}
+];
+const aTasks=[['Sign the DawnUI partnership','Legal · done at 09:40','Done','mint'],['Send the investor call follow-up','DawnUI · draft ready','Working','azure'],['Review the Q1 hiring plan','People Agent · due today','Review','yellow'],['Choose a vendor for the office move','Operations Agent · 2 options','Decision','rose']];
+const events=[{title:'Investor call',time:'10:00',details:'Call notes available in the local demo.',position:'14%',color:'#edebf7',line:'#bd9efa'},{title:'Design review',time:'13:30',details:'1 h 43 min · Office, Room 4',position:'51%',color:'#dbf3e3',line:'#20b865'},{title:'1:1 with Sara',time:'16:00',details:'Weekly check-in · 30 min',position:'74%',color:'#faedd7',line:'#f1a628'}];
+function blob(k='ai',c=''){return '<span class="aBlob '+c+'">'+icon(k)+'</span>'}
+function mark(){return '<span class="atlas-mark" aria-label="DawnUI"><svg class="du-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true"><rect width="32" height="10" rx="5" fill="currentColor"/><circle cx="39" cy="5" r="5" fill="#fe4d00"/><rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/></svg></span>'}
+const lcdDigits={'8':['01110','10001','10001','01110','10001','10001','01110'],'2':['01110','10001','00001','00010','00100','01000','11111'],'1':['00100','01100','00100','00100','00100','00100','01110'],'4':['00010','00110','01010','10010','11111','00010','00010']};
+function lcd(s){return '<svg class="lcd" viewBox="0 0 103 67" aria-label="'+s+'">'+Array.from(s).map((v,i)=>lcdDigits[v].map((r,y)=>[...r].map((on,x)=>on==='1'?'<rect x="'+(6+i*46+x*8)+'" y="'+(6+y*8)+'" width="5.9" height="5.9" rx=".35" fill="currentColor"/>':'').join('')).join('')).join('')+'</svg>'}
+function metric(label,num,tag,txt,c){return '<article class="aCard aMetric '+c+'"><span class="aLabel">'+label+'</span>'+rb('external','Explore '+label,'metric',label)+lcd(num)+'<div class="aHealth"><span>'+tag+'</span><span>'+txt+'</span></div><div class="aTicks" aria-hidden="true">'+Array.from({length:42},(_,i)=>'<i style="height:'+(i===27?19:6+((i*7)%9)*.64)+'px"></i>').join('')+'</div></article>'}
+function taskRows(){return aTasks.map(([label,sub,st,c],i)=>!A.showDone&&A.done.has(String(i))?'':'<div class="task '+(A.done.has(String(i))?'done':'')+'"><button class="aCheck" aria-label="'+esc(label)+'" data-act="task-check" data-val="'+i+'" aria-pressed="'+A.done.has(String(i))+'">'+(A.done.has(String(i))?icon('check'):'')+'</button><button class="aTaskBody" data-act="task-open" data-val="'+i+'">'+label+'<small>'+sub+'</small></button>'+chip('● '+(A.done.has(String(i))?'Done':st),A.done.has(String(i))?'mint':c)+(i===0?'':pill(i===3?'Decide':'Open','task-open',i===1?'solid':'',i))+'</div>').join('')}
+function palette(){return '<div class="aAsk">'+(A.palette?'<form id="atlasAsk"><input id="askField" type="search" aria-label="Ask DawnUI" value="'+esc(A.query)+'" placeholder="Ask DawnUI anything…" autocomplete="off"></form><div id="atlasSuggestions" class="aPalette">'+(A.response?quickAnswer():['What is blocked today?','Summarise yesterday','Show me my next meeting','Weekly report'].map(q=>'<button data-act="prompt" data-val="'+q+'">'+icon('ai')+'　'+q+'</button>').join(''))+'</div>':pill(icon('ai')+'　Ask DawnUI anything… <kbd>⌘K</kbd>','search','askpill'))+'</div>'}
+function approvalCard(){
+ const ids=waiting(),k=approval[ids[0]];
+ return '<article class="aCard aPending"><header class="between"><h2>Needs your approval '+chip(ids.length,'lilac')+'</h2><button class="aTextBtn muted" data-act="approval-list">View all</button></header>'+(k?'<div class="aPendingInner"><div class="row">'+blob('wallet',k.kind)+'<div><div class="title">'+k.title+'</div><small>'+k.sub+'</small></div></div><div class="suggestion">'+icon('ai')+'　'+k.delta+'</div><div class="row">'+pill('Approve','review','solid')+pill('Review','approval-list','','','style="background:#ededee"')+'</div></div><footer class="between"><small>'+(ids.length===1?'Last item in your morning queue':'+'+(ids.length-1)+'　<span>'+approval[ids[1]].title+'</span>')+'</small><button class="aTextBtn" aria-label="See outstanding approvals" data-act="approval-list">'+icon('arrow')+'</button></footer>':'<div class="aPendingInner"><div class="row">'+blob('check','green')+'<div><b>All caught up</b><small>All three sample requests were approved.</small></div></div></div>'+pill('Restore demo approvals','approval-reset'))+'</article>';
+}
+function drawDrawer(){
+ if(!A.drawer)return '';
+ const k=approval[A.request];if(!k)return '';
+ return '<div class="aVeil" data-act="drawer-close"><aside class="aDrawer" role="dialog" aria-modal="true" aria-label="'+k.title+'"><div class="cap"><div>'+chip('● Needs approval','lilac')+'　<small>'+(A.request+1)+' of 3</small></div>'+rb('close','Close approval review','drawer-close')+'</div><div class="row">'+blob('wallet',k.kind)+'<div><h2>'+k.title+'</h2><small><span>'+k.src+'</span> · <span>'+due[A.request]+'</span></small></div></div><div class="aAmount between"><div><small>Total amount</small><div class="num">'+k.amount+'</div></div><div style="text-align:right">'+chip('● '+k.low,'mint')+'<br><small>'+k.cost+'</small></div></div><div class="aExplain"><div class="between"><b>'+icon('ai')+'　Why DawnUI recommends it</b><span style="color:#6943bb">'+k.delta.split(' · ').at(-1)+'</span></div>'+k.reasons.map(t=>'<div style="margin-top:9px;color:#41473d">✓　'+t+'</div>').join('')+'</div><div><h3>Breakdown</h3>'+k.breakdown.map(([x,y])=>'<div class="between amountRow"><span>'+x+'</span><strong>'+y+'</strong></div>').join('')+'</div>'+pill(icon('document')+'　'+k.files,'budget-file','',String(A.request))+'<footer>'+pill('Ask DawnUI','drawer-ask')+pill('Approve request','confirm-approve','solid')+'</footer></aside></div>';
+}
+// Requests are keyed by their original index, independently of the order of decisions.
+const waiting=()=>approval.map((_,n)=>n).filter(n=>!A.signed.has(n))
+const nextMeeting=()=>events.findIndex((t,k)=>!attended.has(k))
+const pendingLabel=n=>A.signed.has(n)?'Approved':'Needs approval'
+const fileNumber=n=>'DU–26–0'+(41+n)
+const due=['12:00','Friday','Next week']
+const officeTrail=[]
+const decisionNotes=new Map()
+let returnTo
+for(const row of `Interface language|界面语言
+Approval desk|审批中心
+Request|申请
+Open requests|待审批
+Open document|查看文件
+Decision note|审批备注
+Optional note for this request|为这项申请添加备注
+Undo approval|撤回批准
+Confirm decision|确认审批
+Review amount|核对金额
+Download PDF|下载 PDF
+Your note stays in this tab.|备注仅保存在当前页面。
+All decisions stay in this demo.|审批仅在本地演示中生效。
+Local assistant|本地助手
+Search requests, meetings or tasks|搜索申请、会议或任务
+Try a name, a task or a meeting.|试试搜索申请名称、任务或会议。
+No matching items|没有匹配的项目
+Your decisions|你的审批记录
+No meetings left today|今天的会议已结束
+Next meeting|下一场会议
+Inbox|消息中心
+Latest updates|最近动态
+Jump to|前往
+Open calendar|打开日程
+All requests|全部申请
+No pending approvals.|没有待审批的申请。
+Two deals closed overnight. All requests have been approved.|昨晚新增两笔成交，所有申请均已批准。
+Waiting for your review|等待你处理
+Details|详情
+Friday|周五
+Next week|下周
+Back|返回
+Decisions|审批记录
+Workspace settings|工作台设置
+Show completed tasks|显示已完成任务
+Show read notifications|显示已读通知
+No unread notifications.|当前没有未读通知。
+Show all notifications|查看全部通知
+Completed tasks are hidden.|已隐藏完成的任务。
+Mark all as read|全部标为已读
+Mark unread|标为未读
+Mark read|标为已读
+Activity|活动
+Work in progress|进行中
+Meeting notes|会议纪要
+Add a meeting note|写下会议要点
+Notes and follow-ups|纪要与跟进
+Decide later|稍后处理
+Current request|当前申请
+Cost allocation|金额分布
+Download brief|下载简报
+Approvals|审批
+Next action|下一步
+Morning summary|晨间摘要
+All caught up|已全部处理
+This week|本周
+Two deals closed overnight.|昨晚新增两笔成交。
+Approved in this demo|已在演示中批准
+Review reopened|已恢复为待审批
+No upcoming meetings|暂无后续会议
+Three agents working|三位助手正在工作
+Finance needs your review|财务助手在等你审批
+Download a copy|下载副本
+Local workspace|本地工作台
+Today’s decisions|今日审批
+This session only|仅当前会话
+Brief ready|简报已生成
+View all tasks|查看所有任务
+Check my calendar|查看我的日程
+Total amount|合计金额
+Request owner|申请人
+Upcoming|待参加
+Open tasks|待办任务
+Sales follow-up|销售跟进
+Budget review|预算审批
+Launch planning|发布计划
+View campaign budget|查看营销预算
+Approved|已批准`.split('\n')){const [en,zh]=row.split('|');DICT_ZH.set(en,zh)}
+function quickAnswer(){
+ const q=A.query.trim().toLowerCase(),matches=s=>[s,DICT_ZH.get(s)||''].some(t=>t.toLowerCase().includes(q))
+ const links=[]
+ function link(name,action,value='',meta=''){
+  links.push(`<button class="answer" data-act="${action}" data-val="${value}"><span>${name}</span><small>${meta}</small>${icon('arrow')}</button>`)
+ }
+ function request(j){link(approval[j].title,'approval-list',j,approval[j].amount)}
+ function meeting(j){link(events[j].title,'event',j,events[j].time)}
+ const exact=approval.findIndex(s=>[s.title,s.src,s.amount,s.files].some(matches))
+ if(exact>=0||/vendor|合同|供应商|预算|budget|录用|offer/.test(q)){
+  request(exact>=0?exact:/vendor|合同|供应商/.test(q)?1:/offer|录用/.test(q)?2:0)
+ }else if(/blocked|待批|审批|阻塞|卡住|受阻|阻碍|障碍|approval/.test(q)){
+  waiting().forEach(request)
+  if(!links.length)link('All caught up','approval-list',0,'Approved')
+ }else if(/meeting|calendar|会议|日程|下一个|议程/.test(q)){
+  events.forEach((t,j)=>{if(!attended.has(j))meeting(j)})
+  if(!links.length)link('No upcoming meetings','calendar')
+ }else if(/weekly|周报|每周|本周/.test(q)){
+  link('Business health','metric','Business health','82 ↑ 4');link('Cash runway','metric','Cash runway','14')
+ }else if(/昨天|昨日|yesterday/.test(q)){
+  link('Two deals closed overnight.','brief');link('Sales follow-up','task-open',1)
+ }else{
+  events.forEach((ev,j)=>{if(matches(ev.title))meeting(j)})
+  aTasks.forEach(([t,sub],j)=>{if(matches(t)||matches(sub)||/tasks|待办|任务/.test(q))link(t,'task-open',j,A.done.has(String(j))?'Done':'Working')})
+  workNames.forEach((t,j)=>{if(matches(t))link(t,'agent',j,'AI team')})
+ }
+ return `<div class="row">${blob()}<strong>Local assistant</strong></div>${links.length?links.join(''):'<p>No matching items</p><small>Try a name, a task or a meeting.</small>'}`
+}
+function officeDigest(){
+ const ids=waiting()
+ if(!ids.length)return 'Two deals closed overnight. All requests have been approved.'
+ if(ids.length===3)return 'Three things need you today. Two deals closed overnight, and the Q4 marketing budget is waiting for your approval.'
+ return `<span>Two deals closed overnight.</span> <span>Waiting for your review</span> · ${ids.length}　<span>${approval[ids[0]].title}</span>`
+}
+function nextEvent(){
+ const n=nextMeeting(),e=events[n]
+ if(!e)return `<div class="row nextAtlas"><b>✓</b><div class="flex1">No meetings left today</div>${rb('arrow','Open calendar','calendar')}</div>`
+ return `<div class="row nextAtlas"><b>${e.time}</b><div class="flex1 nextLabel"><span>${e.title}</span><small>${e.details}</small></div><div class="peopleAv" aria-hidden="true"><i>S</i><i>M</i></div>${rb('arrow','Next meeting','event',String(n))}</div>`
+}
+function approvalDesk(){
+ const k=approval[choice],done=A.signed.has(choice)
+ const part=x=>Math.round(100*Number(x.replace(/[$,]/g,''))/Number(k.amount.replace(/[$,]/g,'')))
+ const colors=['#bba7f8','#f8ad7b','#8ed6b7']
+ return `<div class="requests">${approval.map((t,j)=>`<button data-act="approval-list" data-val="${j}" aria-pressed="${j===choice}" style="--tint:${colors[j]}"><div class="between">${blob(A.signed.has(j)?'check':'wallet',t.kind)}<small>${pendingLabel(j)}</small></div><span>${t.title}</span><b>${t.amount}</b></button>`).join('')}</div>
+ <div class="decision"><article class="aCard sheet"><div class="between"><small>${fileNumber(choice)}</small>${chip(k.src,'lilac')}</div>
+ <div class="between"><h2>${k.title}</h2><strong>${k.amount}</strong></div>
+ <div class="costStrip">${k.breakdown.map(([,v],j)=>`<i style="flex:${part(v)};background:${colors[j]}"></i>`).join('')}</div>
+ ${k.breakdown.map(([s,v],j)=>`<div class="costLine"><i style="background:${colors[j]}"></i><span>${s}</span><small>${part(v)}%</small><b>${v}</b></div>`).join('')}
+ <footer class="between"><small>${k.cost}</small>${pill(icon('document')+' <span>Download PDF</span>','budget-file','',String(choice))}</footer></article>
+ <article class="aCard response"><div class="between"><h2>Decision note</h2>${chip(pendingLabel(choice),done?'mint':'lilac')}</div><small>${k.delta}</small>
+ <textarea maxlength="500" aria-label="Decision note" data-note="${choice}" placeholder="Optional note for this request">${esc(decisionNotes.get(choice)||'')}</textarea><small>Your note stays in this tab.</small>
+ <footer>${done?pill('Undo approval','reopen-request','',String(choice)):pill('Review amount','review','solid',String(choice))}</footer></article></div>`
+}
+function requestDocument(j){
+ const r=approval[j]
+ samplePDF(r.files,['DawnUI     /     '+fileNumber(j).replaceAll('–','-'),r.title,r.src,'',...r.breakdown.map(([name,value])=>name+'     '+value),'Total     '+r.amount,'',pendingLabel(j),'Local demonstration only'])
+}
+function approveAction(a,v,b,e){
+ if(a==='review'){
+  const id=v===''||v==null?waiting()[0]:Number(v)
+  if(!approval[id]||A.signed.has(id))return true
+  returnTo=[b?.dataset.act,v];A.palette=false;A.drawer=true;A.request=id;drawAtlas()
+  $('.aDrawer .round')?.focus()
+ }else if(a==='drawer-close'){
+  if(b?.classList.contains('aVeil')&&e.target!==b)return true
+  A.drawer=false;drawAtlas()
+  const origin=$$('button[data-act=review]',aNode).find(x=>x.dataset.val===returnTo?.[1])
+  origin?.focus({preventScroll:true})
+ }else if(a==='drawer-ask'){
+  A.drawer=false;atlasPrompt(localText(approval[A.request].title))
+ }else if(a==='confirm-approve'){
+  if(!A.drawer)return true
+  A.signed.add(A.request);A.drawer=false;A.notifications=true;drawAtlas()
+  notify('Approved in this demo. No external request sent.')
+  $('.response button,.aPending button')?.focus({preventScroll:true})
+ }else if(a==='reopen-request'){
+  A.signed.delete(+v);drawAtlas();notify('Review reopened')
+ }else if(a==='approval-reset'){
+  A.signed.clear();drawAtlas()
+ }else if(a==='budget-file'){
+  requestDocument(v===''||v==null?A.request:+v)
+ }else return false
+ return true
+}
+function officeFeed(){
+ const open=waiting(),meeting=nextMeeting(),news=chapter==='bell'
+ const title=news?'Latest updates':'Morning summary'
+ const note=(ico,style,name,sub,act,v='')=>`<button class="feedRow" data-act="${act}" data-val="${v}">${blob(ico,style)}<div><b>${name}</b><small>${sub}</small></div>${icon('arrow')}</button>`
+ const activity=[...A.signed].reverse().map(n=>note('check','green',approval[n].title,'Approved in this demo','approval-list',n)).join('')
+ const upcoming=events.map((t,j)=>attended.has(j)?'':note('calendar','gold',t.title,t.time,'event',j)).join('')
+ const tasks=aTasks.map(([t,sub],j)=>A.done.has(String(j))?'':note('document','purple',t,sub,'task-open',j)).join('')
+ const requests=open.map(j=>note('wallet',approval[j].kind,approval[j].title,approval[j].amount,'approval-list',j)).join('')
+ const progress=[[A.signed.size,3,'Approvals','approval-list'],[A.done.size,aTasks.length,'Today’s priorities','priorities'],[attended.size,3,'Daily schedule','calendar']]
+ const meters=progress.map(([x,n,label,act])=>`<button data-act="${act}"><b>${x} / ${n}</b><span>${label}</span><i><em style="width:${100*x/n}%"></em></i></button>`).join('')
+ const focus=open.length?approval[open[0]].title:meeting>=0?events[meeting].title:'Today’s priorities'
+ return `<div class="workSplit digest"><article class="aCard"><h2>${title}</h2>
+ ${news?activity+requests+note('ai','purple','Brief ready','07:30','brief')+upcoming:`<p>Two deals closed overnight.</p><div class="meters">${meters}</div><h3>Next action</h3>${note('ai','purple',focus,open.length?'Waiting for your review':meeting>=0?events[meeting].time:'Open tasks',open.length?'approval-list':meeting>=0?'event':'priorities',open.length?open[0]:Math.max(0,meeting))}<h3>Upcoming</h3>${upcoming||'<p>No upcoming meetings</p>'}`}</article>
+ <article class="aCard"><h2>${news?'Jump to':'Open tasks'}</h2>${news?note('wallet','purple','All requests','Approvals','approval-list')+note('calendar','gold','Daily schedule','Wednesday, 11 November','calendar')+note('team','green','Team activity','AI team','workforce'):tasks||'<p>All caught up</p>'}
+ ${news?'':pill('View all tasks','priorities','solid')}</article></div>`
+}
+function officePreferences(){
+ return `<div class="workSplit"><article class="aCard"><div class="row">${blob('team','purple')}<h2>Daniel · demo</h2></div><p>This page uses local sample records and no account is linked.</p>
+ <h3>Workspace settings</h3><div class="between preference"><span>Show completed tasks</span><button class="toggle" data-act="show-done" role="switch" aria-label="Show completed tasks" aria-checked="${A.showDone}"></button></div>
+ <h3>Interface language</h3>${langControl()}</article><article class="aCard"><h2>Activity</h2><p>All decisions stay in this demo.</p>${pill('Today’s decisions','approval-list','solid') }${pill('View priorities','priorities')}</article></div>`
+}
+function renderOfficeChapter(body,html,title){
+ body.className='focusWork'
+ body.innerHTML=`<div class="focusTitle">${rb('arrow','Back','office-back')}<h2>${title}</h2></div>${html}`
+ const note=body.querySelector('[data-note]')
+ if(note)note.oninput=()=>decisionNotes.set(choice,note.value)
+}
+
+
+// Focus views live inside their products' navigation and use the existing session state.
+for(const pair of `Back to dashboard|返回工作台
+Monitoring history|监测记录
+Signal captured|已采集信号
+Marker added|已添加标记
+Reviewed segment|已复核片段
+Recording started|开始记录
+Previous capture|上次采集
+Selected sample|当前采样
+Sampling time|采集时间
+Review segment|复核片段
+Remove review|撤销复核
+Export trace|导出记录
+Return to patients|返回患者页
+Pulse|脉搏
+No personal data. Demonstration only.|仅为模拟演示，不含真实个人信息。
+Trend over seven days|近七日变化
+Previous week|上周
+Closed deals|成交订单
+Delivery|项目交付
+Outstanding reviews|待复核项目
+Monthly spend|每月支出
+Cash reserves|现金储备
+Cash runway|现金可用月数
+Related work|关联工作
+View priorities|查看优先事项
+Team activity|团队动态
+Follow-ups|后续跟进
+Daily schedule|今日日程
+Mark as attended|标为已参加
+Attended|已参加
+Today’s work|今日工作
+Add a private note|添加个人备注
+Notes stay in this tab.|备注仅保留在当前页面。
+Draft talking points and send the recap.|整理会议要点并发送纪要。
+Confirm headcount with the People team.|与人事团队核对招聘名额。
+Compare both quotes before choosing a vendor.|比较两份报价后选择供应商。
+File the signed agreement with Legal.|将签署的协议交由法务归档。
+Two deals closed overnight.|昨晚新增两笔成交。
+Next on your calendar|接下来
+Pending decisions|待决事项
+A week in review|本周回顾
+Estimated months|预计可用月数
+Adjust spending to simulate the runway.|调整月支出，试算现金可用月数。
+Open agenda|打开日程
+Budget approved|预算已批准
+Review next request|审查下一项
+Open work|打开任务
+Mark done|标为完成
+Reopen|重新打开
+Team|团队
+Demo marker|演示标记
+Capture history|采集历史
+Local notes|本地备注
+View detail|查看详情
+Activity log|活动记录
+New leads|新增线索
+In review|审核中
+Ready|已就绪
+Launch posts|发布文案
+Approved|已批准
+Awaiting approval|等待批准
+Business health|经营状况
+Create action item|生成行动项
+Edit action item|编辑行动项
+Save to priorities|保存至今日待办
+Owner|负责人
+Due date|截止日期
+Next action|下一步行动
+No notes yet|暂无会议记录
+Investor call recap|整理投资人电话纪要
+Design revisions|跟进设计修改
+Follow up with Sara|跟进与 Sara 的沟通
+Source meeting|原会议
+Compare with|对照采样
+Single sample|单次采样
+Simulated · 5 seconds|模拟波形 · 5 秒
+Percentage points|个百分点`.split('\n')){const [en,zh]=pair.split('|');DICT_ZH.set(en,zh)}
+const clips=[['08:10','Recording started',68,97,0],['09:35','Signal captured',74,98,2],['11:20','Marker added',76,97,4],['14:05','Signal captured',72,98,6]]
+const reviewed=new Set()
+let clip=3,recordOpen=false,reference=-1
+renderMedNode.addEventListener('change',e=>{
+ if(e.target.id!=='sampleRef')return
+ reference=Number(e.target.value)
+ drawMed();$('#sampleRef').focus({preventScroll:true})
+})
+// Synthetic strokes share a five-second time axis. Only their period follows the sample.
+function pairedTrace(){
+ const rows=[clip,reference].map((id,row)=>{
+  const [time,,bpm]=clips[id],color=row?'#188b81':'#db633f',y=42+row*76
+  const points=[]
+  for(let i=0;i<=1500;i++){
+   const phase=(i/1500*5*bpm/60)%1
+   const peak=(x,w)=>Math.exp(-(((phase-x)/w)**2))
+   const amp=4*peak(.14,.04)-5*peak(.26,.014)+28*peak(.29,.017)-8*peak(.33,.02)+7*peak(.58,.085)
+   points.push((70+i*.38).toFixed(2)+','+(y-amp).toFixed(2))
+  }
+  return `<text x="7" y="${y+4}" fill="${color}" font-size="15">${time}</text><polyline points="${points.join(' ')}" stroke="${color}" stroke-width="2" fill="none"/>`
+ })
+ return `<svg viewBox="0 0 656 166">${rows.join('')}${Array.from({length:6},(_,j)=>`<text x="${70+j*114}" y="161" font-size="11" text-anchor="middle" fill="#7b7875">${j}s</text>`).join('')}</svg>`
+}
+function recording(){
+ const [time,title,pulse,oxygen,beat]=clips[clip],x=43+82.5*beat
+ const comparing=reference>=0
+ const delta=(val,unit)=>(val>0?'+':'')+val+unit
+ const diffs=comparing?[delta(pulse-clips[reference][2],' bpm'),delta(oxygen-clips[reference][3],' ')+'<span>Percentage points</span>',clips[reference][0]]:[]
+ const signal=comparing?pairedTrace():ecg(true).split('<path d="M535')[0]+`<rect x="${x-28}" width="75" height="94" fill="#ed68451a"/><path d="M${x} 0V94" stroke="#ed6845" stroke-dasharray="3 3"/><circle cx="${x}" cy="${55-(15+(beat%3)*2)*1.69}" r="4" fill="white" stroke="#ed6845" stroke-width="2"/></svg>`
+ return `<section class="trace"><header class="between"><div><small>Fictional record · Ward 3B</small><h1>${patient(0)}</h1></div>${pill(recordOpen==='signal'?'Return':'Return to patients','record-close')}</header>
+ <div class="traceLayout"><aside class="card"><div class="between"><h2>Capture history</h2>${chip(reviewed.size+' / 4','mint')}</div>
+ ${clips.map(([at,name],j)=>`<button data-act="capture" data-val="${j}" aria-pressed="${clip===j}"><time>${at}</time><span>${reviewed.has(j)?'Reviewed segment':name}</span>${icon(reviewed.has(j)?'check':'wave')}</button>`).join('')}</aside>
+ <article class="card"><div class="between"><div><small>Selected sample</small><h2>${time}　<span>${title}</span></h2></div><label class="compareRef"><small>Compare with</small><select id="sampleRef"><option value="-1">Single sample</option>${clips.map(([at],j)=>j===clip?'':`<option value="${j}" ${reference===j?'selected':''}>${at}</option>`).join('')}</select></label></div>
+ <div class="traceScreen${comparing?' paired':''}">${signal}<small>${comparing?'Simulated · 5 seconds':M.opts.Lead}</small></div>
+ <div class="between traceReadings">${[['Pulse',pulse+' bpm'],['SpO₂',oxygen+'%'],['Sampling time',time]].map(([n,value],j)=>`<div><small>${n}</small><b>${value}</b>${comparing?`<em>${j===2?'↔ ':''}${diffs[j]}</em>`:''}</div>`).join('')}</div>
+ <footer class="between">${pill('Export trace','trace-file') }${pill(reviewed.has(clip)?'Remove review':'Review segment','review-trace','solid')}</footer></article></div><small>No personal data. Demonstration only.</small></section>`
+}
+function traceAction(a,v){
+ if(a==='compare'){detailIndex=+v;drawMed();reFocus('[data-act=compare]',v,renderMedNode)}
+ else if(a==='compare-export')exportComparison()
+ else if(a==='patient-detail'||a==='signal'||Object.hasOwn(breakdowns,a)){
+  recordOpen=a
+  detailIndex=a==='cluster'?Math.max(0,breakdowns.cluster[1].indexOf(v.split(' ')[0])):0
+  drawMed();$('.trace h1').tabIndex=-1;$('.trace h1').focus();scrollTo(0,0)}
+ else if(a==='record-close'){const origin=recordOpen;recordOpen=false;drawMed();renderMedNode.querySelector('[data-act="'+origin+'"]')?.focus()}
+ else if(a==='capture'){if(reference===+v)reference=clip;clip=+v;drawMed();reFocus('[data-act=capture]',v,renderMedNode)}
+ else if(a==='review-trace'){reviewed.has(clip)?reviewed.delete(clip):reviewed.add(clip);drawMed();$('.trace [data-act=review-trace]').focus()}
+ else if(a==='trace-file')downloadable('DawnUI-synthetic-trace.csv','Synthetic sample,Event,Pulse,SpO2,Reviewed\n'+clips.map((c,j)=>[...c.slice(0,4),reviewed.has(j)].join(',')).join('\n'),'text/csv')
+ else return false
+ return true
+}
+
+let chapter='',choice=0
+const notes={},meetingNotes={},attended=new Set([0])
+const assignments=new Map()
+const itemNames=['Investor call recap','Design revisions','Follow up with Sara']
+const sections=['assign','approval-list','settings','account','metric','brief','priorities','task-open','event','calendar','workforce','agent','bell']
+const workNames=['Sales','Finance','Marketing']
+function workView(){
+ const body=$('.aAll'),rail=$$('.aRail button')
+ body.className='focusWork'
+ if(['approval-list','brief','bell','account','settings'].includes(chapter)){
+  const desk=chapter==='approval-list',prefs=['settings','account'].includes(chapter)
+  const content=desk?approvalDesk():prefs?officePreferences():officeFeed()
+  rail.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===(prefs?4:0))))
+  renderOfficeChapter(body,content,desk?'Approval desk':prefs?'Workspace settings':chapter==='brief'?'DawnUI morning brief':'Inbox')
+  return
+ }
+ const listing=(labels,k,active=choice)=>labels.map(([name,sub],j)=>`<button class="workItem" data-act="${k}" data-val="${j}" aria-pressed="${active===j}"><span>0${j+1}</span><div><b>${name}</b><small>${sub}</small></div>${icon('arrow')}</button>`).join('')
+ let title='',left='',right=''
+ const taskLink=j=>pill(aTasks[j][0],'task-open','solid',String(j))
+ const agents=['Following up 12 leads',A.signed.has(0)?'Planning Q4 spend':'Waiting on you','Writing 3 launch posts']
+ const follow=pill('Review next request','review','solid')
+ const review=waiting().length?follow:chip('Budget approved','mint')
+ const top=(label,n)=>`<small>${label}</small><strong>${n}</strong>`
+ let selectedRail=0
+ if(chapter==='metric'){
+  const health=choice===0
+  title=health?'Business health':'Cash runway'
+  const days=[78,79,78,81,80,83,82]
+  left=`<div class="between">${['Business health','Cash runway'].map((x,j)=>pill(x,'metric',choice===j?'solid':'',x)).join('')}</div>`
+  if(health){
+   left+=top('Trend over seven days','82')+`<div class="sparkDays">${days.map((v,j)=>`<div><b>${v}</b><i style="height:${(v-74)*18}px"></i><small>11/${5+j}</small></div>`).join('')}</div>`
+   right=`<h2>A week in review</h2>${['Previous week','Closed deals','Delivery','Outstanding reviews'].map((s,j)=>`<div class="between contribution"><span>${s}</span><b>${['78','+ 3','+ 2','− 1'][j]}</b></div>`).join('')}<h3>Related work</h3>${taskLink(1)}${pill('View priorities','priorities')}`
+  }else{
+   left+=top('Estimated months','14')+`<div class="months"></div><label><span>Monthly spend</span><output>$30,000</output><input type="range" min="15000" max="60000" value="30000" step="1000" aria-label="Monthly spend"></label>`
+   right=top('Cash reserves','$420,000')+'<p>Adjust spending to simulate the runway.</p><h3>Pending decisions</h3>'+review
+  }
+ }else if(['workforce','agent'].includes(chapter)){
+  selectedRail=1;title='Team activity'
+  left=`<h2>AI team</h2>${listing(workNames.map((n,i)=>[n,agents[i]]),'agent')}`
+  right=`<div class="between">${blob(['team','wallet','ai'][choice],['green','purple',''][choice])}${chip(workNames[choice],'lilac')}</div>`+
+    top(['New leads',A.signed.has(0)?'Budget approved':'Awaiting approval','Launch posts'][choice],['12',A.signed.has(0)?'✓':'01','03'][choice])+`<p>${agents[choice]}</p><h3>Related work</h3>${choice===1&&!A.signed.has(0)?pill('Budget review','review','solid','0'):choice===0?taskLink(1):pill('View campaign budget','approval-list','solid','0')}`
+ }else if(chapter==='assign'){
+  selectedRail=3
+  const ev=events[choice],saved=assignments.get(choice)
+  title=saved?'Edit action item':'Create action item'
+  left=top(ev.title,ev.time)+`<h3>Meeting notes</h3><div class="sourceNote" ${meetingNotes[choice]?'data-user-text':''}>${esc(meetingNotes[choice]||'No notes yet')}</div>`
+  right=`<h2>${itemNames[choice]}</h2><form id="actionForm">
+   <label><span>Next action</span><textarea name="next" required maxlength="500">${esc(saved?.next??meetingNotes[choice]??'')}</textarea></label>
+   <div class="responsibility"><label><span>Owner</span><select name="owner">${['Daniel','Sara','Alex'].map(n=>`<option ${saved?.owner===n?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label><span>Due date</span><input name="due" required type="date" value="${saved?.due||'2026-11-12'}"></label></div>
+   <button type="submit" class="pill solid">Save to priorities</button><small>Notes stay in this tab.</small></form>`
+ }else if(['event','calendar'].includes(chapter)){
+  selectedRail=3;title='Daily schedule'
+  const t=events[choice]
+  left=`<h2>Wednesday, 11 November</h2>${listing(events.map((ev,j)=>[ev.title,attended.has(j)?'Attended':ev.time]),'event')}`
+  right=top(t.title,t.time)+`<p>${t.details}</p>${pill(attended.has(choice)?'Attended':'Mark as attended','attend','solid',String(choice))}<label><span>Meeting notes</span><textarea data-meeting maxlength="500" placeholder="Add a meeting note">${esc(meetingNotes[choice]||'')}</textarea></label><h3>Follow-ups</h3>${pill(assignments.has(choice)?'Edit action item':'Create action item','assign','solid',choice)}${taskLink(assignments.get(choice)?.index??[1,3,2][choice])}`
+ }else if(['priorities','task-open'].includes(chapter)){
+  const item=[...assignments.values()].find(row=>row.index===choice)
+  const t=aTasks[choice],done=A.done.has(String(choice))
+  title='Today’s work'
+  left=`<div class="between"><h2>Today’s priorities</h2>${chip(A.done.size+' / '+aTasks.length,'mint')}</div>${listing(aTasks.map(([name,sub],j)=>[name,A.done.has(String(j))?'Done':sub]),'task-open')}`
+  right=`<small>${t[1]}</small><h2>${t[0]}</h2>${item?`<div class="sourceNote" data-user-text>${esc(item.next)}</div>${pill('Source meeting','event','',item.event)}${pill('Edit action item','assign','',item.event)}`:`<p>${['File the signed agreement with Legal.','Draft talking points and send the recap.','Confirm headcount with the People team.','Compare both quotes before choosing a vendor.'][choice]}</p>`}
+   <label><span>Local notes</span><textarea maxlength="800" placeholder="Add a private note" aria-label="Local notes">${esc(notes[choice]||'')}</textarea></label><small>Notes stay in this tab.</small>${pill(done?'Reopen':'Mark done','chapter-task','solid',String(choice))}`
+
+ }
+ rail.forEach((b,j)=>b.setAttribute('aria-pressed',String(selectedRail===j)))
+ body.innerHTML=`<div class="focusTitle">${rb('arrow','Back','office-back')}<h2>${title}</h2></div><div class="workSplit"><article class="aCard">${left}</article><article class="aCard">${right}</article></div>`
+ const form=body.querySelector('#actionForm')
+ if(form){
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const data=Object.fromEntries(new FormData(form))
+   data.next=data.next.trim()
+   if(!data.next){form.elements.next.value='';form.reportValidity();return}
+   const index=assignments.get(choice)?.index??aTasks.length
+   assignments.set(choice,{...data,index,event:choice})
+   aTasks[index]=[itemNames[choice],esc(data.owner+' · '+data.due),'Working','azure']
+   openWork('task-open',String(index))
+  }
+  return
+ }
+ const area=body.querySelector('textarea')
+ if(area)area.oninput=()=>{const store=area.hasAttribute('data-meeting')?meetingNotes:notes;store[choice]=area.value}
+ const slider=body.querySelector('input[type=range]')
+ if(slider){slider.oninput=()=>{
+  const m=Math.floor(420000/slider.value)
+  body.querySelector('output').value='$'+Number(slider.value).toLocaleString('en-US')
+  body.querySelector('strong').textContent=m
+  body.querySelector('.months').innerHTML=Array.from({length:28},(_,j)=>`<i style="opacity:${j<m?1:.15}"></i>`).join('')
+ };slider.oninput()}
+}
+function openWork(a,v){
+ if(a==='atlas-home'){chapter='';officeTrail.length=0;return false}
+ if(a==='office-back'){
+  const prev=officeTrail.pop()
+  chapter=prev?.chapter||'';choice=prev?.choice||0;A.palette=false
+  drawAtlas();scrollTo(0,prev?.scroll||0)
+  $('.focusTitle button, .aPending button')?.focus({preventScroll:true});return true
+ }
+ if(a==='show-done'){A.showDone=!A.showDone;drawAtlas();$('[data-act=show-done]').focus();return true}
+ if(a==='chapter-task'){A.done.has(v)?A.done.delete(v):A.done.add(v)}
+ else if(a==='attend'){attended.has(+v)?attended.delete(+v):attended.add(+v);A.schedule=attended.size}
+ else if(sections.includes(a)){
+  if(a==='bell')A.notifications=false
+  const group=k=>({agent:'workforce',event:'calendar','task-open':'priorities',account:'settings'})[k]||k
+  if(group(chapter)!==group(a))officeTrail.push({chapter,choice,scroll:scrollY})
+  chapter=a;choice=a==='metric'?Number(v==='Cash runway'):a==='agent'&&workNames.includes(v)?workNames.indexOf(v):Number(v)||0
+  if(a==='approval-list'&&(v==null||v===''))choice=waiting()[0]??0
+  if(a==='calendar')choice=Math.max(0,nextMeeting())
+  A.palette=false
+ }else return false
+ drawAtlas()
+ const target=$('.focusWork [data-act="'+a+'"][data-val="'+v+'"]')||$('.focusTitle button')
+ target?.focus({preventScroll:true})
+ if(innerWidth<=720&&a==='approval-list'&&v!=='')$('.decision').scrollIntoView({block:'start'})
+ else if(innerWidth<=720&&['event','agent','task-open','assign'].includes(a))$('.workSplit article:last-child').scrollIntoView({block:'start'})
+ else if(!['attend','chapter-task'].includes(a))scrollTo(0,0)
+ return true
+}
+
+// A chart stays associated with its source tab when zoomed.
+const breakdowns={
+ 'lab-dialog':['Lab Results',['Hemoglobin','Glucose (fasting)','Total cholesterol','Creatinine','HbA1c'],[13.8,142,196,.9,7.2],[13.4,139,201,.8,7.1]],
+ 'queue-about':['Scans by Type',['ECG','X-ray','Blood','MRI','CT'],[412,302,257,186,127]],
+ flow:['Weekly Patient Flow',['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],[34,40,26,52,46,30,20]],
+ cluster:['Synthetic cluster',['Cardiac','Diabetes','Respiratory','Neuro','Renal','Other'],[412,318,210,74,96,138]],
+ accuracy:['Accuracy chart',['Matched samples','Other'],[85,15]]
+}
+for(const [en,zh] of Object.entries({'Return':'返回','Sample total':'样本总数','Previous sample':'上次样本','Selected value':'所选数值','Sample share':'样本占比','Matched samples':'匹配样本','Other':'其他','Mon':'周一','Tue':'周二','Wed':'周三','Thu':'周四','Fri':'周五','Sat':'周六','Sun':'周日','Export data':'导出数据','Synthetic comparison only.':'仅对比模拟数据。','Example samples':'演示样本'}))DICT_ZH.set(en,zh)
+let detailIndex=0
+function breakdownView(){
+ const [title,labels,values,prev]=breakdowns[recordOpen]
+ const total=values.reduce((a,b)=>a+b),n=detailIndex,count=values[n],pct=(count/total*100).toFixed(1)
+ const chart=prev?`<div class="comparison">${[prev[n],count].map((v,j)=>`<div><b>${v}</b><i style="height:${125*v/Math.max(prev[n],count)}px"></i><small>${j?'Selected value':'Previous sample'}</small></div>`).join('')}</div>`:
+ `<div class="proportion" style="--percent:${pct}%"><div><b>${pct}%</b><small>Sample share</small></div></div>`
+ return `<section class="trace"><header class="between"><div><small>Example samples</small><h1>${title}</h1></div>${pill('Return','record-close')}</header>
+ <div class="traceLayout dist"><aside class="card">${labels.map((s,j)=>`<button data-act="compare" data-val="${j}" aria-pressed="${j===n}"><b>${s}</b><time>${values[j]}</time></button>`).join('')}</aside>
+ <article class="card"><div class="between"><h2>${labels[n]}</h2>${chip('Synthetic sample','coral')}</div>${chart}
+ <footer class="between"><div><small>${prev?'Selected value':'Sample total'}</small><h2>${prev?count:total.toLocaleString('en-US')}</h2></div>${pill('Export data','compare-export','solid')}</footer></article></div>
+ <small>${recordOpen==='accuracy'?'This percentage is illustrative only. It does not measure a real medical system.':'Synthetic comparison only.'}</small></section>`
+}
+function exportComparison(){
+ const [title,labels,values,prev]=breakdowns[recordOpen]
+ downloadable('DawnUI-'+recordOpen+'.csv',title+',Synthetic value'+(prev?',Previous sample':'')+'\n'+labels.map((s,j)=>[s,values[j],...(prev?[prev[j]]:[])].join(',')).join('\n'),'text/csv')
+}
+
+
+function drawAtlas(){
+ aNode.innerHTML='<div class="mat"><div class="reference"><div class="board atlasBoard"><nav class="aRail" aria-label="DawnUI application">'+mark()+[['grid','Home','atlas-home'],['team','Team','workforce'],['ai','Assistant','search'],['calendar','Calendar','calendar'],['gear','Settings','settings']].map(([i,t,a],j)=>'<button aria-label="'+t+'" data-act="'+a+'" aria-pressed="'+(j===0)+'">'+icon(i)+'</button>').join('')+'<button class="aAvatar" aria-label="Demo profile" data-act="account">D</button></nav><div class="aMain"><header class="aHeader"><div><span class="subtitle">Wednesday, 11 November</span><h1>Good morning, Daniel</h1></div><div class="aHeaderTools">'+palette()+'<span class="'+(A.notifications?'aAlert':'')+'">'+rb('bell','Notifications','bell')+'</span></div></header><div class="aAll"><div class="aFirst"><article class="aCard aBrief"><div class="between"><div class="row">'+blob()+'<div><strong>DawnUI</strong><br><small>Morning brief · 07:30 AM</small></div></div>'+pill('<span style="color:#f1548c">'+icon('wave')+'</span> Talk to DawnUI','talk','aTalk')+'</div><p>'+officeDigest()+'</p><footer class="between"><div class="row">'+pill(icon('shield')+' What is blocked?','prompt','','What is blocked today?')+pill(icon('document')+' Summarise yesterday','prompt','','Summarise yesterday')+pill(icon('calendar')+' Weekly report','prompt','','Weekly report')+'</div><button class="aTextBtn" data-act="brief">Read full brief　'+icon('arrow')+'</button></footer></article>'+approvalCard()+'</div><div class="aMiddle">'+metric('Business health','82','On track','+4 this week','g')+metric('Cash runway','14','Healthy','months left','o')+'<article class="aCard aSchedule"><div class="between"><div><h2>Schedule</h2><small>Today · 3 meetings · '+A.schedule+' done</small></div>'+pill('Open calendar','calendar')+'</div><div class="timelineAtlas"><div class="now"><span>Now 11:'+String(47+Math.min(2,A.signed.size))+'</span></div>'+events.map((e,i)=>'<button class="meeting" data-act="event" data-val="'+i+'" style="left:'+e.position+';background:'+e.color+';--m-color:'+e.line+'">'+e.title+'</button>').join('')+'<div class="timegrid">'+['8 AM','10 AM','12 PM','2 PM','4 PM','6 PM'].map(t=>'<span>'+t+'</span>').join('')+'</div></div>'+nextEvent()+'</article></div><div class="aBottom"><article class="aCard"><div class="between aTitle"><div><h2>Today’s priorities</h2><small>'+A.done.size+' of '+aTasks.length+' done · picked by DawnUI</small></div>'+pill('See all','priorities')+'</div><div class="aTaskList">'+(taskRows()||'<p>Completed tasks are hidden.</p>')+'</div></article><article class="aCard"><div class="between aTitle"><div><h2>AI team</h2><small>'+(A.signed.has(0)?'Three agents working':'Finance needs your review')+'</small></div>'+pill('Workforce','workforce')+'</div><div class="aAgents">'+[['Sales','Following up 12 leads','team','green','Working','azure'],['Finance',A.signed.has(0)?'Planning Q4 spend':'Waiting on you','wallet','purple',A.signed.has(0)?'Working':'Approval',A.signed.has(0)?'azure':'lilac'],['Marketing','Writing 3 launch posts','ai','','Working','azure']].map(([name,sub,k,c,l,s])=>'<button class="aAgent" data-act="agent" data-val="'+name+'"><span class="row">'+blob(k,c)+chip('● '+l,s)+'</span><span><strong>'+name+'</strong><br><small>'+sub+'</small></span></button>').join('')+'</div></article></div></div></div>'+drawDrawer()+'</div></div></div><p class="caption">示例工作台。搜索、审批、待办和日程变化只在当前网页会话中生效。</p>';
+ if(chapter)workView()
+ if(A.drawer){$('.aMain').inert=true;$('.aRail').inert=true}
+ setScale();
+}
+function atlasPrompt(q){A.query=q.slice(0,180);A.palette=true;A.response=Boolean(A.query.trim());drawAtlas();const f=$('#askField');f?.focus();f?.setSelectionRange?.(f.value.length,f.value.length)}
+function openPalette(){A.palette=true;A.response=false;drawAtlas();$('#askField')?.focus()}
+function atlasDialog(t,body){modal(t,body);}
+function atlasAct(a,v,b,e){
+ if(approveAction(a,v,b,e)||openWork(a,v))return
+ if(a==='search'||a==='talk'){openPalette();return}
+ if(a==='prompt'){atlasPrompt(localText(v));return}
+ if(a==='task-check'||a==='modal-task-check'){A.done.has(v)?A.done.delete(v):A.done.add(v);drawAtlas();if(dialog.open&&a==='modal-task-check'){b.setAttribute('aria-pressed',String(A.done.has(v)));b.textContent=A.done.has(v)?'Done':'Mark done'}else reFocus('[data-act=task-check]',v,aNode);return}
+ if(a==='atlas-home'){A.palette=false;drawAtlas();return}
+
+}
+document.addEventListener('submit',e=>{if(e.target.id==='atlasAsk'||e.target.id==='atlasTalk'){e.preventDefault();const q=e.target.querySelector('input').value;if(dialog.open)dialog.close();atlasPrompt(q)}});
+document.addEventListener('keydown',e=>{if(state.view!=='atlas'||dialog.open)return;if(!A.drawer&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette()}if(e.key==='Escape'){if(chapter&&!A.drawer&&!A.palette){openWork('office-back');return}if(A.drawer){approveAction('drawer-close');return}if(A.palette){A.palette=false;drawAtlas();$('button[data-act=search]',aNode)?.focus()}}if(e.key==='Tab'&&A.drawer){const a=$$('.aDrawer button',aNode);if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus()}}});
+aNode.addEventListener('pointerdown',e=>{if(A.palette&&!e.target.closest('.aAsk')&&!e.target.closest('[data-act=prompt]')&&!e.target.closest('[data-act=search]')&&!e.target.closest('[data-act=talk]')){if(!e.target.closest('button')){A.palette=false;drawAtlas()}}});
+
+
+function easeD(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+function sl(a,b,t){return a+(b-a)*t}
+drawMed();drawAtlas();activate('med');
+/* Optional native guided tour. Programmed from the visible sequence; no file is played. */
+const TOURS={
+ med:{end:30.3,items:[[0,'Overview',0],[1.9,'Overview',.28],[4.8,'Overview',1],[6.1,'Overview',.16],[6.9,'Patients',0],[8.9,'Patients',.88],[11.1,'Patients',0],[11.8,'Diagnostics',0],[14.3,'Diagnostics',1],[17,'Diagnostics',0],[17.6,'AI Insights',0],[19.7,'AI Insights',1],[22.2,'AI Insights',0],[22.6,'Reports',0],[25.6,'Reports',.93],[28.8,'Reports',.18],[30.3,'Reports',0]],orig:M.scene},
+ atlas:{end:22,items:[[0,'base',0],[4.4,'base',0],[5.7,'base',.9],[6.75,'search',1],[9.8,'base',1],[12.7,'base',.5],[14.6,'base',.9],[15.75,'review',.79],[19,'review',.61],[19.6,'next',.28],[21.4,'next',0],[22,'next',0]]}
+};
+let activeTour=null,atTour=0,tagTour='',whenTour=0,idTour=0,savedTour=null;
+function putTourBits(){
+ for(const key of ['med','atlas']){
+  let root=$('#'+key);root.dataset.playing=String(activeTour===key);if(root.querySelector('.demoActions'))continue;
+  const p=document.createElement('div');p.className='demoActions';
+  p.innerHTML='<button class="pill" data-tour="'+key+'" type="button">'+(activeTour===key?'停止导览':'播放操作导览')+'</button><span>演示原片所见的切换顺序</span>';root.appendChild(p);
+ }
+}
+function restoreTour(){
+ if(!activeTour)return;
+ if(activeTour==='med'){recordOpen=savedTour.recordOpen;M.scene=savedTour.scene;drawMed()}else{chapter=savedTour.chapter;Object.assign(A,savedTour);drawAtlas()}
+ activeTour=null;cancelAnimationFrame(idTour);idTour=0;atTour=0;tagTour='';putTourBits();
+}
+function playTour(key){
+ if(activeTour===key){restoreTour();return}
+ if(activeTour)restoreTour();
+ savedTour=key==='med'?{scene:M.scene,recordOpen}:{chapter,signed:A.signed,request:A.request,palette:A.palette,query:A.query,response:A.response,drawer:A.drawer};
+ chapter='';recordOpen=false;activeTour=key;whenTour=performance.now();tagTour='';let t=TOURS[key];putTourBits();
+ function tick(now){
+  if(activeTour!==key)return;
+  let x=Math.max(0,Math.min(t.end,(now-whenTour)/1000));
+  let ix=t.items.findLastIndex(s=>s[0]<=x),a=t.items[ix],b=t.items[ix+1]||a;
+  if(a[1]!==tagTour){
+   tagTour=a[1];if(key==='med')setMed(tagTour);else{A.drawer=tagTour==='review';A.palette=tagTour==='search';A.response=A.palette;A.query=A.palette?'What is blocked today?':'';A.signed=new Set(tagTour==='next'?[0]:[]);A.request=0;drawAtlas()}
+   putTourBits();
+  }
+  const ref=$('#'+key+' .reference');const k=sl(a[2],b[2],b===a?0:easeD((x-a[0])/(b[0]-a[0])));
+  if(ref&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const focus=key==='atlas'?[845,325]:tagTour==='AI Insights'?[936,393]:tagTour==='Reports'?[571,470]:[592,407];
+   ref.classList.add('tourCam');ref.style.setProperty('--tx',(-focus[0]*.54*k)+'px');ref.style.setProperty('--ty',(-focus[1]*.54*k)+'px');ref.style.setProperty('--zoom',1+.54*k);
+  }
+  if(x>=t.end){restoreTour();return}
+  idTour=requestAnimationFrame(tick)
+ }
+ idTour=requestAnimationFrame(tick)
+}
+document.addEventListener('click',e=>{let t=e.target.closest('[data-tour]');if(t){playTour(t.dataset.tour);return}if(activeTour&&e.target.closest('#projects'))restoreTour();putTourBits()});
+document.addEventListener('submit',()=>requestAnimationFrame(putTourBits));putTourBits();
+
+
+watchLanguage();setLanguage(appLang);
+</script>
+<script>window.DawnLocale={set:l=>setLanguage(l)}</script><script>// In the collection the parent owns the language control.
+if(self===top){
+ const params=new URLSearchParams(location.search)
+ const langButton=document.createElement('button')
+ langButton.setAttribute('data-raw','')
+ langButton.style.cssText='position:fixed;bottom:12px;right:12px;z-index:999;cursor:pointer;border-radius:20px;padding:8px 13px;color:#fff;background:#171717de;border:1px solid #fff6;font:13px system-ui;box-shadow:0 3px 15px #0002'
+ if(!params.has('cover'))document.body.append(langButton)
+ function standaloneLanguage(l){
+  DawnLocale.set(l);langButton.textContent=l==='zh'?'EN':'中文'
+  langButton.onclick=()=>standaloneLanguage(l==='zh'?'en':'zh')
+ }
+ standaloneLanguage(params.get('lang')==='en'?'en':'zh')
+}
+</script></body>
+</html>

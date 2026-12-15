@@ -1,8 +1,9 @@
-/* DawnUI — the components page: all 187 in one grid, filtered by type, set, behaviour and search.
+/* DawnUI — the components page: all 205 in one grid, filtered by type, set, behaviour and search.
    Filters live in the URL (?type=sliders&set=07&mode=hands&q=dial), so any view can be linked to. */
 (() => {
   const G = Gallery;
   const grid = document.getElementById('grid');
+  const bar = document.querySelector('.hp-bar');
   const q = document.getElementById('q');
 
   // ---------- state, from the URL ----------
@@ -11,9 +12,10 @@
     hands: { en: 'Hands-on', zh: '可上手', test: e => e.hands },
     auto: { en: 'Plays by itself', zh: '自动播放', test: e => !e.hands },
   };
+  const collection = G.publicId(P.get('set'));
   const state = {
     type: G.typeOf[P.get('type')] ? P.get('type') : null,
-    set: G.sets.some(s => s.id === P.get('set')) ? P.get('set') : null,
+    set: G.sets.some(s => s.id === collection) ? collection : null,
     mode: MODES[P.get('mode')] ? P.get('mode') : null,
     q: P.get('q') || '',
   };
@@ -22,12 +24,15 @@
   // ---------- the grid: every component, built lazily as it nears the screen ----------
   let shown = [];
   const onOpen = e => G.open(shown, e);
-  G.entries.forEach(e => {
+  // Full-row components get a single position in both the DOM and the viewer.
+  const ordered = [...G.entries].sort((a,b) => Number(!!b.it.wide) - Number(!!a.it.wide));
+  ordered.forEach(e => {
     grid.append(G.makeItem(e, { onOpen }));
-    e.text = [e.it.en, e.it.zh, e.it.dEn, e.it.dZh, e.set.name.en, e.set.name.zh, G.typeOf[e.type].en, G.typeOf[e.type].zh]
+    e.text = [e.it.en, e.it.en.replace(/ /g, ''), e.it.zh, e.it.searchAliases || '', e.it.dEn, e.it.dZh, e.set.name.en, e.set.name.zh, e.sourceName.en, e.sourceName.zh, G.typeOf[e.type].en, G.typeOf[e.type].zh]
       .join(' ').toLowerCase();
   });
   G.fitGrid(grid);
+  const featured = ordered.find(e => e.it.wide)?.el;
 
   // ---------- the filter list ----------
   const n = test => G.entries.filter(test).length;
@@ -72,9 +77,9 @@
   // ---------- apply ----------
   function apply(toTop) {
     const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const ok = e => (!state.type || e.type === state.type) && (!state.set || e.sid === state.set)
+    const ok = e => (!state.type || e.type === state.type) && (!state.set || e.set.id === state.set)
       && (!state.mode || MODES[state.mode].test(e)) && words.every(w => e.text.includes(w));
-    shown = G.entries.filter(ok);
+    shown = ordered.filter(ok);
     G.entries.forEach(e => (e.el.hidden = !ok(e)));
 
     document.querySelectorAll('.hp-fbtn').forEach(b => {
@@ -92,6 +97,11 @@
     if (state.q.trim()) chips.push(['q', `“${esc(state.q.trim())}”`]);
     document.getElementById('chips').innerHTML = chips.map(([key, html]) => `<button class="hp-chip" data-k="${key}">${html}${x}</button>`).join('');
     document.getElementById('clear').hidden = !chips.length;
+    // Keep the filter controls above search results and reuse the same live preview.
+    if (featured) {
+      if (!chips.length && featured.parentNode === grid) bar.before(featured);
+      if (chips.length && featured.parentNode !== grid) grid.prepend(featured);
+    }
     document.getElementById('empty').hidden = k > 0;
 
     const p = new URLSearchParams();
@@ -107,4 +117,14 @@
 
   apply();
   G.boot();
+  // The set filters form a horizontal rail on phones. Keep deep links visible.
+  const rail = document.getElementById('fSet');
+  function revealSet() {
+    const active = rail.querySelector('[aria-pressed=true]');
+    if (!active || rail.scrollWidth <= rail.clientWidth) return;
+    const left = active.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    rail.scrollLeft += left - (rail.clientWidth - active.offsetWidth) / 2;
+  }
+  new ResizeObserver(revealSet).observe(rail);
+  document.addEventListener('langchange', revealSet);
 })();

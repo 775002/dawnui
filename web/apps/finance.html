@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · Personal finance overview</title>
+<style>/* Shared by every dashboard page and the components gallery. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Inter", "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.du-mark { flex: none; vertical-align: middle; }
+.ic { display: block; flex: none; }
+.dash-av { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 600; flex: none; letter-spacing: .02em; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.25); }
+.dash-c { min-width: 0; }
+
+/* the frame every design sits in: a rounded screen on a coloured backdrop, like the reference shots */
+.dash-stage { min-height: 100vh; display: grid; place-items: center; padding: 48px 32px; }
+.dash-back { position: fixed; left: 16px; top: 14px; z-index: 50; font-size: 12px; padding: 7px 12px; border-radius: 99px; text-decoration: none;
+  background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); }
+.dash-back:hover { background: rgba(0,0,0,.75); }
+
+/* ── the components gallery ── */
+.gal { background: #0e0e10; color: #e8e8ea; min-height: 100vh; padding: 56px 48px 96px; }
+.gal-head { max-width: 1400px; margin: 0 auto 40px; }
+.gal-head h1 { font-size: 34px; font-weight: 650; margin: 0 0 8px; letter-spacing: -.01em; }
+.gal-head h1 span { font-weight: 400; color: #8a8a92; font-size: 22px; margin-left: 10px; }
+.gal-head p { color: #9a9aa2; margin: 0 0 22px; max-width: 680px; line-height: 1.55; }
+.gal-head nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.gal-head nav a { color: #e8e8ea; text-decoration: none; padding: 8px 14px; border-radius: 99px; background: #1c1c20; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.gal-head nav a small { color: #8a8a92; font-size: 12px; }
+.gal-head nav a:hover { background: #26262b; }
+.gal-set { max-width: 1400px; margin: 0 auto 64px; scroll-margin-top: 24px; }
+.gal-set-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid #222228; padding-bottom: 14px; }
+.gal-set-head h2 { margin: 0; font-size: 24px; font-weight: 600; }
+.gal-set-head span { color: #8a8a92; }
+.gal-set-head a { margin-left: auto; color: #b8b8c0; font-size: 14px; text-decoration: none; }
+.gal-set-head a:hover { color: #fff; }
+.gal-grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.gal-item { margin: 0; width: var(--w); max-width: 100%; }
+.gal-item figcaption { font-size: 13px; color: #c8c8ce; margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; }
+.gal-item figcaption b { color: #6a6a72; font-weight: 500; font-variant-numeric: tabular-nums; }
+.gal-item figcaption span { color: #7a7a82; }
+.gal-surface { border-radius: 18px; padding: 22px; }
+</style>
+<style>/* FinWise — personal finance: graphite panels, one acid-lime accent, a notched corner on the stat cards. */
+.fw, .fw-surface { --frame: #111315; --panel: #1b1e21; --panel2: #23272b; --line: #2a2e33; --tx: #f3f4f5; --mu: #a7abb0; --dim: #6f747a;
+  --lime: #c6f84b; --lime2: #9fd63a; --green: #5fcf5b; --red: #ff4d4d; color: var(--tx); }
+.fw-backdrop { background: #8a8a8a; }
+.fw-surface { background: var(--frame); }
+
+.fw-frame { width: 1300px; max-width: 100%; background: var(--frame); border-radius: 30px; padding: 24px 28px 28px 28px; display: grid; grid-template-columns: 62px 1fr;
+  column-gap: 30px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.fw-frame > .fw-c-header { grid-column: 1 / -1; margin-bottom: 26px; }
+.fw-body { display: grid; gap: 14px; grid-template-columns: repeat(12, 1fr); align-content: start; }
+.fw-body > .fw-c-greet { grid-column: 1 / -1; margin-bottom: 8px; }
+.fw-body > .fw-c-stat { grid-column: span 3; }
+.fw-body > .fw-c-cashflow { grid-column: span 7; }
+.fw-body > .fw-c-spending { grid-column: span 5; }
+.fw-bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1.5fr .9fr .9fr; gap: 14px; }
+.fw-bottom > .fw-c-goals { grid-row: span 2; }
+.fw-bottom > .fw-c-transactions { grid-row: span 2; }
+.fw-panel { background: var(--panel); border-radius: 20px; padding: 20px; height: 100%; }
+.fw-head { display: flex; align-items: center; justify-content: space-between; }
+.fw-head h3 { margin: 0; font-size: 21px; font-weight: 400; letter-spacing: -.01em; }
+.fw-select { height: 38px; padding: 0 14px 0 18px; border-radius: 99px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #d6d8da; box-shadow: inset 0 0 0 1px #3a3f45; position: relative; }
+.fw-select ul { position: absolute; right: 0; top: 44px; margin: 0; padding: 5px; list-style: none; background: #26292d; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45), inset 0 0 0 1px var(--line); z-index: 5; display: none; min-width: 120px; }
+.fw-select.open ul { display: block; }
+.fw-select li { padding: 8px 12px; border-radius: 8px; text-align: left; white-space: nowrap; }
+.fw-select li:hover { background: #33373c; }
+
+/* header */
+.fw-header { display: flex; align-items: center; gap: 16px; }
+.fw-logo { font-weight:650; letter-spacing:-.02em; height: 58px; padding: 0 22px 0 18px; border-radius: 99px; background: #1b1e21; display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.fw-tabs { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px #2c3035; }
+.fw-tab { height: 48px; padding: 0 24px; border-radius: 99px; font-size: 15px; color: #e3e5e7; transition: background .2s, color .2s; }
+.fw-tab:hover { background: #22262a; }
+.fw-tab.on { background: var(--lime); color: #111; }
+.fw-ib { width: 54px; height: 54px; border-radius: 50%; background: #1d2024; display: grid; place-items: center; color: #e6e8ea; position: relative; transition: background .2s; }
+.fw-ib:hover { background: #262a2f; }
+.fw-ib.dot::after { content: ''; position: absolute; right: 17px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+
+/* rail */
+.fw-rail { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.fw-rail .back { margin-bottom: 160px; }
+.fw-rail .fw-ib { width: 58px; height: 58px; }
+.fw-rail .fw-ib.on { background: var(--lime); color: #111; }
+
+/* greeting */
+.fw-greet h1 { margin: 0 0 12px; font-size: 38px; font-weight: 400; letter-spacing: -.015em; }
+.fw-greet p { margin: 0; font-size: 21px; color: #e6e8ea; }
+
+/* stat card with a notched corner */
+.fw-stat { position: relative; background: var(--panel); border-radius: 20px; padding: 22px 20px 20px; height: 178px; display: flex; flex-direction: column; }
+.fw-stat .t { font-size: 16px; color: #e6e8ea; }
+.fw-stat .v { margin-top: auto; font-size: 32px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.fw-stat .d { display: flex; align-items: center; gap: 6px; font-size: 15px; color: #e0e2e4; margin-top: 6px; }
+.fw-stat .d .ic { color: var(--green); }
+.fw-notch { position: absolute; right: 0; top: 0; width: 76px; height: 66px; background: var(--frame); border-bottom-left-radius: 22px; }
+.fw-notch::before, .fw-notch::after { content: ''; position: absolute; width: 22px; height: 22px; background: radial-gradient(circle at 0 100%, transparent 21.5px, var(--frame) 22px); }
+.fw-notch::before { left: -22px; top: 0; }
+.fw-notch::after { right: 0; top: 66px; }
+.fw-notch button { position: absolute; right: 2px; top: 0; width: 58px; height: 58px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; color: #e6e8ea; transition: background .2s, color .2s, transform .25s; }
+.fw-notch button:hover { background: var(--lime); color: #111; transform: rotate(45deg); }
+
+/* cash flow */
+.fw-toggle { display: flex; gap: 6px; margin: 18px 0 6px; }
+.fw-toggle button { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: #e3e5e7; transition: background .2s, color .2s; }
+.fw-toggle button.on { background: var(--lime); color: #111; }
+.fw-cf { position: relative; height: 300px; margin-top: 6px; }
+.fw-cf .yl { position: absolute; left: 0; font-size: 13px; color: var(--mu); transform: translateY(-50%); }
+.fw-cf .plot { position: absolute; left: 44px; right: 0; top: 0; bottom: 30px; display: flex; align-items: flex-end; border-bottom: 1px solid #2e3237; }
+.fw-cbar { flex: 1; position: relative; height: 0; background: linear-gradient(180deg, #4f6d2a, #2a3a1c 60%, rgba(30,40,22,.2)); border-top: 2px solid var(--lime2); transition: height .7s cubic-bezier(.3,1.2,.5,1), background .2s; cursor: pointer; }
+.fw-cbar:hover { background: linear-gradient(180deg, #6b9135, #33461f 60%, rgba(30,40,22,.25)); }
+.fw-cbar em { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); font-style: normal; font-size: 12px; background: #2e3a1f; color: var(--lime); padding: 3px 7px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.fw-cbar:hover em { opacity: 1; }
+.fw-cf.exp .fw-cbar { background: linear-gradient(180deg, #6b4a2a, #3a2a1c 60%, rgba(40,30,22,.2)); border-top-color: #f0a24b; }
+.fw-target { position: absolute; left: 44px; right: 0; border-top: 2px dashed var(--lime2); transition: top .6s; pointer-events: none; }
+.fw-target span { position: absolute; left: 6px; top: -14px; font-size: 12px; background: #2e3a1f; color: var(--lime); padding: 4px 8px; border-radius: 6px; }
+.fw-cf .xl { position: absolute; left: 44px; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 13px; color: var(--mu); }
+
+/* spending donut */
+.fw-sp { display: flex; align-items: center; gap: 18px; margin-top: 26px; }
+.fw-donut { position: relative; width: 206px; height: 206px; flex: none; }
+.fw-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.fw-donut circle { transition: stroke-width .2s, opacity .2s; }
+.fw-donut .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.fw-donut .mid small { font-size: 13px; color: var(--mu); }
+.fw-donut .mid b { font-size: 19px; font-weight: 400; margin-top: 4px; }
+.fw-leg { flex: 1; min-width: 0; display: grid; gap: 14px; }
+.fw-leg div { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; font-size: 13px; white-space: nowrap; align-items: center; cursor: default; padding: 2px 0; }
+.fw-leg div span:first-child { display: flex; align-items: center; gap: 10px; }
+.fw-leg div span:first-child::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--c); }
+.fw-leg div span:last-child { color: var(--mu); text-align: right; }
+.fw-leg div:hover { color: var(--lime); }
+
+/* goals */
+.fw-goal + .fw-goal { margin-top: 26px; }
+.fw-goal { display: grid; grid-template-columns: 46px 1fr; gap: 14px; }
+.fw-goal .ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #2b3a22; color: var(--lime); }
+.fw-goal .nm { font-size: 15px; color: #e3e5e7; }
+.fw-goal .row { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 12px; }
+.fw-goal .row b { font-size: 20px; font-weight: 400; white-space: nowrap; }
+.fw-goal .row span { font-size: 15px; color: #e3e5e7; }
+.fw-goal .bar { height: 11px; border-radius: 99px; background: #3a3e43; overflow: hidden; }
+.fw-goal .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--lime); transition: width 1.1s cubic-bezier(.3,1,.4,1); }
+.fw-goal .foot { display: flex; justify-content: space-between; font-size: 14px; margin-top: 14px; white-space: nowrap; }
+.fw-goal .foot span:last-child { color: var(--green); }
+
+/* transactions */
+.fw-tx { display: grid; grid-template-columns: 40px 1fr auto auto; gap: 0 12px; align-items: center; padding: 9px 6px; border-radius: 12px; transition: background .2s; }
+.fw-tx:hover { background: #23272b; }
+.fw-tx .lg { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 17px; }
+.fw-tx b { display: block; font-size: 15px; font-weight: 400; white-space: nowrap; }
+.fw-tx small { font-size: 12px; white-space: nowrap; color: var(--mu); }
+.fw-tx .dt { font-size: 14px; color: #e3e5e7; padding-right: 10px; white-space: nowrap; }
+.fw-tx .am { font-size: 15px; text-align: right; min-width: 84px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* account card */
+.fw-acct { background: var(--panel); border-radius: 20px; padding: 18px 18px 16px; height: 100%; display: flex; flex-direction: column; }
+.fw-acct .top { display: flex; align-items: center; gap: 14px; font-size: 14px; color: #e3e5e7; }
+.fw-acct .top i { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; }
+.fw-acct .bot { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; }
+.fw-acct .bot b { font-size: 17px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.fw-acct .no { height: 38px; padding: 0 14px; border-radius: 99px; box-shadow: inset 0 0 0 1px #3a3f45; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #d6d8da; font-variant-numeric: tabular-nums; transition: background .2s; }
+.fw-acct .no:hover { background: #23272b; }
+
+.fw-frame{grid-template-rows:auto 1fr}.fw-frame.expanded .fw-body{display:none}
+.fw-cbar{min-height:9px;border-inline:2px solid var(--panel)}
+.fw-cf .fw-cbar.pinned{background:linear-gradient(#bff54d,#45621a77)}
+.flowPeek{position:absolute;right:0;top:-42px;max-width:62%;font-size:13px;background:#343d28;color:#e4ff9e;padding:8px 12px;border-radius:10px}
+.wallet{min-width:0;font-size:15px;font-variant-numeric:tabular-nums;--stroke:1px solid #ffffff18}
+.wallet *{min-width:0}.wallet header,.wallet .options,.wallet .line,.wallet .legend button,.wallet .chips,.wallet .entries button{display:flex;align-items:center;gap:12px}
+.wallet .line{justify-content:space-between}.wallet header{margin:15px 0 26px;flex-wrap:wrap}.wallet h1{font-size:32px;font-weight:500;letter-spacing:-.035em;outline:none;margin:0 auto 0 0}.wallet h2{font-size:22px;font-weight:500;margin:4px 0 18px}
+.wallet small,.wallet p{color:var(--mu);font-size:14px}.wallet small{display:block;line-height:1.6}
+.wallet button,.wallet input,.wallet select{font:inherit;border-radius:99px;transition:background .2s;color:inherit}
+.wallet button,.wallet select,.wallet input:not([type=range]){background:#24292c;padding:11px 17px;border:var(--stroke);cursor:pointer}
+.wallet input:not([type=range]){cursor:text;background:#121517;width:100%;border-radius:14px}.wallet select{color-scheme:dark}
+.wallet header>button:first-child{display:none}.wallet button:hover,.wallet .chosen,.wallet button[aria-pressed=true]{background:#343e34;color:var(--lime)}
+.wallet .primary,.wallet .options .chosen{color:#111;background:var(--lime)}.wallet .primary{width:100%;margin-top:20px;padding:15px;font-weight:600}
+.wallet strong{font-size:clamp(32px,4vw,55px);font-weight:450;letter-spacing:-.052em;display:block;margin:10px 0 24px;line-height:1.1}
+.wallet .flayout,.wallet .portfolio,.wallet .bank{display:grid;gap:18px;grid-template-columns: .9fr 1.28fr}
+.wallet .summary,.wallet .book,.portfolio>*,.wallet .worth,.wallet .bank button{padding:30px;border-radius:28px;background:var(--panel);min-width:0}
+.wallet .summary,.wallet .worth,.portfolio article{background:radial-gradient(ellipse at top left,#2b3427,transparent 60%),var(--panel)}
+.largeRing{position:relative;width:min(100%,332px);margin:0 auto 24px}
+.largeRing svg{width:100%;transform:rotate(-90deg)}.largeRing circle[data-fn]{cursor:pointer;transition:stroke-width .18s}.largeRing circle[data-fn]:hover{stroke-width:36px}
+.wallet .largeRing button{position:absolute;inset:21%;background:transparent;padding:0;border:none}.largeRing b{font-size:clamp(20px,2.4vw,32px);font-weight:500;letter-spacing:-.04em;line-height:1.6}
+.wallet .legend button,.wallet .entries button,.wallet .streams button,.wallet #allocations button{border-radius:12px;width:100%;padding:13px 12px;border:0;background:none;text-align:left}
+.wallet .legend button:hover,.wallet .entries button:hover,.wallet .legend button[aria-pressed=true],.wallet #allocations button:hover,.wallet .streams button:hover{background:#ffffff0c}
+.wallet .legend button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--key)}.wallet .legend i{width:12px;height:12px;background:var(--key);border-radius:50%}
+.wallet b{font-weight:500;margin-left:auto}.book .line button{flex:none;font-size:13px}.book .amount{margin:25px 0 15px;border-bottom:var(--stroke);padding-bottom:15px;color:#bbb}.book .amount b{font-size:24px;color:var(--lime)}
+.entries{max-height:480px;overflow:auto;scrollbar-color:#474f47 transparent}.entries>small{padding:10px 0}.entries button i{background:#ffffff0c;width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:50%}.entries button small{font-size:12px}.entries button b{white-space:nowrap}
+.wallet .chips,.wallet .options{flex-wrap:wrap;gap:8px}.wallet .chips{margin-top:35px}.wallet .chips button{font-size:14px}
+.meter,.alloc{height:9px;overflow:hidden;border-radius:10px;background:#ffffff14;margin:16px 0}.meter i{display:block;height:100%;border-radius:10px}.wallet label{display:block;margin:36px 0 10px}.wallet label input{margin:12px 0}.wallet input[type=range]{width:100%;accent-color:var(--lime);cursor:pointer}
+#ruler,.alloc{display:flex;gap:3px}#ruler{height:82px;margin:35px 0 15px}#ruler i{flex:1;border-radius:4px;background:var(--lime)}
+.wallet .target{width:100%;margin:10px 0;border-radius:18px;padding:18px}.wallet .target .meter{margin-bottom:5px}
+.wallet .portfolio{grid-template-columns:2fr 1fr}.portfolio article>svg{width:100%;margin-top:46px;background:repeating-linear-gradient(#ffffff0b 0 1px,transparent 1px 20%)}
+#gain{color:var(--lime)}.portfolio aside>button{display:block;width:100%;margin:18px 0;border-radius:17px;text-align:left;padding:20px}.portfolio aside .line{margin-top:12px}.portfolio aside b{margin-left:0;font-size:22px}
+.wallet .bank{grid-template-columns:repeat(4,1fr);margin-top:18px}.bank button{text-align:left}.bank svg{color:var(--lime)}.bank small{margin:34px 0 10px}.bank b{font-size:25px;letter-spacing:-.04em}.bank .line{margin-top:45px}
+@media(max-width:1000px){.wallet .flayout,.wallet .portfolio{grid-template-columns:1fr}.wallet .bank{grid-template-columns:1fr 1fr}.wallet header>button:first-child{display:block}.largeRing{max-width:260px}.wallet .options{width:100%}.wallet h1{font-size:23px}.wallet .summary,.wallet .book,.wallet .bank button,.portfolio>*,.wallet .worth{padding:18px}.wallet .options>*{padding:10px;font-size:13px}.wallet .entries button,.wallet .target{padding:12px 6px;font-size:13px}.wallet .target .line{flex-wrap:wrap}.wallet .line{gap:6px}.wallet .bank{gap:8px}.wallet .bank b{font-size:18px}.wallet .legend button{padding:11px}.wallet .chips{margin-top:12px}.flowPeek{top:4px;font-size:11px;max-width:85%}.wallet .line input{font-size:13px}.wallet .summary label:first-child{margin-top:0}.wallet .book .line button{padding:10px}.wallet .bank .line{margin-top:18px}.wallet .bank small{margin-top:10px}}
+@media(max-width:374px){.wallet .bank{grid-template-columns:1fr}.wallet .entries button i{display:none}}
+
+.wallet .allocation{display:flex;justify-content:space-between;color:#c6f84b;font-size:13px;margin-top:8px}.allocation span:last-child{color:#b9adff}.allocation output{color:white;font-size:12px}.wallet .allocation{align-items:center;gap:6px;flex-wrap:wrap}
+.wallet #split{appearance:none;height:10px;border-radius:6px;margin:7px 0 8px}.wallet #split::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:white;border:3px solid #373e36;box-shadow:0 0 0 1px #fff9}
+#forecasts svg{width:100%;max-height:170px}#forecasts small{margin:4px 0 13px}#forecasts p{font-size:13px;line-height:1.55;margin-bottom:0}
+</style>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHN0eWxlPi5we2ZpbGw6IzBhMGIwY31AbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOmRhcmspey5we2ZpbGw6I2ZhZmFmYX19PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEwLjU1KSI+PHJlY3QgY2xhc3M9InAiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjUiIHI9IjUiIGZpbGw9IiNmZTRkMDAiLz48cmVjdCBjbGFzcz0icCIgeD0iMTIiIHk9IjEyLjkiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48L2c+PC9zdmc+Cg==">
+<style>body,#page.dash-stage{margin:0;padding:0;display:block;min-height:0}.fw-frame,.sb-frame{width:100%;min-height:100vh;border-radius:0;box-shadow:none}
+.sb-main{padding:18px 22px;gap:14px;grid-template-rows:42px 120px 332px 324px}.sb-panel{padding:15px;height:100%}.sb-kpi .v{margin:9px 0 4px}.sb-growth .chart{height:250px;margin-top:19px}.sb-growth .plot{right:10px}.sb-col{gap:3px}.sb-col i{width:10px;height:10px}.sb-health .gauge{zoom:.86;margin:17px auto 9px}.sb-legend b{font-size:19px}.sb-legend span{font-size:14px}.sb-plan{padding:12px}.sb-plan .pr{margin-top:14px}.sb-plan .meta{margin:12px 0}.sb-recent td{padding:10px 0}.sb-plans .row,.sb-recent table{margin-top:12px}
+.fw-frame{padding:17px 23px;column-gap:21px}.fw-frame>.fw-c-header{margin-bottom:14px}.fw-body{gap:13px}.fw-body>.fw-c-greet{margin:0}.fw-greet{display:flex;align-items:baseline;gap:16px}.fw-greet h1{font-size:30px;margin:0}.fw-greet p{font-size:16px;color:#a5abae}.fw-stat{height:124px;padding:14px 17px}.fw-stat .v{font-size:28px}.fw-stat .d{font-size:13px;margin-top:3px}.fw-panel{padding:15px 17px}.fw-cf{height:206px;margin-top:10px}.fw-sp{margin-top:12px}.fw-donut{width:192px;height:192px}.fw-rail .back{margin-bottom:92px}.fw-goal+.fw-goal{margin-top:15px}.fw-goal .foot{margin-top:8px}.fw-goal .row{margin:3px 0 7px}.fw-tx{padding:5px 3px;column-gap:8px}.fw-acct{padding:15px}.fw-acct .bot{margin-top:auto}.fw-bottom{min-height:280px}
+@media(max-width:800px){
+.sb-frame,.fw-frame{display:block;overflow:visible}.sb-side{min-height:auto;height:auto;padding:14px}.sb-brand button,.sb-bottom,.fw-rail{display:none}.sb-nav,.fw-tabs{display:flex;max-width:100%;overflow:auto;margin-top:10px;gap:8px}.sb-nav button,.fw-tabs button{white-space:nowrap;flex:none;width:auto}.sb-main{display:flex;flex-direction:column;padding:12px;gap:12px}.sb-panel{height:auto;padding:13px}.sb-kpis{gap:9px;grid-template-columns:repeat(2,1fr)}.sb-kpi .sb-head span{font-size:13px}.sb-kpi .v{font-size:21px}.sb-kpi .tr small{margin:0;font-size:10px}.sb-kpi .tr{font-size:11px;flex-wrap:wrap}.sb-head h3{font-size:17px}.sb-recent,.sb-plans,.sb-top{overflow:auto}.sb-search{flex:1;min-width:80px}.sb-search input{min-width:0;width:100%}.sb-growth .plot{left:54px}.sb-col i{width:6px;height:7px}.sb-col{gap:6px}.sb-growth .ylab{font-size:12px}.sb-legend span{font-size:12px}.sb-legend b{font-size:16px}.sb-health .gauge{zoom:.78}.sb-recent td{padding:10px 6px}
+.fw-frame{padding:14px 11px}.fw-header{flex-wrap:wrap;gap:9px}.fw-logo{margin-right:auto}.fw-tabs{order:5;flex-basis:100%;min-width:0}.fw-body,.fw-bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fw-body>.fw-c-stat{grid-column:span 1}.fw-body>.fw-c-cashflow,.fw-body>.fw-c-spending,.fw-bottom>.fw-c-goals,.fw-bottom>.fw-c-transactions{grid-column:1/-1;min-width:0}.fw-greet{display:block}.fw-greet h1{font-size:24px}.fw-greet p{font-size:14px;margin:6px 0}.fw-stat{padding:12px}.fw-stat .v{font-size:21px}.fw-stat .t,.fw-stat .d{font-size:12px}.fw-panel{padding:13px;overflow:auto}.fw-sp{flex-direction:column}.fw-acct{padding:12px}.fw-acct .bot{margin-top:14px;flex-wrap:wrap;gap:10px}.fw-acct .top{gap:6px}.fw-cf .xl{font-size:10px}.fw-tx .dt{display:none}.fw-tx{grid-template-columns:38px auto auto}.fw-tx .am{min-width:0}}
+
+.fw-toggle{margin:8px 0 4px}.fw-cf{margin-top:6px}.fw-c-cashflow .fw-panel{padding-block:12px}.fw-head .fw-select{height:36px}
+@media(max-width:800px){
+.sb-nav{flex-direction:row}.sb-nav.sb-bottom{display:none}.sb-plans .row{grid-template-columns:1fr}.sb-plan{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}.sb-plan .pr{font-size:22px;margin:0;text-align:right}.sb-plan .per{display:none}.sb-plan .meta{font-size:12px;margin:4px 0}.sb-plan .nm{font-size:16px}.sb-plan .choose{font-size:13px}
+.sb-recent td{font-size:12px;padding:10px 3px}.sb-recent table{width:100%}.sb-recent td:nth-child(4){display:none}.sb-recent td:nth-child(2){white-space:normal}.fw-head h3{font-size:16px}.fw-select{font-size:12px;padding:0 10px}.fw-leg{width:96%}.fw-cf .xl span:nth-child(even){visibility:hidden}}
+@media(max-width:375px){.sb-recent td:nth-child(2){display:none}.sb-top{gap:6px}.sb-search{padding-inline:10px}.sb-kpi .sb-head .sb-chip{display:none}.fw-stat .t{max-width:75%}.fw-account{min-width:0}}
+.clickable{cursor:pointer}.clickable:focus-visible,button:focus-visible,.fw-select li:focus-visible{outline:2px solid #ffa777;outline-offset:2px}
+.details{width:min(484px,94vw);max-height:90vh;color:#fafaf8;background:#1e1f20;border:1px solid #ffffff25;border-radius:22px;box-shadow:0 28px 110px #0007;padding:0;overflow:hidden;font-family:inherit}
+.details::backdrop{background:#080b0ecc;backdrop-filter:blur(7px)}
+.details .detailhead,.details .drow{display:flex;align-items:center;gap:12px}
+.details .detailhead{padding:20px 22px 16px;border-bottom:1px solid #fff1}.details h2{margin:0 auto 0 0;font-size:22px;font-weight:550;letter-spacing:-.02em}
+.details .detailhead button{width:34px;height:34px;border-radius:50%;background:#fff1;font-size:22px;flex-shrink:0}
+.details .content{padding:10px 22px 22px;max-height:calc(90vh - 80px);overflow:auto}
+.details .drow{width:100%;padding:16px 3px;text-align:left;border-bottom:1px solid #ffffff14;font-size:15px;line-height:1.45;justify-content:space-between}
+.drow span{color:#c1c2c5}.drow b{font-weight:500;text-align:right;margin-left:auto}.drow i{color:var(--accent);font-style:normal}
+.details button:hover,.details button:hover span{color:var(--accent)}.details button.action{display:block;border-radius:14px;background:var(--accent);color:#101011;margin-top:18px;padding:14px 16px;font-weight:600;width:100%}
+.details button.action:hover{filter:brightness(1.09)}.details .entry{width:100%;margin:12px 0;padding:14px 15px;font:inherit;background:#131415;border:1px solid #ffffff32;border-radius:14px;color:white;color-scheme:dark;outline-color:var(--accent)}
+.details p{font-size:15px;color:#ccc;line-height:1.6}.details .big{font-size:32px;letter-spacing:-.04em;margin:16px 0;color:var(--accent)}
+.sb-kpi:hover,.fw-goal:hover,.fw-stat:hover,.fw-acct:hover{filter:brightness(1.16)}.sb-item.on,.fw-tab.on{cursor:pointer}
+.sb-growth .sb-tip,.sb-guide,.fw-target{pointer-events:none}.sb-health .gauge,.sb-legend div,.fw-leg div,.fw-cbar,.sb-col{cursor:pointer}
+.sb-legend div:hover span{color:var(--c)}.sb-item.compact{font-size:0}
+@media(min-width:801px){.sb-frame.collapsed{grid-template-columns:82px minmax(0,1fr)}.collapsed .sb-side{padding:22px 12px}.collapsed .sb-brand{justify-content:center}.collapsed .sb-brand button{margin:0}.collapsed .sb-brand>div,.collapsed .sb-brand .sb-mark{display:none}.collapsed .sb-item{font-size:0;gap:0;justify-content:center}}
+@media(max-width:800px){.sb-nav.sb-bottom{display:flex;flex-direction:row}.sb-brand{padding-bottom:0}.sb-brand button{display:flex}.collapsed .sb-nav{display:none}.sb-nav{margin-top:5px}.sb-side{padding-bottom:8px}.fw-tabs{justify-content:flex-start}.details .content{padding:8px 15px 18px}.details h2{font-size:19px}.details .drow{font-size:14px}.sb-nav .sb-item{height:32px}}
+.sb-top button.filtered{color:#ff815d;outline:1px solid currentColor}
+.sb-recent .empty{text-align:center;color:#bababa;margin:48px 0}.sb-recent tr[hidden]{display:none}
+.fw-donut .mid{inset:25%;pointer-events:auto}.fw-cf .yl{font-size:11px}.fw-cf .plot,.fw-cf .xl,.fw-cf .fw-target{left:55px}
+.fw-cbar em{pointer-events:none}.fw-donut circle.clickable{cursor:pointer}
+html:lang(zh) .fw-header .fw-tab{padding-inline:24px}html:lang(zh) .sb-legend span{font-size:14px}
+@media(max-width:800px){html:lang(zh) .fw-header .fw-tab{padding-inline:12px}.sb-xl{left:55px;font-size:12px}.fw-cf .yl{font-size:10px}.fw-cf .plot,.fw-cf .xl,.fw-cf .fw-target{left:44px}.fw-cf .xl{font-size:9px}.fw-acct .bot b{font-size:15px}.fw-goal .foot,.fw-goal .row span{font-size:12px}.fw-goal .row b{font-size:16px}}
+
+@media(min-width:801px){
+.fw-frame{padding-block:13px}.fw-greet h1{line-height:36px}.fw-body{gap:12px}
+.fw-cf .xl span:nth-child(even){visibility:hidden}.fw-cf .xl span{white-space:nowrap;width:8.33%;text-align:center}
+.sb-plan .meta{margin:10px 0;gap:6px}.sb-plan .pr{margin-top:10px}.sb-plan .choose{margin-top:auto}.sb-plan{min-height:225px}
+}
+.fw-cf .xl span[hidden]{display:none}.fw-cf .xl{justify-content:space-around}
+
+@media(max-width:800px){.sb-nav,.fw-tabs{scrollbar-width:thin;scrollbar-color:#555 transparent}.sb-side .sb-nav button{flex:none}.fw-cf .xl{white-space:nowrap}.fw-cf .xl span{width:8.33%}}
+.portfolio article>svg{cursor:crosshair;touch-action:pan-y}
+.wallet .entries{overscroll-behavior:contain}.desk .list{scrollbar-color:#444 transparent}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes viewIn{from{opacity:.45;transform:translateY(7px)}}
+ .wallet .scene,.desk .paper,.desk .profile,.desk .analysis,.desk .quote{animation:viewIn .22s ease-out}
+}
+</style><script>// Shared offline detail views. All data and controls live in the current page.
+function panelTools(container,accent){
+ const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
+ const dialog=document.createElement('dialog')
+ dialog.className='details';dialog.style.setProperty('--accent',accent)
+ dialog.innerHTML='<div class="detailhead"><button class="previous" aria-label="Back">←</button><h2 id="heading"></h2><button class="close" aria-label="Close">×</button></div><div class="content"></div>'
+ dialog.setAttribute('aria-labelledby','heading');document.body.append(dialog)
+ const body=dialog.lastChild, back=dialog.querySelector('.previous'),stack=[]
+ const dismiss=()=>dialog.close()
+ dialog.querySelector('.close').onclick=dismiss
+ dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientX!==0){let r=dialog.getBoundingClientRect();if(e.clientX<r.x||e.clientX>r.right||e.clientY<r.y||e.clientY>r.bottom)dismiss()}})
+ dialog.onclose=()=>{stack.length=0;all('.detailing').forEach(x=>x.classList.remove('detailing'))}
+ function render(){
+  let [title,build]=stack.at(-1);$('#heading').textContent=title
+  back.hidden=stack.length===1;body.replaceChildren()
+  build();body.scrollTop=0;if(!dialog.open)dialog.showModal()
+  ;(body.querySelector('input')||dialog.querySelector('.close')).focus({preventScroll:true})
+ }
+ back.onclick=()=>{if(stack.length>1){stack.pop();render()}}
+ function open(title,build){stack.push([title,build]);render()}
+ function make(tag,cls,txt,host=body){
+  let n=document.createElement(tag);n.className=cls;if(txt!=null)n.textContent=txt;host.append(n);return n
+ }
+ function row(name,value,fn,host=body){
+  const b=make(fn?'button':'div','drow',null,host)
+  make('span','',name,b);make('b','',value,b)
+  if(fn){make('i','','↗',b);b.onclick=fn}
+  return b
+ }
+ function action(name,fn){let b=make('button','action',name);b.onclick=fn;return b}
+ function field(placeholder,type='search'){
+  let n=make('input','entry');n.type=type;n.placeholder=placeholder;n.setAttribute('aria-label',placeholder);return n
+ }
+ function bind(el,f,name){
+  if(el.tagName!=='BUTTON'){
+   el.role='button';el.tabIndex=0;el.classList.add('clickable')
+   el.onkeydown=e=>{if(e.target===el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click()}}
+  }
+  if(name)el.setAttribute('aria-label',name)
+  el.onclick=f
+ }
+ function download(name,rows){
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
+  let a=document.createElement('a');a.download='DawnUI-'+name+'.csv'
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ function match(q,fields){
+  q=q.trim().toLowerCase()
+  return fields.some(s=>[String(s),DawnLocale.zh(String(s))].some(v=>v.toLowerCase().includes(q)))
+ }
+ function notifications(items){
+  const seen=new Set(),bell=$(container+' .dot')
+  function show(){open('Notifications',()=>{
+   for(const [label,fn] of items)row(label,seen.has(label)?'Read':'Unread',()=>{seen.add(label);bell.classList.toggle('dot',seen.size<items.length);fn()})
+   if(seen.size<items.length)action('Mark all as read',()=>{items.forEach(([x])=>seen.add(x));bell.classList.remove('dot');render()})
+  })}
+  bind(bell,show)
+ }
+ return {$,all,dialog,body,row,open,make,action,field,bind,download,match,render,dismiss,notifications}
+}
+
+// Internal screens keep the original overview mounted. Native history also works in srcdoc.
+function screenHistory(key,draw){
+ let state={page:0,depth:0}
+ function save(){
+  history.replaceState({[key]:state},'')
+ }
+ function go(page,fields={}){
+  state.scroll=scrollY
+  save()
+  state={page,depth:state.depth+1,...fields}
+  history.pushState({[key]:state},'')
+  draw(state)
+  scrollTo(0,0)
+ }
+ function update(fields){
+  Object.assign(state,fields);save()
+ }
+ function back(){if(state.depth)history.back();else if(state.page)go(0)}
+ addEventListener('popstate',e=>{
+  if(!e.state?.[key])return
+  state=e.state[key];draw(state);scrollTo(0,state.scroll||0)
+ })
+ save()
+ return {go,update,back,get current(){return state}}
+}
+function currentButton(list,active){
+ list.forEach((el,i)=>{
+  el.classList.toggle('on',i===active)
+  if(i===active)el.setAttribute('aria-current','page')
+  else el.removeAttribute('aria-current')
+ })
+}
+
+</script></head>
+<body class="fw-backdrop">
+
+<main class="dash-stage" id="page"></main>
+<script>/* Dashboards: four reference designs rebuilt as web pages, each broken down into components.
+   Every design registers its components once (DASH.design(...)); its page places them in a layout, and
+   components.html shows each one on its own. A component is {id, name, zh, w, render(props) -> html, mount?(el), sample?}; the gallery renders it with its sample props. */
+window.DASH = (() => {
+  const designs = [];
+  const brandMark = '<svg class="du-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true"><rect width="32" height="10" rx="5" fill="currentColor"/><circle cx="39" cy="5" r="5" fill="#fe4d00"/><rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/></svg>';
+
+  /* Stroke icons on a 24 grid. `i(name, size, extra)` returns an inline SVG. */
+  const P = {
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+    pin: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/>',
+    pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    prev: '<path d="M7 6v12M18 6.5 10 12l8 5.5Z"/>',
+    next: '<path d="M17 6v12M6 6.5 14 12l-8 5.5Z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    chevDown: '<path d="m6 9 6 6 6-6"/>',
+    chevUp: '<path d="m6 15 6-6 6 6"/>',
+    chevsRight: '<path d="m7 7 5 5-5 5M13 7l5 5-5 5"/>',
+    arrowUR: '<path d="M7 17 17 7M8 7h9v9"/>',
+    arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    bookmark: '<path d="M7 4h10v16l-5-3.5L7 20Z"/>',
+    share: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    menu: '<path d="M4 9h16M4 15h10"/>',
+    chat: '<path d="M4 18.5 5.5 15A7.5 7.5 0 1 1 9 18.6Z"/>',
+    note: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5H14M14 4c.5 2 2 3.5 4.5 3.5"/>',
+    send: '<path d="M21 4 3 11l7 2.5L12.5 21Z"/><path d="m10 13.5 4.5-4.5"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    card: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17"/>',
+    users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.6.8 2.6 2.3 3 4.7"/>',
+    shield: '<path d="M12 3.5 19 6v6c0 4.2-3 7.2-7 8.5-4-1.3-7-4.3-7-8.5V6Z"/>',
+    shieldCheck: '<path d="M12 3.5 19 6v6c0 4.2-3 7.2-7 8.5-4-1.3-7-4.3-7-8.5V6Z"/><path d="m8.8 12 2.2 2.2 4.3-4.4"/>',
+    receipt: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/>',
+    chart: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8.5 16v-4M12 16V8M15.5 16v-6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    headset: '<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13" width="4" height="6" rx="1.5"/><rect x="16.5" y="13" width="4" height="6" rx="1.5"/><path d="M18.5 19c0 1.2-1.5 2-4 2"/>',
+    sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M10 4.5v15M14 10l2 2-2 2"/>',
+    calendar: '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    fileMoney: '<path d="M6 3.5h8l4 4v13H6Z"/><path d="M14 3.5v4h4M12 10.5v7M14 12h-2.8a1.3 1.3 0 0 0 0 2.6h1.6a1.3 1.3 0 0 1 0 2.6H10"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+    userX: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5c.8-3.4 3.4-5 6.5-5 1.5 0 2.8.4 3.9 1.1M16 15l4 4M20 15l-4 4"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+    rocket: '<path d="M14 4c3.5 0 6 2.5 6 6-1.5 3.5-5 6.5-8.5 8L6 12.5C7.5 9 10.5 5.5 14 4Z"/><circle cx="14.5" cy="9.5" r="1.6"/><path d="M8 14 4.5 15.5 6 12M10 16l-1.5 3.5L12 18"/>',
+    bars: '<path d="M7 19V10M12 19V5M17 19v-6"/>',
+    building: '<path d="M5 20.5V5.5l8-2v17M13 8.5h6v12M3.5 20.5h17"/><path d="M8 8.5h2M8 12h2M8 15.5h2M16 12h.5M16 15.5h.5"/>',
+    home: '<path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>',
+    pie: '<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12Z"/><path d="M15 3.8A8.6 8.6 0 0 1 20.2 9H15Z"/>',
+    moneyBag: '<path d="M9 4h6l-1.5 3h-3Z"/><path d="M10.5 7C6 9.5 4.5 13 5 16.5 5.4 19 7.5 20.5 12 20.5s6.6-1.5 7-4c.5-3.5-1-7-5.5-9.5"/><path d="M13.6 11.5h-2.2a1.2 1.2 0 0 0 0 2.4h1.2a1.2 1.2 0 0 1 0 2.4h-2.4M12 10.5v1M12 16.3v1"/>',
+    brain: '<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.3A3 3 0 0 0 7 17.5a3 3 0 0 0 5 1V6a2.5 2.5 0 0 0-3-1.5ZM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.3 3 3 0 0 1-2.5 4.7 3 3 0 0 1-5 1"/>',
+    trendUp: '<path d="m4 16 5.5-5.5 3.5 3.5L20 7M14.5 7H20v5.5"/>',
+    trendDown: '<path d="m4 8 5.5 5.5 3.5-3.5L20 17M14.5 17H20v-5.5"/>',
+    plane: '<path d="M10.5 13.5 4 11l1.5-1.5 7 .5 4.5-4.5c1-1 2.5-1.3 3-.8s.2 2-.8 3L14.5 12.5l.5 7L13.5 21l-2.5-6.5L8 17.5V20l-1.5 1-1-3-3-1 1-1.5H6Z"/>',
+    bank: '<path d="M3.5 9.5 12 4l8.5 5.5M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8M3.5 20h17"/>',
+    tag: '<path d="M4 12.5V4.5h8l8 8-8 8Z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="7.5" width="16" height="12" rx="2.5"/><path d="M16.5 13.5h.5"/>',
+    snow: '<path d="M12 4v16M5 8l14 8M19 8 5 16"/>',
+    fan: '<circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C10.5 6 12.5 3.5 15 4.2c2 .6 1.6 3.6-1.3 6.6M13.8 12.5c4.4.6 5.6 3.6 3.8 5.3-1.5 1.4-4-.4-5-4.3M10.5 13c-2.8 3.5-6 3.2-6.6.8-.5-2 2.3-3.2 6.2-2.5"/>',
+    bolt: '<path d="M13 3.5 5.5 13.5H12L11 20.5l7.5-10H12Z"/>',
+    dots: '<circle cx="12" cy="5.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  };
+  const i = (name, size = 18, extra = '') =>
+    `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[name] || ''}</svg>`;
+
+  /* Colour weather glyphs (moon, cloud, rain, storm) for the weather cards. */
+  const wx = (kind, size = 22) => {
+    const cloud = '<path d="M7 18h10.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8.2 10 4 4 0 0 0 7 18Z" fill="#d9dde3"/>';
+    const g = {
+      moon: '<path d="M19 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 9.5 10.5Z" fill="#f6c63a"/>',
+      cloud,
+      rain: cloud + '<path d="M9 19.5 8 22M13 19.5l-1 2.5" stroke="#4aa3ff" stroke-width="1.8" stroke-linecap="round"/>',
+      storm: '<circle cx="9" cy="8" r="3.4" fill="#f6b73a"/>' + cloud + '<path d="m13 16-2 3.5h2.5l-1.5 3" stroke="#f6c63a" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+      rainSun: '<circle cx="15.5" cy="7.5" r="3.4" fill="#f6b73a"/>' + cloud + '<path d="M9 19.5 8 22" stroke="#4aa3ff" stroke-width="1.8" stroke-linecap="round"/><path d="m14 16-2 3.5h2.5l-1.5 3" stroke="#f6c63a" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    }[kind];
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24">${g}</svg>`;
+  };
+
+  /* A face without a photo: a soft two-tone gradient disc with initials. */
+  const avatar = (name, size = 36, hue = 210) => {
+    const ini = name.split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase();
+    return `<span class="dash-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.36)}px;background:linear-gradient(145deg,hsl(${hue} 45% 62%),hsl(${(hue + 40) % 360} 40% 38%))">${ini}</span>`;
+  };
+
+  const fmt = (n, d = 0) => n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+
+  /** register a design: {id, name, zh, file, surface (page background), frame (class on the outer frame), components, layout(c) -> html} */
+  function design(d) { designs.push(d); return d; }
+
+  /** mount every component inside `root` that declares a mount() */
+  function mountAll(d, root) {
+    for (const c of d.components) if (c.mount) root.querySelectorAll(`[data-c="${d.id}:${c.id}"]`).forEach(el => c.mount(el));
+  }
+  /** wrap a component's html so it can be found and mounted */
+  const wrap = (d, c, props) => `<div class="dash-c ${d.prefix}-c-${c.id}" data-c="${d.id}:${c.id}">${c.render(props ?? c.sample)}</div>`;
+
+  /** the full page of one design */
+  function renderPage(id, host = document.body) {
+    const d = designs.find(x => x.id === id);
+    const c = Object.fromEntries(d.components.map(x => [x.id, (props) => wrap(d, x, props)]));
+    host.innerHTML = d.layout(c);
+    mountAll(d, host);
+  }
+
+  /** every component of every design, one by one */
+  function renderGallery(host) {
+    const nav = designs.map(d => `<a href="#${d.id}">${d.name}<small>${d.components.length}</small></a>`).join('');
+    host.innerHTML = `
+      <header class="gal-head">
+        <h1>${brandMark} DawnUI Components <span>组件拆解</span></h1>
+        <p>Four dashboards, broken down into ${designs.reduce((a, d) => a + d.components.length, 0)} components. Each one is shown on its own, on the surface it was designed for.</p>
+        <nav>${nav}</nav>
+      </header>
+      ${designs.map(d => `
+        <section class="gal-set" id="${d.id}">
+          <div class="gal-set-head"><h2>${d.name}</h2><span>${d.zh}</span><a href="${d.file}">Open the full page →</a></div>
+          <div class="gal-grid">
+            ${d.components.map((c, k) => `
+              <figure class="gal-item" style="--w:${c.w || 360}px">
+                <figcaption><b>${String(k + 1).padStart(2, '0')}</b> ${c.name}<span>${c.zh}</span></figcaption>
+                <div class="gal-surface ${d.frame}">${wrap(d, c)}</div>
+              </figure>`).join('')}
+          </div>
+        </section>`).join('')}`;
+    designs.forEach(d => mountAll(d, host.querySelector(`#${d.id}`)));
+  }
+
+  return {brandMark, designs, design, i, wx, avatar, fmt, renderPage, renderGallery};
+})();
+</script>
+<script>/* DawnUI Finance — personal finance overview (reference 4). Nine components. */
+(() => {
+  const {i, avatar, fmt} = DASH;
+
+  const STATS = [
+    {t: 'Total Balance', v: '$18,250.75', d: 'Cash accounts'},
+    {t: 'Net Worth', v: '$38,540.70', d: 'Assets less credit'},
+    {t: 'Cash Available', v: '$5,420.30', d: 'Checking Account'},
+    {t: 'Monthly Income', v: '$8,420.00', d: 'Aug 2025'},
+  ];
+  const stat = s => `<div class="fw-stat"><span class="t">${s.t}</span><span class="v">${s.v}</span><span class="d">${i('arrowUR', 15)}${s.d}</span>
+      <div class="fw-notch"><button aria-label="Open ${s.t}">${i('arrowUR', 18)}</button></div></div>`;
+
+  const DATES = Array(12).fill('');
+  const SPEND = [['Housing', 1850, 32.6, '#c6f84b'], ['Food & Dining', 980.4, 17.3, '#5f9c2f'], ['Transportation', 720.3, 12.7, '#7cd437'], ['Shopping', 620, 10.9, '#f1f6e8'], ['Entertainment', 420.5, 7.4, '#7b8580']];
+
+  const GOALS = [{n: 'Emergency Fund', have: 7200, want: 10000, due: 'Dec 2025', ic: 'shieldCheck'}, {n: 'Europe Trip', have: 2400, want: 5000, due: 'May 2026', ic: 'plane'}];
+
+  /* Sample transactions by category */
+  const TX = [['Coffee break', 'Food & Dining', 'Aug 26', -12.45, 'C', '#0f6b3f', '#fff'], ['Salary', 'Income', 'Aug 25', 4200, '$', '#2f9d3a', '#fff'],
+    ['Desk supplies', 'Shopping', 'Aug 24', -68.9, 'D', '#f4f4f4', '#111'], ['City ride', 'Transportation', 'Aug 24', -18.3, 'C', '#000', '#fff'], ['Film pass', 'Entertainment', 'Aug 23', -18, 'F', '#362313', '#ffad70']];
+
+  const ACCTS = [{n: 'Checking Account', v: 5420.3, no: '4587', ic: 'bank', c: '#5fcf5b'}, {n: 'Savings Account', v: 12830.45, no: '7891', ic: 'tag', c: '#5fcf5b'},
+    {n: 'Credit Card', v: 2250.8, no: '1234', ic: 'card', c: '#ff4d4d'}, {n: 'Investment Account', v: 22540.75, no: '3210', ic: 'trendUp', c: '#5fcf5b'}];
+  const acct = a => `<div class="fw-acct"><div class="top"><i style="background:color-mix(in srgb, ${a.c} 16%, transparent);color:${a.c}">${i(a.ic, 20)}</i>${a.n}</div>
+      <div class="bot"><b>$${fmt(a.v, 2)}</b><button class="no" data-no="${a.no}"><span>···</span><span class="n">${a.no}</span></button></div></div>`;
+  const reveal = el => el.querySelectorAll('.no').forEach(b => b.onclick = () => {
+    const n = b.querySelector('.n'), full = n.textContent.length > 4; n.textContent = full ? b.dataset.no : `4417 9020 ${b.dataset.no}`;
+    b.firstElementChild.style.display = full ? '' : 'none';
+  });
+
+  const select = (opts, cur) => `<button class="fw-select"><span class="lab">${cur}</span>${i('chevDown', 15)}<ul>${opts.map(o => `<li>${o}</li>`).join('')}</ul></button>`;
+addEventListener('DOMContentLoaded',()=>{
+ const {$,all,open,row,make,action,bind,download,match,dismiss,notifications}=panelTools('.fw-header','#c6f84b')
+ const cash=v=>(v<0?'−':'')+'$'+fmt(Math.abs(v),2)
+ const money=c=>cash(c/100)
+ // Snapshot at 26 Aug 2025. Integer cents are shared by all summaries and receipts.
+ const names=SPEND.map(s=>s[0]).concat('Income')
+ const months='Jan Feb Mar Apr May Jun Jul Aug'.split(' ')
+ const seed=TX.map(([n,c,d,a],j)=>[n,names.indexOf(c),+d.slice(4),Math.round(100*a),[2,0,2,0,2][j]]).concat([
+ ['Rent',0,22,-185000,0],['Groceries',1,21,-9250,0],['Design fee',5,20,61000,0],['Train pass',2,19,-23200,0],
+ ['Market',1,18,-13820,0],['Concert',4,17,-14850,2],['Client payment',5,16,96000,0],['Weekend trip',2,15,-47000,2],
+ ['Team dinner',1,14,-28725,2],['Bookshop',3,13,-7610,2],['Royalties',5,12,32000,1],['Groceries',1,11,-18600,0],
+ ['Headphones',3,10,-47500,2],['Studio rental',4,9,-25400,0],['Design fee',5,8,89500,0],['Farmers market',1,6,-9900,0],
+ ['Client payment',5,5,102000,0],['Dinner',1,4,-16500,2],['Interest',5,2,41500,1]
+ ])
+ const ledger=months.flatMap((m,j)=>seed.map(([title,cat,day,amount,account],k)=>{
+  const cents=j===7||cat===0?amount:Math.round(amount*(74+(j*19+k*11)%42)/100)
+  return {title,cat,day,month:j,cents,account,date:m+' '+day,id:'TX-'+(j+1)+(100+k)}
+ })).reverse().sort((a,b)=>b.month-a.month||b.day-a.day)
+ const sum=rows=>rows.reduce((v,t)=>v+t.cents,0)
+ const periodNames=['This Week','This Month','This Year','Jul 2025','Jun 2025','Sep 2025']
+ const byTime=(p=1)=>ledger.filter(t=>[t.month===7&&t.day>=20,t.month===7,true,t.month===6,t.month===5,false][p])
+ const costs=p=>SPEND.map((s,k)=>-sum(byTime(p).filter(t=>t.cat===k)))
+ const total=a=>a.reduce((n,v)=>n+v,0)
+ const exportTx=items=>download('transactions',[['ID','Transaction','Account','Category','Date','USD'],...items.map(t=>[t.id,t.title,ACCTS[t.account].n,names[t.cat],t.date+', 2025',(t.cents/100).toFixed(2)])])
+ const frame=$('.fw-frame'),hub=make('section','wallet',null,frame),tabs=all('.fw-tab'),rail=all('.fw-rail button:not(.back)')
+ hub.hidden=true
+ const nav=screenHistory('finance',draw)
+ const state=()=>nav.current
+ const titles=['Overview','Transactions','Spending','Budget','Investments','Savings planner','Statements','Bills']
+ 
+ const btn=(key,n,text,c='')=>`<button class="${c}" data-fn="${key}" data-n="${n}">${text}</button>`
+ const series=(label,options,n)=>`<select aria-label="${label}" data-field="${label}">${options.map((v,j)=>`<option value="${j}" ${j===n?'selected':''}>${v}</option>`).join('')}</select>`
+ const bar=(v,c='var(--lime)')=>`<div class="meter"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i></div>`
+ let limit=550000,cycle=1,mode='Income',flowPeriod=1
+ function go(p,settings={}){dismiss();nav.go(p,settings)}
+ function draw(s){
+  dismiss()
+  const p=s.page
+  frame.classList.toggle('expanded',!!p);hub.hidden=!p
+  currentButton(tabs,p);currentButton(rail,[0,7,2,6,5,3].indexOf(p))
+  if(!p){donut(cycle);return}
+  hub.innerHTML=`<header><button data-fn="back" aria-label="Back">${i('arrowLeft',20)}</button><h1 tabindex="-1">${titles[p]}</h1><div class="options"></div></header><div class="scene"></div>`
+  if([1,2,7].includes(p)){
+   $('.options').innerHTML=series('Date',periodNames,s.p??1)+series('Accounts',['All accounts',...ACCTS.map(a=>a.n)],(s.account??-1)+1)+btn('export',0,'Export CSV')
+   explorer()
+  }else if(p===3)budget()
+  else if(p===4)invest()
+  else if(p===5)planner()
+  else accounts()
+  hub.querySelector('h1').focus({preventScroll:true})
+ }
+ function filtered(){
+  const {p=1,account=-1,page,cat=-1,q='',slice}=state()
+  let rows=slice?ledger.filter(t=>slice.includes(t.id)):byTime(p)
+  if(page===7)rows=rows.filter(t=>t.cat===0||t.title==='Train pass')
+  if(page===2)rows=rows.filter(t=>t.cat!==5)
+  return rows.filter(t=>(account<0||account===t.account)&&(cat<0||t.cat===cat)&&match(q,[t.title,names[t.cat],t.id,ACCTS[t.account].n]))
+ }
+ function explorer(){
+  const {page,cat=-1,q='',slice}=state(),spending=page===2
+  $('.scene').innerHTML=`<div class="flayout"><div class="summary"></div><section class="book">
+   <div class="line"><input id="find" type="search" placeholder="Search transactions" aria-label="Search transactions">${btn('reset',0,'Reset filters')}</div>
+   ${slice?'<p>Selected chart interval</p>':''}<div class="line amount" aria-live="polite"></div><div class="entries"></div></section></div>`
+  if(spending){
+   const costs=filteredForRing()
+   $('.summary').innerHTML=`<div class="largeRing"></div><div class="legend">${SPEND.map(([name,,,c],k)=>`<button data-fn="cat" data-n="${k}" aria-pressed="${k===cat}" style="--key:${c}"><i></i><span>${name}</span><b>${money(costs[k])}</b></button>`).join('')}</div>`
+   ring($('.largeRing'),costs,cat)
+  }else{
+   const {account=-1,p=1}=state()
+   const base=slice?ledger.filter(t=>slice.includes(t.id)):byTime(p)
+   const items=base.filter(t=>(account<0||account===t.account)&&(page!==7||t.cat===0||t.title==='Train pass'))
+   const income=sum(items.filter(t=>t.cat===5)),spent=income-sum(items)
+   $('.summary').innerHTML=page===7?`<small>Recurring bills</small><strong>${money(spent)}</strong><div class="streams">${['Rent','Train pass'].map((n,j)=>`<button data-fn="cat" data-n="${2*j}"><div class="line"><span>${n}</span>${money(-sum(items.filter(t=>t.title===n)))}</div>${bar(-100*sum(items.filter(t=>t.title===n))/Math.max(1,spent))}</button>`).join('')}</div>`:`<small>Net cash flow</small><strong>${money(income-spent)}</strong>
+   <div class="streams">${[income,spent].map((x,j)=>`<button data-fn="${j?'expense':'cat'}" data-n="${j?-1:5}"><div class="line"><span>${j?'Expenses':'Income'}</span>${money(x)}</div>${bar(100*x/Math.max(income,spent,1),j?'#ffaf73':'var(--lime)')}</button>`).join('')}</div>
+   <div class="chips">${['All',...names].map((x,j)=>btn('cat',j-1,x,cat===j-1?'chosen':'')).join('')}</div>`
+  }
+  $('#find').value=q;$('#find').oninput=e=>{nav.update({q:e.target.value});entries()}
+  entries()
+ }
+ function filteredForRing(){
+  const {account=-1,p=1}=state()
+  return SPEND.map((s,k)=>-sum(byTime(p).filter(t=>t.cat===k&&(account<0||t.account===account))))
+ }
+ function entries(){
+  const list=filtered(),isCost=[2,7].includes(state().page)
+  $('.entries').scrollTop=0
+  $('.amount').innerHTML=`<span><span>Results</span> · ${list.length}</span><b>${money(sum(list)*(isCost?-1:1))}</b>`
+  $('.entries').innerHTML=list.map((t,k)=>`${!k||list[k-1].date!==t.date?'<small>'+t.date+'</small>':''}
+   <button data-fn="tx" data-n="${ledger.indexOf(t)}"><i style="color:${SPEND[t.cat]?.[3]||'#76dea7'}">${i(ACCTS[t.account].ic,19)}</i><div>${t.title}<small><span>${names[t.cat]}</span> · •• ${ACCTS[t.account].no}</small></div><b>${money(t.cents)}</b></button>`).join('')||'<p>No results</p>'
+ }
+ function tx(t){
+  open(t.title,()=>{make('div','big',money(t.cents));row('Category',names[t.cat]);row('Date',t.date+', 2025');row(ACCTS[t.account].n,'•• '+ACCTS[t.account].no);row('Reference',t.id);action('Download record',()=>exportTx([t]))})
+ }
+ function ring(el,a,active){
+  const net=total(a);let offset=0
+  el.innerHTML=`<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="86" stroke="#303438" stroke-width="26" fill="none"/>${a.map((x,j)=>{
+   if(!x)return ''
+   const f=x/net*100,s=`<circle data-fn="cat" data-n="${j}" r="86" cx="110" cy="110" fill="none" stroke="${SPEND[j][3]}" pathLength="100" stroke-dasharray="${Math.max(0,f-.45)} 100" stroke-dashoffset="${-offset}" stroke-width="${j===active?36:26}" opacity="${active<0||j===active?1:.27}"/>`;offset+=f;return s
+  }).join('')}</svg><button data-fn="cat" data-n="-1"><small>${active<0?'Total Spending':names[active]}</small><b>${money(active<0?net:a[active])}</b><small>${active<0?'All':net?(a[active]/net*100).toFixed(1)+'%':'—'}</small></button>`
+ }
+ function accounts(){
+  const net=ACCTS.reduce((n,a,j)=>n+(j===2?-1:1)*a.v,0)
+  $('.scene').innerHTML=`<div class="worth"><small>Net Worth</small><strong>${cash(net)}</strong><div class="alloc">${ACCTS.map((a,j)=>`<i style="width:${a.v/total(ACCTS.map(a=>a.v))*100}%;background:${['#c6f84b','#659732','#f4a075','#dce7ec'][j]}"></i>`).join('')}</div></div>
+  <div class="bank">${ACCTS.map((a,j)=>`<button data-fn="account" data-n="${j}">${i(a.ic,26)}<small>${a.n}</small><b>${cash(a.v*(j===2?-1:1))}</b><div class="line">•• ${a.no} ${i('arrowUR',18)}</div></button>`).join('')}</div>`
+  $('.options').innerHTML=btn('balances',0,'Export CSV')
+ }
+ function budget(){
+  const a=costs(1),spent=total(a)
+  $('.scene').innerHTML=`<div class="flayout"><section class="summary"><small>Remaining</small><strong id="remaining"></strong><div id="ruler"></div><div class="line"><span>This Month</span>${money(spent)}</div>
+  <label><span>Monthly budget</span> · USD<input id="budget" type="number" min="1" max="10000000" step=".01" required value="${limit/100}"></label><input id="adjust" type="range" min="100" max="${Math.max(12000,limit/100)}" step="25" value="${limit/100}" aria-label="Monthly budget">${btn('save',0,'Save budget','primary')}</section>
+  <section class="book"><h2>Budget allocation</h2><div id="allocations"></div><p role="status"></p></section></div>`
+  const input=$('#budget'),slider=$('#adjust')
+  function preview(){
+   const c=Math.round(+input.value*100)
+   $('.book p').textContent=''
+   $('#remaining').textContent=input.validity.valid?money(c-spent):'—'
+   $('#remaining').style.color=c<spent?'#ffac78':'var(--lime)'
+   $('#ruler').innerHTML=Array.from({length:50},(_,k)=>`<i style="opacity:${k*2<spent/Math.max(1,c)*100?1:.14}"></i>`).join('')
+   $('#allocations').innerHTML=a.map((v,k)=>`<button data-fn="expense" data-n="${k}"><div class="line"><span>${names[k]}</span><b>${money(v)}　${c>0?(100*v/c).toFixed(1)+'%':'—'}</b></div>${bar(v/Math.max(1,c)*100,SPEND[k][3])}</button>`).join('')
+  }
+  slider.oninput=()=>{input.value=slider.value;preview()};input.oninput=()=>{slider.value=input.value;preview()};preview()
+ }
+ const holdings=[['Global equities',1245050,[104,109,107,114,119,117,122,125,123,132,128,137]],['Bond fund',653025,[95,97,101,100,103,105,104,106,108,107,109,110]],['Real estate',356000,[82,91,97,90,96,93,88,94,90,99,106,102]]]
+ function invest(){
+  const {holding=-1,span=2}=state(),count=[3,6,12][span]
+  const values=Array.from({length:12},(_,k)=>holdings.reduce((s,[name,v,h],j)=>s+(holding<0||holding===j?Math.round(v*h[k]/h.at(-1)):0),0)).slice(-count)
+  const labels='Sep Oct Nov Dec Jan Feb Mar Apr May Jun Jul Aug'.split(' ').slice(-count)
+  const low=Math.min(...values),high=Math.max(...values)
+  const points=values.map((v,j)=>[10+680*j/(count-1),240-210*(v-low)/Math.max(1,high-low)])
+  const line='M'+points.join(' L')
+  $('.options').innerHTML=['3 months','6 months','12 months'].map((x,k)=>btn('span',k,x,span===k?'chosen':'')).join('')
+  $('.scene').innerHTML=`<div class="portfolio"><article><small>${holding<0?'Investment Account':holdings[holding][0]}</small><strong id="value"></strong><div class="line"><span id="gain"></span><span id="when"></span></div>
+   <svg viewBox="0 0 700 270"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#c6f84b" stop-opacity=".36"/><stop offset="1" stop-color="#c6f84b" stop-opacity="0"/></linearGradient></defs><path fill="url(#fade)" d="${line} V270 H10 Z"/><path d="${line}" fill="none" stroke="#c6f84b" stroke-width="3" stroke-linejoin="round"/><line id="guide" stroke="#fff9" stroke-dasharray="4 5" y2="270"/><circle r="6" id="pin" fill="#c6f84b" stroke="#121515" stroke-width="3"/></svg>
+   <input type="range" aria-label="Date" min="0" max="${count-1}" value="${count-1}"><div class="line"><small>${labels[0]}</small><small>Aug 2025</small></div></article>
+   <aside><div class="line"><h2>Holdings</h2>${btn('holding',-1,'All')}</div>${holdings.map(([n,v],j)=>`<button data-fn="holding" data-n="${j}" class="${j===holding?'chosen':''}"><span>${n}</span><div class="line"><b>${money(v)}</b><small>${(100*v/2254075).toFixed(1)}%</small></div>${bar(100*v/2254075)}</button>`).join('')}<small>Illustrative monthly values</small></aside></div>`
+  function inspect(j){
+   $('#value').textContent=money(values[j]);$('#when').textContent=labels[j]
+   $('#gain').textContent=money(values[j]-values[0])+'　'+((values[j]/values[0]-1)*100).toFixed(2)+'%'
+   const [x,y]=points[j];$('#pin').setAttribute('cx',x);$('#pin').setAttribute('cy',y);for(const a of ['x1','x2'])$('#guide').setAttribute(a,x)
+  }
+  const slider=$('.portfolio input'),plot=$('.portfolio article>svg')
+  function scrub(e){
+   const box=plot.getBoundingClientRect()
+   slider.value=Math.round(((e.clientX-box.left)/box.width*700-10)/680*(count-1))
+   inspect(+slider.value)
+  }
+  plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);scrub(e)}
+  plot.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')scrub(e)}
+  slider.oninput=e=>inspect(+e.target.value);inspect(count-1)
+ }
+ function planner(){
+  const g=state().goal||0,amount=state().amount||400
+  $('.scene').innerHTML=`<div class="flayout"><section class="summary"><label><span>Monthly savings</span> · USD<strong>${cash(amount)}</strong><input type="range" min="50" max="2500" step="50" value="${amount}"></label>
+   <div class="allocation"><span>Emergency Fund</span><output></output><span>Europe Trip</span></div>
+   <input id="split" type="range" min="0" max="100" step="5" aria-label="Savings split" value="${state().split??60}">
+   <div id="forecasts"></div></section>
+   <section class="book"><h2>Savings</h2>${GOALS.map((x,j)=>`<button data-fn="goal" data-n="${j}" class="target ${j===g?'chosen':''}"><div class="line">${i(x.ic,22)}<span>${x.n}</span><b>${cash(x.have)} / $${fmt(x.want)}</b></div>${bar(x.have/x.want*100)}</button>`).join('')}
+   <label><span>Add to savings</span> · USD<input type="number" required min="0.01" max="${(GOALS[g].want-GOALS[g].have).toFixed(2)}" step=".01"></label>${btn('add',g,'Update progress','primary')}<p>This changes the demo balance only.</p></section></div>`
+  const range=$('.summary input')
+  const split=$('#split')
+  function forecast(){
+   const budget=+range.value*100,weight=+split.value/100
+   nav.update({amount:+range.value,split:+split.value});$('.summary strong').textContent=cash(+range.value)
+   const missing=GOALS.map(x=>Math.round((x.want-x.have)*100)),dates=missing.map(x=>x?null:0)
+   const tracks=[[],[]],months=Math.ceil(total(missing)/budget)
+   let available=[]
+   function deposit(m){
+    const balances=missing.map((v,j)=>Math.min(v,Math.round(budget*(j?1-weight:weight))))
+    let rest=budget-total(balances)
+    for(let j=0;j<2;j++){
+     const extra=Math.min(rest,missing[j]-balances[j])
+     rest-=extra;balances[j]+=extra;missing[j]-=balances[j]
+     if(missing[j]===0&&dates[j]===null)dates[j]=m
+    }
+    if(m===1)available=balances
+   }
+   for(let m=0;m<=months;m++){
+    if(m)deposit(m)
+    tracks.forEach((a,j)=>a.push([8+344*m/Math.max(1,months),134-118*(1-missing[j]/(GOALS[j].want*100))]))
+   }
+   $('.allocation output').value=split.value+'% / '+(100-split.value)+'%'
+   split.style.background=`linear-gradient(90deg,#c6f84b ${split.value}%,#b9adff ${split.value}%)`
+   const sw=['#c6f84b','#b9adff']
+   const curve=tracks.map((points,j)=>`<polyline points="${points.join(' ')}" fill="none" stroke="${sw[j]}" stroke-width="3" stroke-linejoin="round"/><circle cx="${points[dates[j]][0]}" cy="16" r="${5-j}" fill="${sw[j]}" stroke="#161919" stroke-width="2"/>`).join('')
+   $('#forecasts').innerHTML=`<svg viewBox="0 0 360 146" aria-hidden="true"><path d="M8 16H352M8 75H352M8 134H352" stroke="#ffffff30" stroke-dasharray="3 5"/>${curve}</svg>
+    ${GOALS.map((g,j)=>{
+     const d=new Date(2025,7+dates[j],1)
+     return `<div class="line"><span style="color:${sw[j]}">${g.n}</span><b>${money(available[j]||0)}/mo</b></div><small>${dates[j]===0?'Goal reached':`${d.getFullYear()} · <span>${d.toLocaleString('en-US',{month:'short'})}</span>　<span>${dates[j]} mo.</span>`}</small>`
+    }).join('')}<p>After one goal is funded, its share moves to the other.</p>`
+  }
+  range.oninput=split.oninput=forecast;forecast()
+  if(GOALS[g].want===GOALS[g].have){$('.book label').hidden=true;$('.book .primary').disabled=true;$('.book .primary').textContent='Goal reached'}
+ }
+
+ hub.onchange=e=>{
+  if(e.target.tagName!=='SELECT')return
+  const n=+e.target.value
+  nav.update(e.target.dataset.field==='Date'?{p:n,slice:null}:{account:n-1});explorer()
+ }
+ hub.onclick=e=>{
+  const b=e.target.closest('[data-fn]');if(!b)return
+  const k=b.dataset.fn,n=+b.dataset.n
+  if(k==='back')return nav.back()
+  if(k==='export')return exportTx(filtered())
+  if(k==='balances')return download('accounts',[['Account','USD'],...ACCTS.map((a,j)=>[a.n,j===2?-a.v:a.v])])
+  if(k==='tx')return tx(ledger[n])
+  if(k==='reset'){nav.update({q:'',account:-1,cat:-1,slice:null,p:1});draw(state());return}
+  if(k==='account')return n===3?go(4):go(1,{account:n})
+  if(k==='expense')return go(2,{cat:n,p:state().p??1,account:state().account??-1})
+  if(k==='save'){
+   const input=$('#budget');if(!input.reportValidity())return
+   limit=Math.round(input.value*100);flow();$('.book p').textContent='Budget saved';return
+  }
+  if(k==='add'){
+   const input=$('.book input');if(!input.reportValidity())return
+   const g=GOALS[n];g.have=Math.round((g.have+Number(input.value))*100)/100
+   const card=all('.fw-goal')[n],p=Math.round(g.have/g.want*100)
+   card.querySelector('.row b').textContent=cash(g.have)+' / $'+fmt(g.want)
+   card.querySelector('.row span').textContent=p+'%';card.querySelector('.bar i').style.width=p+'%'
+   planner();$('.book p').textContent='Progress updated';return
+  }
+  nav.update({[k]:k==='cat'&&state().cat===n?-1:n})
+  if(k==='cat')explorer()
+  if(k==='span'||k==='holding')invest()
+  if(k==='goal')planner()
+  hub.querySelector(`[data-fn="${k}"][data-n="${n}"]`)?.focus({preventScroll:true})
+ }
+ function launch(p){go(p,p===2?{p:cycle}:{})}
+ tabs.forEach((b,j)=>bind(b,()=>launch(j)))
+ rail.forEach((b,j)=>bind(b,()=>launch([0,7,2,6,5,3][j])))
+ bind($('.fw-rail .back'),()=>{if(state().page)nav.back();else if(parent!==window)parent.location.hash='';else go(6)})
+ bind($('.fw-header > button:not(.dot)'),()=>{go(1);$('#find').focus()})
+ notifications([['Salary received',()=>tx(ledger.find(t=>t.title==='Salary'))],['Savings progress',()=>go(5)]])
+ bind($('.dash-av'),()=>open('Imran Khan',()=>{row('Accounts','',()=>go(6));row('Bills','',()=>go(7));row('Budget','',()=>go(3));row('Savings','',()=>go(5))}),'Imran Khan')
+ all('.fw-stat').forEach((el,j)=>{el.classList.add('clickable');el.onclick=()=>j<2?go(6):go(1,j===2?{account:0}:{cat:5})})
+ all('.fw-goal').forEach((el,goal)=>bind(el,()=>go(5,{goal})))
+ all('.fw-tx').forEach((el,j)=>bind(el,()=>tx(ledger.find(t=>t.title===TX[j][0]))))
+ all('.fw-acct').forEach((el,j)=>{bind(el,()=>j===3?go(4):go(1,{account:j}));el.querySelector('.no').addEventListener('click',e=>e.stopPropagation())})
+ const bars=all('.fw-cbar'),xLabels=all('.fw-cf .xl span'),marker=$('.fw-target')
+ const peek=make('button','flowPeek',null,$('.fw-cf'));peek.hidden=true
+ function flow(){
+  peek.hidden=true;bars.forEach(b=>b.classList.remove('pinned'))
+  const count=[7,12,12][flowPeriod],span=[7,26,87][flowPeriod],size=span/count
+  const last=Date.UTC(2025,7,26),day=86400000
+  const bins=Array.from({length:count},(_,j)=>{
+   const end=last-Math.floor((count-1-j)*size)*day,begin=last-(Math.floor((count-j)*size)-1)*day
+   const items=ledger.filter(t=>{
+    const d=Date.UTC(2025,t.month,t.day)
+    return (mode==='Income')===(t.cat===5)&&d<=end&&d>=begin
+   })
+   const label=d=>months[new Date(d).getUTCMonth()]+' '+new Date(d).getUTCDate()
+   return {items,date:label(end),label:(size>1?label(begin)+' – ':'')+label(end),v:Math.abs(sum(items))}
+  })
+  const target=Math.round((mode==='Income'?sum(byTime(1).filter(t=>t.cat===5)):limit)*size/31),max=Math.ceil(Math.max(...bins.map(b=>b.v),target)/50000)*50000
+  all('.fw-cf .yl').forEach((l,j)=>l.textContent='$'+fmt(max*(5-j)/500))
+  bars.forEach((b,j)=>{
+   const x=xLabels[j],bin=bins[j];x.hidden=b.hidden=!bin;b.style.display=bin?'block':'none';if(!bin)return
+   x.textContent=bin.date;b.style.height=bin.v/max*100+'%';b.querySelector('em').textContent=money(bin.v)
+   bind(b,()=>{
+    bars.forEach(a=>a.classList.toggle('pinned',a===b))
+    peek.hidden=false;peek.innerHTML=`<span>${bin.label}</span> · ${money(bin.v)}　<span>vs target</span> ${money(bin.v-target)}　→`
+    peek.onclick=()=>go(1,{slice:bin.items.map(t=>t.id)})
+   },bin.label+' · '+money(bin.v))
+  })
+  marker.style.top=(1-target/max)*176+'px';marker.querySelector('span').textContent=money(target)
+  $('.fw-cf').classList.toggle('exp',mode==='Expenses')
+  all('.fw-toggle button').forEach(b=>{b.classList.toggle('on',mode===b.dataset.k);b.setAttribute('aria-pressed',mode===b.dataset.k)})
+ }
+ all('.fw-toggle button').forEach(b=>bind(b,()=>{mode=b.dataset.k;flow()}))
+ const legend=all('.fw-leg div'),segments=all('.fw-donut circle')
+ function donut(period){
+  cycle=period
+  const a=costs(period),net=total(a),circ=140*Math.PI;let off=0
+  segments.at(-1).style.display='none'
+  function highlight(k){$('.fw-donut .top').textContent=names[k];segments.forEach((c,j)=>c.style.opacity=k===j?1:.55)}
+  function reset(){highlight(a.indexOf(Math.max(...a)));segments.forEach(c=>c.style.opacity=1)}
+  legend.forEach((el,k)=>{
+   const c=segments[k],len=a[k]/net*circ;c.setAttribute('stroke-dasharray',Math.max(0,len-1.5)+' '+circ);c.setAttribute('stroke-dashoffset',-off);off+=len
+   el.children[1].textContent=money(a[k]);el.children[2].textContent='('+(a[k]/net*100).toFixed(1)+'%)'
+   for(const target of [el,c]){target.onmouseenter=()=>highlight(k);target.onmouseleave=reset;bind(target,()=>go(2,{cat:k,p:cycle}),names[k])}
+  });reset()
+ }
+ bind($('.fw-donut .mid'),()=>launch(2))
+ currentButton(tabs,0);currentButton(rail,0)
+ all('.fw-select').forEach((btn,i)=>{
+  const opts=[...btn.querySelectorAll('li')],values=opts.map(x=>x.textContent)
+  function choose(j){btn.querySelector('.lab').textContent=values[j];btn.classList.remove('open');btn.setAttribute('aria-expanded',false);if(i)donut(j);else{flowPeriod=j;flow()}}
+  btn.onclick=e=>{const li=e.target.closest('li');if(li)choose(opts.indexOf(li));else btn.setAttribute('aria-expanded',btn.classList.toggle('open'))}
+  btn.onkeydown=e=>{if(e.key==='Escape'){btn.classList.remove('open');btn.focus()}else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();btn.classList.add('open');opts[(opts.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)+3)%3].focus()}else if(e.target.tagName==='LI'&&['Enter',' '].includes(e.key)){e.preventDefault();choose(opts.indexOf(e.target));btn.focus()}}
+  opts.forEach(o=>o.tabIndex=-1)
+ })
+ flow();donut(1)
+})
+
+  DASH.design({
+    id: 'finwise', prefix: 'fw', name: 'DawnUI Finance', zh: '个人理财总览', file: 'finwise.html', frame: 'fw-surface',
+    components: [
+      {id: 'header', name: 'Header', zh: '页头导航', w: 1180,
+        render: () => `<header class="fw-header">
+          <span class="fw-logo">${DASH.brandMark}DawnUI</span>
+          <nav class="fw-tabs">${['Overview', 'Transactions', 'Spending', 'Budget', 'Investments', 'Savings planner'].map((t, k) => `<button class="fw-tab${k ? '' : ' on'}">${t}</button>`).join('')}</nav>
+          <button class="fw-ib" aria-label="Search">${i('search', 19)}</button><button class="fw-ib dot" aria-label="Notifications">${i('bell', 19)}</button>${avatar('Imran Khan', 56, 30)}
+        </header>`,
+        mount: el => el.querySelectorAll('.fw-tab').forEach(b => b.onclick = () => el.querySelectorAll('.fw-tab').forEach(x => x.classList.toggle('on', x === b)))},
+
+      {id: 'rail', name: 'Icon rail', zh: '侧边图标栏', w: 150,
+        render: () => `<div class="fw-rail"><button class="fw-ib back" aria-label="Back">${i('arrowLeft', 19)}</button>
+          ${[['home', 'Overview'], ['receipt', 'Bills'], ['pie', 'Spending'], ['fileMoney', 'Statements'], ['moneyBag', 'Savings'], ['card', 'Budget']].map(([ic, t], k) => `<button class="fw-ib${k ? '' : ' on'}" aria-label="${t}" title="${t}">${i(ic, 19)}</button>`).join('')}</div>`,
+        mount: el => { const bs = [...el.querySelectorAll('.fw-ib:not(.back)')]; bs.forEach(b => b.onclick = () => bs.forEach(x => x.classList.toggle('on', x === b))); }},
+
+      {id: 'greet', name: 'Page title', zh: '页面标题', w: 520, render: () => `<div class="fw-greet"><h1>Overview Dashboard</h1><p>Good morning, Imran 👋</p></div>`},
+
+      {id: 'stat', name: 'Stat card (notched)', zh: '数据卡片（缺角）', w: 300, sample: STATS[0], render: stat},
+
+      {id: 'cashflow', name: 'Cash flow', zh: '现金流柱状图', w: 700,
+        render: () => `<div class="fw-panel"><div class="fw-head"><h3>Cash Flow Overview</h3>${select(['Week', 'Month', 'Quarter'], 'Month')}</div>
+          <div class="fw-toggle"><button class="on" data-k="Income">Income</button><button data-k="Expenses">Expenses</button></div>
+          <div class="fw-cf">${[10, 8, 6, 4, 2, 0].map(v => `<span class="yl" style="top:${(1 - v / 10) * 176}px">$${v}k</span>`).join('')}
+            <div class="plot">${DATES.map(() => '<div class="fw-cbar"><em></em></div>').join('')}</div>
+            <div class="fw-target"><span></span></div>
+            <div class="xl">${DATES.map(d => `<span>${d}</span>`).join('')}</div></div></div>`},
+
+      {id: 'spending', name: 'Total spending', zh: '支出分布（环形图）', w: 560,
+        render: () => {
+          const R = 70, C = 2 * Math.PI * R; let off = 0;
+          const total = SPEND.reduce((a, s) => a + s[2], 0) + 19.1;   // the rest of the ring is "other"
+          const segs = SPEND.map(([n, , p, c], k) => { const len = p / total * C, s = `<circle data-k="${k}" r="${R}" cx="90" cy="90" fill="none" stroke="${c}" stroke-width="30" stroke-dasharray="${len - 1.5} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('');
+          const rest = `<circle r="${R}" cx="90" cy="90" fill="none" stroke="#596059" stroke-width="30" stroke-dasharray="${C - off - 1.5} ${C}" stroke-dashoffset="${-off}"/>`;
+          return `<div class="fw-panel"><div class="fw-head"><h3>Total Spending</h3>${select(['This Week', 'This Month', 'This Year'], 'This Month')}</div>
+            <div class="fw-sp"><div class="fw-donut"><svg viewBox="0 0 180 180">${segs}${rest}</svg><div class="mid"><small>Top Category</small><b class="top">Food &amp; Dining</b></div></div>
+            <div class="fw-leg">${SPEND.map(([n, v, p, c], k) => `<div data-k="${k}" style="--c:${c}"><span>${n}</span><span>$${fmt(v, 2)}</span><span>(${p}%)</span></div>`).join('')}</div></div></div>`;
+        }},
+
+      {id: 'goals', name: 'Savings goals', zh: '储蓄目标', w: 440,
+        render: () => `<div class="fw-panel">${GOALS.map(g => { const p = Math.round(g.have / g.want * 100); return `<div class="fw-goal"><span class="ico">${i(g.ic, 22)}</span><div>
+          <div class="nm">${g.n}</div><div class="row"><b>$${fmt(g.have)} / $${fmt(g.want)}</b><span>${p}%</span></div>
+          <div class="bar"><i data-p="${p}"></i></div><div class="foot"><span>Target: ${g.due}</span><span>On track</span></div></div></div>`; }).join('')}</div>`,
+        mount: el => requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll('.bar i').forEach(b => { b.style.width = b.dataset.p + '%'; })))},
+
+      {id: 'transactions', name: 'Recent transactions', zh: '最近交易', w: 500,
+        render: () => `<div class="fw-panel" style="padding:14px">${TX.map(([n, cat, d, a, l, bg, fg]) => `<div class="fw-tx"><span class="lg" style="background:${bg};color:${fg}">${l}</span>
+          <div><b>${n}</b><small>${cat}</small></div><span class="dt">${d}</span><span class="am" style="${a > 0 ? 'color:#e9f8d0' : ''}">${a > 0 ? '+' : '-'}$${fmt(Math.abs(a), 2)}</span></div>`).join('')}</div>`},
+
+      {id: 'account', name: 'Account card', zh: '账户卡片', w: 300, sample: ACCTS[0], render: acct, mount: reveal},
+    ],
+    layout: c => `
+      <div class="fw-frame fw">
+        ${c.header()}
+        ${c.rail()}
+        <div class="fw-body">
+          ${c.greet()}
+          ${STATS.map(s => c.stat(s)).join('')}
+          ${c.cashflow()}${c.spending()}
+          <div class="fw-bottom">${c.goals()}${c.transactions()}${ACCTS.map(a => c.account(a)).join('')}</div>
+        </div>
+      </div>`,
+  });
+})();
+</script>
+<script>DASH.renderPage('finwise', document.getElementById('page'));</script>
+<script>// Keep the English source for each node, including content created after initial render.
+(()=>{
+const words=new Map((
+"DawnUI · Living room|DawnUI · 客厅\nDawnUI · Form studies|DawnUI · 形态研究\nDawnUI · Subscription analytics|DawnUI · 订阅分析\nDawnUI · Personal finance overview|DawnUI · 个人财务\nMy home|我的家\nLiving room|客厅\nFirst floor  /  01|一层  /  01\n23°C indoors|室内 23°C\n48% humidity|湿度 48%\nSunlit living room|白天的客厅\nLiving room at sunset|黄昏的客厅\nLiving room at night|夜晚的客厅\nExpand room|放大客厅\nClose large view|退出大图\nDay|白天\nDusk|黄昏\nNight|夜晚\nClimate|室内温控\nClimate control|温控开关\nHeating|制热中\nCooling|制冷中\nIdle|恒温\nOff|已关闭\nSet temperature|设定温度\nLower temperature|降低温度\nRaise temperature|升高温度\nFilament lamp|钨丝落地灯\nLamp power|灯光开关\nLamp brightness|灯光亮度\nBrightness|亮度\nInspect bulb|查看灯泡细节\nEdison bulb|爱迪生灯泡\nSmoked glass · Tungsten filament|烟色玻璃 · 钨丝\nEnergy usage|用电量\nLast 7 days|近七天\nCreator Studio|创作者工作室\nSaved (|收藏 (\nForm studies  /  Vol. 01|形态研究  /  第一辑\nDigital sculpture by DawnUI.|DawnUI 数字雕塑系列。\nHigh-resolution transparent WebP.|高清透明背景 WebP。\nDownload|下载作品\nEnlarge artwork|放大作品\nSave artwork|收藏作品\nZoom|放大\nMaterial|材质\nPleated silk|褶裥丝绸\nGlazed pearl|珠光釉面\nSatin glass|缎面玻璃\nDimensions|图像尺寸\nPalette|作品配色\nCollection 01|系列 01\nStudio editions|工作室作品\nNO. 01|作品 01\nNO. 02|作品 02\nNO. 03|作品 03\nSilk|丝绸\nBloom|绽放\nTidal|潮汐\nKnot|之结\nViolet|紫罗兰\nIris|之环\nSilk Bloom|丝绸绽放\nTidal Knot|潮汐之结\nViolet Iris|紫罗兰之环\nSaved editions|我的收藏\nBookmark an artwork to keep it here.|点击作品旁的书签，即可在这里查看收藏。\nPrevious artwork|上一件作品\nNext artwork|下一件作品\nClose|关闭\nActive Subscribers|活跃订阅者\nChurn Rate|流失率\nVs. last month|相比上月\nMRR|月经常性收入\nARR|年经常性收入\nStarter|入门版\nGrowth|成长版\nBusiness|商业版\nEnterprise|企业版\nPer user/month, billed monthly|按用户每月计费\nDashboard|总览\nSubscriptions|订阅管理\nCustomers|客户\nPlans & Pricing|套餐与定价\nBilling & Invoices|账单与发票\nAnalytics|数据分析\nCollapse|收起侧栏\nExpand|展开侧栏\nSetting|设置\nSupport|帮助\nSearch...|搜索客户或套餐\nCalendar|日历\nNotifications|通知\nRevenue Growth|收入增长\nThis month|本月\nSubscription Health|订阅健康度\nTotal Subscribers|订阅者总数\nActive|生效中\nTrial|试用中\nUpgraded|已升级\nDowngraded|已降级\nMore|查看详情\nTop Plans by Revenue|热门套餐\nView All|查看全部\nRecent Subscriptions|最近订阅\nTotal Balance|总余额\nNet Worth|净资产\nCash Available|可用现金\nMonthly Income|月收入\n4.3% from last month|较上月增长 4.3%\n7.6% this month|本月增长 7.6%\nSafe to spend|可用于消费\n5.2% from last month|较上月增长 5.2%\nHousing|住房\nFood & Dining|餐饮\nTransportation|交通\nShopping|购物\nEntertainment|娱乐\nEmergency Fund|应急储备金\nEurope Trip|欧洲旅行\nCoffee break|咖啡\nSalary|工资\nDesk supplies|办公用品\nCity ride|市内出行\nFilm pass|电影票\nChecking Account|活期账户\nSavings Account|储蓄账户\nCredit Card|信用卡\nInvestment Account|投资账户\nOverview|总览\nTransactions|交易记录\nSpending|支出\nBudget|预算\nInvestments|投资\nAI Money Coach|AI 理财助手\nSearch|搜索\nBack|返回\nBills|账单\nStatements|对账单\nSavings|储蓄\nAI coach|理财助手\nOverview Dashboard|财务总览\nGood morning, Imran 👋|早上好，Imran 👋\nCash Flow Overview|现金流概览\nIncome|收入\nExpenses|支出\nWeek|周\nMonth|月\nQuarter|季度\nTotal Spending|支出分布\nThis Week|本周\nThis Month|本月\nThis Year|今年\nTop Category|最大支出\nOn track|进度正常\nPlan|套餐\nPrice|价格\nStatus|状态\nStart date|开始日期\nDownload record|下载记录\nNo results|没有匹配的结果\nExport CSV|导出 CSV\nSubscribers|订阅者\nPreview only. No payment will be made.|仅作演示，选择套餐不会扣费。\nClear selection|取消选择\nSelect plan|选择此套餐\nHide trials|隐藏试用记录\nOn|已开启\nReset filters|重置筛选\nAll dates|全部日期\nRead|已读\nUnread|未读\nMark all as read|全部标为已读\nNew subscription|新增订阅\nTrial started|试用已开始\nFilter recent subscriptions by customer, plan or date. Click a record to download its CSV.|按客户、套餐或日期筛选最近订阅。打开记录即可下载 CSV。\n6 months|近六个月\n3 months|近三个月\n1 month|近一个月\nAccount ending|账户尾号\nCategory|类别\nDate|日期\nRent|房租\nGroceries|日常采购\nInternet|网络费\nElectricity|电费\nSearch transactions|搜索交易\nSaved|已存入\nGoal|目标金额\nRemaining|剩余金额\nAdd to savings|新增储蓄金额\nThis changes the demo balance only.|仅更新本地演示数据。\nUpdate progress|更新进度\nShare|占比\nMonthly budget|月预算\nSave budget|保存预算\nExplore this sample budget with the offline calculator.|输入每月储蓄金额，估算实现各个目标需要的时间。\nMonthly savings|每月储蓄金额\nChange|变动\nAccounts|账户\nSalary received|工资已到账\nSavings progress|储蓄进度\nTarget|目标值\nAll|全部\nSample records|示例记录\nPaid|已付款\nOpen invoice|待付款\nINVOICE|发票\nBill to|购买方\nIssue date|开票日\nMonthly access|按月订阅\nInvoice total|发票金额\nPaid on|付款日\nDue date|付款截止日\nSample invoice|模拟发票\nView subscription|查看订阅\nDownload invoice|下载发票明细\nTrial ends|试用结束\nNext renewal|下次续费\nAccount created|创建账户\nSubscription started|开通订阅\nContact|联系人\nActivity|客户动态\nTrial cost|试用费用\nCustomer profile|客户档案\nCompare plans|对比套餐\nView invoice|查看发票\nMonthly estimate|每月费用试算\nSeats|使用席位\nOpening MRR|期初月收入\nNew business|新增订阅\nExpansion|增购与升级\nContraction|降级\nLost revenue|收入流失\nOpening ARR|期初年收入\nOpening base|期初订阅者\nNew customers|新增客户\nReactivated|重新激活\nChurned|流失\nPrevious rate|上期流失率\nRecoveries|恢复订阅\nRetained|成功挽留\nCancellations|新增取消\nSubscribers by plan|套餐人数分布\nExplore sample customers by plan.|选择套餐查看示例客户。\nOct 2025|2025 年 10 月\nSavings planner|储蓄计划\nCash accounts|活期与储蓄\nAssets less credit|资产减去信用卡欠款\nAug 2025|2025 年 8 月\nJul 2025|2025 年 7 月\nJun 2025|2025 年 6 月\nSep 2025|2025 年 9 月\nDesign fee|设计稿费\nTrain pass|通勤月票\nMarket|超市采购\nConcert|演唱会\nClient payment|项目回款\nWeekend trip|周末出行\nTeam dinner|团队聚餐\nBookshop|书店\nRoyalties|版权收入\nHeadphones|耳机\nStudio rental|工作室租用\nFarmers market|农贸市场\nDinner|晚餐\nInterest|利息\nAll accounts|全部账户\nNet cash flow|净现金流\nResults|交易笔数\nReference|交易编号\nBudget allocation|各类支出占月预算比重\nGlobal equities|全球股票\nBond fund|债券基金\nReal estate|房地产\n12 months|近十二个月\nHoldings|持仓构成\nIllustrative monthly values|月末历史数据与本月估值均为模拟。\nCompare one goal at a time.|将每月储蓄全部用于单个目标，分别估算达成时间。\nGoal reached|已达成目标\nProgress updated|已更新储蓄进度\nBudget saved|已保存预算\nvs target|与目标相差\nSelected chart interval|图表所选时段\nSave current artwork|收藏当前作品\nRemove current artwork|移除当前作品\nFine folds gather at the core and open into a soft, translucent edge.|细密的褶皱聚向中心，在边缘舒展成轻薄的透光层。\nA continuous surface bends through its own shadow. The glaze catches a thin band of light.|曲面穿过自身的阴影，珠光釉面留下一道细长的高光。\nA satin finish softens the reflection along the violet rim.|缎面质感让紫色边缘的反光柔和地散开。\nScene saved|场景已保存\nSave scene|保存场景\nReset scene|恢复默认\nDaily breakdown|当日明细\nLighting|照明\nOther devices|其他设备\n\nRecurring bills|周期账单\nFind unpaid invoices|核对待付发票\nSelect an invoice to check the billing period, amount and due date. Export the filtered set as CSV.|选择发票查看账期、金额和付款截止日。可以将筛选结果导出为 CSV。\nOutstanding|待付总额\nReview trials|跟进试用客户\nA trial has a start date and an end date. Invoices appear only after paid service begins.|查看每位客户的试用起止日期。进入付费期后才会生成发票。\nEstimate team costs|估算团队费用\nChoose a plan and adjust the seat count. The estimate updates without changing any subscription.|选择套餐并拖动席位滑块试算月费。实际订阅不会改变。\nOpen invoices|查看待付发票\nView trials|查看试用客户\nGallery|展廊\n3D Studio|三维转台\nPoster Lab|海报工坊\nDrag to rotate|拖动旋转\nDrag to compose|拖动作品调整构图\nAuto rotate|自动旋转\nPause rotation|暂停旋转\nReset view|重置视角\nScale|缩放\nLight direction|光照方位\nMake a poster|制作海报\n3D view|使用三维视角\nPrint this view|用此视角制作海报\nSignature|署名\nRecenter|还原构图\nCover|封面\nCrop|特写\nOrbit|轨道\nIvory|象牙白\nInk|墨黑\nTint|浅色\nPaper|纸色\nExport PNG|导出 PNG\n3D unavailable. Using studio renders.|当前浏览器不支持实时三维，已使用原始渲染图。\nDaylight study|光影预演\nTap to toggle, drag to dim|轻点开关灯，上下拖动调亮度\nReturn to room|返回客厅\nTime of day|预演时间\nPlay a day|播放全天\nPreview using your saved scenes|按已保存的场景预演\nPause|暂停\nNight light|夜灯\nRelax|休憩\nReading|阅读\nFull|全亮\nSavings split|储蓄分配比例\nAfter one goal is funded, its share moves to the other.|一个目标存满后，剩余资金自动分配给另一个目标。\nScenario|情景试算\nReported|原始合计\nCumulative change|累计变化\nToggle a driver to isolate its effect.|点选下方因素，查看它对合计的影响。\nReset|重置\n"
+).split('\n').filter(Boolean).map(line=>line.split('|')))
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+function translate(s){
+ const key=s.trim(), val=words.get(key)
+ if(val)return s.replace(key,val)
+ if(/^Target: [A-Z][a-z]{2} \d{4}$/.test(key))return '目标日期 '+key.slice(-4)+'年'+(months.indexOf(key.slice(8,11))+1)+'月'
+ return s.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: (\d{1,2})(?!\d)(?:, (\d{4}))?)?\b/g,(_,m,d,y)=>(y?y+'年':'')+(months.indexOf(m)+1)+'月'+(d?d+'日':''))
+ .replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/,m=>'周'+'日一二三四五六'['Sun Mon Tue Wed Thu Fri Sat'.split(' ').indexOf(m)])
+ .replace('Today · Living room','今天 · 客厅').replace(' · Living room',' · 客厅')
+ .replace(/(\d+) Subs\b/,'$1 位订阅者').replace(' MRR',' 月收入').replace('/mo','/月')
+ .replace(' mo.',' 个月').replace('Target: ','目标日期 ').replace(/(AM|PM)$/,(m)=>m==='AM'?' 上午':' 下午')
+ .replace(/^(Choose |Open |Selected · )(.+)$/,(a,v,k)=>({'Choose ':'选择','Open ':'打开','Selected · ':'已选 · '})[v]+(words.get(k)||k))
+}
+const history=new WeakMap(),attrs=['aria-label','placeholder','title','alt']
+let lang='en'
+function write(n,key){
+ const current=key?n.getAttribute(key):n.data
+ if(!current?.trim())return
+ let row=history.get(n)
+ if(!row){row=new Map;history.set(n,row)}
+ const old=row.get(key)
+ const original=old?.output===current?old.original:current
+ const output=lang==='zh'?translate(original):original
+ row.set(key,{original,output})
+ if(current!==output){if(key)n.setAttribute(key,output);else n.data=output}
+}
+function localize(n){
+ if(n.nodeType===3){if(!n.parentElement?.closest('style,script,[data-raw]'))write(n,'');return}
+ if(n.nodeType!==1||n.matches('style,script,[data-raw]'))return
+ for(const k of attrs)if(n.hasAttribute(k))write(n,k)
+ for(const c of n.childNodes)localize(c)
+}
+window.DawnLocale={
+ get language(){return lang}, zh:translate,
+ set(l){
+  lang=l==='en'?'en':'zh'
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en'
+  localize(document.body);localize(document.querySelector('title'))
+  document.dispatchEvent(new Event('dawn-language'))
+ }
+}
+new MutationObserver(list=>{for(const m of list)if(m.type==='childList')m.addedNodes.forEach(localize);else if(m.type==='attributes')write(m.target,m.attributeName);else localize(m.target)})
+.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrs})
+})()
+</script><script>// In the collection the parent owns the language control.
+if(self===top){
+ const params=new URLSearchParams(location.search)
+ const langButton=document.createElement('button')
+ langButton.setAttribute('data-raw','')
+ langButton.style.cssText='position:fixed;bottom:12px;right:12px;z-index:999;cursor:pointer;border-radius:20px;padding:8px 13px;color:#fff;background:#171717de;border:1px solid #fff6;font:13px system-ui;box-shadow:0 3px 15px #0002'
+ if(!params.has('cover'))document.body.append(langButton)
+ function standaloneLanguage(l){
+  DawnLocale.set(l);langButton.textContent=l==='zh'?'EN':'中文'
+  langButton.onclick=()=>standaloneLanguage(l==='zh'?'en':'zh')
+ }
+ standaloneLanguage(params.get('lang')==='en'?'en':'zh')
+}
+</script></body>
+</html>

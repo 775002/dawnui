@@ -1,167 +1,91 @@
-<p align="center">
-  <img src="docs/readme/home.png" alt="DawnUI home page" width="880">
-</p>
-
-<h1 align="center">DawnUI</h1>
-
-<p align="center">
-  180 个网页微交互，纯 HTML、CSS 与 JavaScript，无需构建、零依赖。<br>
-  180 interface micro-interactions in plain HTML, CSS and JavaScript.
-</p>
+<h1 align="center">
+  DawnUI
+  <a href="https://github.com/csuyincs-creator/dawnui/stargazers"><img src="https://img.shields.io/github/stars/csuyincs-creator/dawnui?style=flat&amp;logo=github&amp;label=Stars&amp;color=ff8045" alt="GitHub Stars"></a>
+</h1>
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/">Live site</a> ·
-  <a href="https://dawnuix.vercel.app/components/">Components</a> ·
-  <a href="https://dawnuix.vercel.app/works/">Works</a> ·
-  <a href="https://dawnuix.vercel.app/author/">Author</a>
+  <b>205 个组件 · 6 个应用界面 · 2 个创意网站</b><br>
+  205 components · 6 app interfaces · 2 creative websites
 </p>
 
 <p align="center">
-  <img alt="no build" src="https://img.shields.io/badge/build-none-brightgreen">
-  <img alt="zero dependencies" src="https://img.shields.io/badge/dependencies-0-blue">
-  <img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey">
-  <img alt="live" src="https://img.shields.io/badge/live-dawnuix.vercel.app-black">
+  <a href="https://dawnuix.vercel.app/">在线体验 · Live</a>　·　
+  <a href="#中文">中文</a>　·　
+  <a href="#english">English</a>　·　
+  <a href="https://dawnuix.vercel.app/works/">作品 · Works</a>　·　
+  <a href="https://dawnuix.vercel.app/author/">作者 · Author</a>
 </p>
 
-<p align="center"><b>中文</b> · <a href="#english">English</a></p>
-
----
+<p align="center">
+  <a href="https://dawnuix.vercel.app/"><img src="docs/readme/home.png" width="880" alt="DawnUI 浅色首页，导航下方可切换组件、应用和创意，首屏展示八个可交互组件 · DawnUI in light mode"></a>
+</p>
 
 ## 中文
 
-**DawnUI** 是一套 **180 个网页微交互**，分成 5 组、每组 36 个，全部用纯 HTML、CSS 和 JavaScript 写成。没有框架、没有打包工具、不需要安装任何东西。点开一个组件、玩一玩，然后把精确的文件——或者一个完整的单文件 HTML——带回你自己的页面。
+在 DawnUI 里，可以从一处交互开始，也可以从完整的网页往回看。试着拖动首页的黑胶唱片，再打开 THIRTY-THREE 唱片厂牌，看看同一个搓碟动作怎样用在网站首屏。
 
-### 在线地址
+### [组件 · Components](https://dawnuix.vercel.app/components/)
 
-- 首页：<https://dawnuix.vercel.app/>
-- 全部 180 个组件：<https://dawnuix.vercel.app/components/>
-- 作品：<https://dawnuix.vercel.app/works/>
-- 作者：<https://dawnuix.vercel.app/author/>
+205 个组件分为弹性、瞬间、机制、仪器、精简、构件六个合集。按 10 种类型筛选，或用「问 MOSS」搜索。131 个可以动手操作，74 个自动演示。
 
-### 内容
+<p align="center">
+  <a href="https://dawnuix.vercel.app/components/"><img src="docs/readme/components.png" width="880" alt="组件库的流体玻璃精选作品、筛选栏和组件网格 · Component library with featured glass cards"></a>
+</p>
 
-| | |
-|---|---|
-| **180** | 个组件，5 组 × 36 |
-| **9** | 种类型：按钮、开关、滑块、输入、菜单、列表、加载、状态、文字 |
-| **106 / 74** | 可上手 / 自动播放 |
-| **0** | 依赖与构建步骤 |
+**带走一个组件**　打开组件详情，点击「复制完整文件」，保存为 `.html` 即可单独运行。组件使用原生 HTML、CSS 和 JavaScript，无需安装框架。
 
-五组分别是 **弹性 Elastic**（04）、**瞬间 Instant**（05）、**机制 Mechanisms**（06）、**仪器 Instruments**（07）和 **精简 Essentials**（08），站点上显示为 01–05。04/05/06/08 每组一个 JS 文件；07 组是一个组件一个文件，共用一套 kit。
+### [应用 · Applications](https://dawnuix.vercel.app/apps/)
 
-### 截图
+打开智能家居调节灯光，或进入创作者平台查看作品。六个应用还包括 AI 工作台、医疗监测、订阅分析和个人财务，均支持中英切换。应用使用演示数据。
 
-| 组件页 | 作品页 |
-|---|---|
-| <img src="docs/readme/components.png" alt="组件页"> | <img src="docs/readme/works.png" alt="作品页"> |
+<p align="center">
+  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="六个可交互应用界面，包括 AI 工作台、智能家居和创作者平台 · Six interactive app interfaces"></a>
+</p>
 
-<img src="docs/readme/detail.png" alt="组件详情与完整单文件复制" width="880">
+### [创意 · Creative](https://dawnuix.vercel.app/creative/)
 
-### 使用单个组件
+- [THIRTY-THREE](https://dawnuix.vercel.app/creative/#thirty-three)　拖动黑胶唱片，松手看它靠惯性继续转动。点开专辑封面，用左右键切换。
+- [VANTA](https://dawnuix.vercel.app/creative/#vanta)　放大外套上的雨珠和拉链，旋转斜挎包，再拆开看肩带、包体和前袋。
 
-1. 点开想要的组件。
-2. 在详情面板里点 **复制完整文件**。
-3. 把复制出来的内容保存成 `.html` 直接打开，或者贴进任何页面。里面已经包含这个组件、它的 CSS 和最小公共运行时；不依赖外部文件、不需要构建、不联网。
-
-07 组本来就是一个组件一个文件；其他组复制出来时只带当前组件的 `def(...)`、共享前置代码和这个组件的 CSS，不会把同组另外 35 个组件一起带上。
+<p align="center">
+  <a href="https://dawnuix.vercel.app/creative/"><img src="docs/readme/creative.png" width="880" alt="THIRTY-THREE 独立唱片厂牌与 VANTA 机能服饰 · Two interactive brand sites"></a>
+</p>
 
 ### 本地运行
 
-```bash
+在仓库根目录启动静态服务器，打开 [localhost:5178](http://localhost:5178/)。仓库提供可直接预览的站点文件，创意网站包含打包好的前端依赖。
+
+```sh
 git clone https://github.com/csuyincs-creator/dawnui.git
 cd dawnui
 python3 -m http.server 5178
-# 打开 http://localhost:5178
 ```
 
-任何静态文件服务器都可以。没有构建，也没有包管理步骤。
-
-### 目录
-
-```
-index.html          首页
-components/         全部 180 个组件，实时运行，可按类型/合集/交互方式/关键词筛选
-works/              视频与文章，可按平台筛选（?p=douyin|wechat）
-author/             作者页
-lib/                组件库：core.js、每组一个文件，set-07/ 一组件一文件
-site/               站点脚本、样式、目录数据与作品数据
-docs/readme/        本 README 使用的截图
-```
+| 目录 · Directory | 内容 · Contents |
+| --- | --- |
+| `components/` | 组件搜索、筛选与单文件导出 · Search, filter and export components |
+| `apps/` · `creative/` | 应用和创意网站入口 · App and creative galleries |
+| `web/` | 交互页面、预览图与资源 · Interactive pages, thumbnails and assets |
+| `works/` · `author/` | 视频、文章与作者介绍 · Videos, articles and author profile |
+| `lib/` · `site/` | 组件源码、共用样式、目录与作品数据 · Component source, styles and catalogues |
 
 ### 许可
 
-DawnUI 遵循 [PolyForm Noncommercial License 1.0.0](LICENSE.md)，**非商业用途免费**：个人项目、学习、研究、教学和非营利工作。分享副本时，请保留协议和其中的 `Required Notice:` 行。
-
-**商业用途**——客户项目、产品、公司网站——需要先获得作者许可。请联系 **清晨方白晓**：[csuyincs@gmail.com](mailto:csuyincs@gmail.com?subject=DawnUI%20commercial%20license)。
-
----
+DawnUI 采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。个人学习、研究、教学等非商业用途可免费使用。分享副本时请保留协议及其中的 `Required Notice:` 行。客户项目、商业产品或企业网站等商业用途请先[联系清晨方白晓](mailto:csuyincs@gmail.com?subject=DawnUI%20commercial%20license)获取授权。
 
 ## English
 
-**DawnUI** is a collection of **180 interface micro-interactions** in five sets of 36, written in plain HTML, CSS and JavaScript. There is no framework, no bundler and nothing to install. Open a component, play with it, then take the exact files — or one self-contained HTML file — into your own page.
+Try dragging the record on the home page, then open THIRTY-THREE to see how the same gesture works at the scale of a full website.
 
-### Live
+- **[Components](https://dawnuix.vercel.app/components/)** — 205 interactions in six sets. Filter by type or search with Ask MOSS. Try 131 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page with plain CSS and JavaScript.
+- **[Applications](https://dawnuix.vercel.app/apps/)** — Explore an AI workspace, smart home, creator studio, health monitor, subscription dashboard and personal finance app. All six use demo data and support English and Chinese.
+- **[Creative](https://dawnuix.vercel.app/creative/)** — Spin the vinyl and browse album art at THIRTY-THREE. Inspect the fabric and take apart a 3D sling bag at VANTA.
 
-- Home: <https://dawnuix.vercel.app/>
-- All 180 components: <https://dawnuix.vercel.app/components/>
-- Works: <https://dawnuix.vercel.app/works/>
-- Author: <https://dawnuix.vercel.app/author/>
-
-### What is inside
-
-| | |
-|---|---|
-| **180** | components, five sets of 36 |
-| **9** | types: buttons, toggles, sliders, inputs, menus, lists, loaders, status, text |
-| **106 / 74** | hands-on / auto-playing pieces |
-| **0** | dependencies and build steps |
-
-The five sets are **Elastic** (04), **Instant** (05), **Mechanisms** (06), **Instruments** (07) and **Essentials** (08); the site shows them as 01–05. Sets 04/05/06/08 ship as one JavaScript file per set; set 07 is one file per component on a shared kit.
-
-### Screenshots
-
-| Components | Works |
-|---|---|
-| <img src="docs/readme/components.png" alt="Components page"> | <img src="docs/readme/works.png" alt="Works page"> |
-
-<img src="docs/readme/detail.png" alt="Component detail with the standalone file copy" width="880">
-
-### Use one component
-
-1. Open the component you want.
-2. In the detail panel, press **Copy full file**.
-3. Save the copied text as a `.html` file and open it, or paste it into any page. It contains that component, its CSS and the minimal shared runtime; there are no external files, no build step and no network requests.
-
-Set 07 is already one file per component. For the other sets the copied file carries just the selected component's `def(...)` code, the shared prelude and that component's CSS — not the other 35 components.
-
-### Run locally
-
-```bash
-git clone https://github.com/csuyincs-creator/dawnui.git
-cd dawnui
-python3 -m http.server 5178
-# open http://localhost:5178
-```
-
-Any static file server works. There is no build and no package manager step.
-
-### Layout
-
-```
-index.html          the homepage
-components/         all 180, live and filterable (?type=…&set=…&mode=…&q=…)
-works/              videos and articles, filterable by platform (?p=douyin|wechat)
-author/             the author page
-lib/                the component library: core.js, one file per set, set-07/ one file per component
-site/               the site's scripts, styles, catalogue and Works data
-docs/readme/        the screenshots in this README
-```
+To run the site locally, follow the [setup steps](#本地运行) above. The static site includes the bundled libraries for the creative demos.
 
 ### License
 
-DawnUI is **free for non-commercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): personal projects, study, research, teaching and non-profit work. When you share a copy, keep the license and its `Required Notice:` line.
-
-**Commercial use** — client work, a product, a company website — needs the author's permission first. Contact **清晨方白晓** at [csuyincs@gmail.com](mailto:csuyincs@gmail.com?subject=DawnUI%20commercial%20license).
+DawnUI is free for non-commercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Keep the license and its `Required Notice:` line with shared copies. For commercial use, including client projects, products and company websites, [contact the author](mailto:csuyincs@gmail.com?subject=DawnUI%20commercial%20license) first.
 
 ---
 
@@ -182,3 +106,14 @@ If DawnUI saved you some time, you can treat me to a coffee. Entirely optional, 
 
 <p align="center"><sub>用微信扫一扫。在手机微信里，长按二维码即可识别。<br>
 Scan with WeChat. In WeChat on your phone, long-press the code.</sub></p>
+
+## Star History
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=csuyincs-creator%2Fdawnui&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csuyincs-creator/dawnui&amp;type=date&amp;theme=dark">
+      <img width="800" alt="DawnUI 的 GitHub Star 增长曲线 · DawnUI stars over time" src="https://api.star-history.com/chart?repos=csuyincs-creator/dawnui&amp;type=date">
+    </picture>
+  </a>
+</p>
