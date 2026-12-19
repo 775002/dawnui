@@ -1,0 +1,1990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fitness &amp; Health</title>
+
+<style>
+/* Collection 03 · Fitness — theme tokens: earth pigments on cream stock. */
+:root{
+  --fi-stock:#fbf8f2; --fi-cream:#f4eee4; --fi-page:#ece4d8;
+  --fi-ink:#2b2622; --fi-ink-2:#6b625a; --fi-ink-3:#a1978c; --fi-line:rgba(90,70,50,.12);
+  --fi-terracotta:#c4623a; --fi-ochre:#d49a3a; --fi-sage:#7d9a78; --fi-slate:#4f6c86; --fi-plum:#6a5279; --fi-clay:#ebe1d4; --fi-rose:#d98a7a;
+  --fi-serif:"New York",ui-serif,"Iowan Old Style",Charter,Georgia,serif;
+  --fi-sans:"Avenir Next","Avenir","Segoe UI",system-ui,sans-serif;
+  --fi-radius:30px;
+  --art-bg:#f4eee4; --play-bg:#ece4d8; --play-fg:#2b2622;
+}
+
+/* Collection 03 · Fitness — bento composition on warm cream stock. */
+html{background:var(--fi-page)}
+body{margin:0;min-height:100vh;color:var(--fi-ink);font-family:var(--fi-sans);
+  background:radial-gradient(90% 60% at 15% 0%,#f6efe4 0,transparent 60%),radial-gradient(80% 60% at 100% 100%,#e6d9c7 0,transparent 60%),var(--fi-page)}
+.wrap{max-width:1460px;margin:0 auto;padding:34px clamp(14px,2.8vw,44px) 60px}
+.top{display:flex;align-items:baseline;gap:14px;margin:0 8px 22px}
+.top h1{margin:0;font:400 26px/1 var(--fi-serif);letter-spacing:-.01em}
+.top .d{font:500 13px var(--fi-sans);color:var(--fi-ink-3)}
+.top .sp{flex:1}
+.top .sim{font:600 11px var(--fi-sans);color:var(--fi-ink-3);letter-spacing:.04em;padding:6px 10px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--fi-line)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;
+  grid-template-rows:300px 300px 340px 260px;
+  grid-template-areas:
+   "hr hr hr hr hr dy dy dy br br br br"
+   "sl sl sl sl sl st st st br br br br"
+   "rt rt rt rt rt rt rc rc rc ox ox ox"
+   "pl pl pl pl pl pl ld ld ld ld ld ld"}
+.bento>*{min-width:0;min-height:0}
+fi-heart{grid-area:hr}fi-day{grid-area:dy}fi-breathe{grid-area:br}fi-sleep{grid-area:sl}fi-steps{grid-area:st}
+fi-route{grid-area:rt}fi-recovery{grid-area:rc}fi-spo2{grid-area:ox}fi-plan{grid-area:pl}fi-load{grid-area:ld}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:300px 300px 300px 620px 340px 340px 260px 260px;
+    grid-template-areas:"hr hr hr hr hr hr" "dy dy dy st st st" "sl sl sl sl sl sl" "br br br br br br" "rt rt rt rt rt rt" "rc rc rc ox ox ox" "pl pl pl pl pl pl" "ld ld ld ld ld ld"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  fi-heart{height:300px}fi-day{height:360px}fi-breathe{height:600px}fi-sleep{height:320px}fi-steps{height:300px}fi-route{height:520px}
+  fi-recovery{height:360px}fi-spo2{height:320px}fi-plan{height:300px}fi-load{height:380px}
+  .top .d{display:none}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Fitness &amp; Health" data-zh-document-title="健身健康">
+<div class="wrap">
+  <header class="top"><h1>Wednesday, gently</h1><span class="d">health overview</span><span class="sp"></span><span class="sim" title="All readings on this page are simulated; nothing here is medical data">Simulated readings</span></header>
+  <main class="bento">
+    <fi-heart></fi-heart><fi-day></fi-day><fi-breathe></fi-breathe>
+    <fi-sleep></fi-sleep><fi-steps></fi-steps>
+    <fi-route></fi-route><fi-recovery></fi-recovery><fi-spo2></fi-spo2>
+    <fi-plan></fi-plan><fi-load></fi-load>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"{0}, gently": "{0}，轻松一点", "health overview": "健康概览", "Simulated readings": "模拟读数", "All readings on this page are simulated; nothing here is medical data": "本页读数为模拟数据", "Heart rate": "心率", "Heart rate {0:n} beats per minute, {1}": "心率每分钟 {0} 次，{1}", "Resting": "静息", "Warm-up": "热身", "Aerobic": "有氧", "Threshold": "阈值", "Maximum": "极限", "· {0:n}% of max": "· 最大心率的 {0}%", "· zone {0}": "· {0} 区", "Rhythm": "心率变化", "last hour": "过去一小时", "steps of {0}": "步，目标 {0}", "Move": "活动", "Steps": "步数", "Stand": "站立", "Today: {0:n} steps, {1:n} kilocalories": "今天走了 {0} 步，消耗 {1} 千卡", "{0}, {1:n} active minutes": "{0}，活动 {1} 分钟", "{0:n} steps · {1:n}–{2:n}h": "{0} 步 · {1}:00–{2}:00", "Breathe": "呼吸练习", "Relax": "放松呼吸", "Box": "箱式呼吸", "Coherent": "共振呼吸", "{0:n} / min": "每分钟 {0} 次", "Sit comfortably": "请舒适坐好", "breaths": "次呼吸", "{0:n} breaths": "{0} 次呼吸", "left": "剩余", "Begin": "开始", "Again": "再来一次", "Pattern": "呼吸节奏", "Length": "时长", "Breathe in": "吸气", "Breathe out": "呼气", "Hold": "屏息", "Paused": "已暂停", "Well done": "练习完成", "Mindful today": "今日已练习", "Sleep": "睡眠", "asleep": "睡眠", "{0:n}% efficiency": "效率 {0}%", "score": "评分", "Awake": "清醒", "REM": "快速眼动", "Light": "浅睡", "Deep": "深睡", "Sleep stages, {0:n} periods": "睡眠阶段，共 {0} 段", "of {0}": "目标 {0}", "{0:n} to go": "还差 {0}", "behind": "少于", "ahead of": "多于", "{0} {1:n} behind yesterday": "{0} 比昨天少 {1}", "{0} {1:n} ahead of yesterday": "{0} 比昨天多 {1}", "goal": "目标", "goal reached": "目标达成", "{0:n} steps today, goal {1:n}": "今天走了 {0} 步，目标 {1} 步", "morning run": "晨跑", "Reservoir loop": "水库环线", "moving time": "运动用时", "avg pace /km": "平均配速 / 公里", "elevation gain": "累计爬升", "{0} route map": "{0}路线图", "Scrub along the run": "拖动查看跑步记录", "Recovery": "恢复", "this morning": "今早", "Steady": "平稳", "Ready to push": "状态良好", "Take it easy": "适当减量", "Train as planned, keep intensity honest.": "按计划训练，控制实际强度。", "Favour an easy session or rest; sleep early.": "建议轻松训练或休息，今晚早点睡。", "Your body has bounced back. A hard session will land well.": "身体恢复良好，可以安排较高强度的训练。", "Recovery {0:n}: {1}": "恢复评分 {0}：{1}", "Resting HR": "静息心率", "Strain, {0:n} days": "近 {0} 天负荷", "blood oxygen": "血氧", "overnight": "夜间", "% avg": "平均 %", "Range": "范围", "brief dip below {0:n}%": "短暂低于 {0}%", "brief dips below {0:n}%": "多次短暂低于 {0}%", "no dips": "无下探", "Overnight blood oxygen, {0:n} readings": "夜间血氧，共 {0} 次读数", "training week": "本周训练", "Easy run": "轻松跑", "Strength": "力量训练", "Intervals {0}": "间歇跑 {0}", "Mobility": "灵活性训练", "Tempo ride": "节奏骑行", "Long run": "长跑", "Rest": "休息", "recover": "恢复", "load": "负荷", "of": "共", "{0:n}/{1:n} sessions": "已完成 {0}/{1} 次训练", "{0}: {1}, {2:n} minutes, done": "{0}：{1}，{2} 分钟，已完成", "{0}: {1}, {2:n} minutes": "{0}：{1}，{2} 分钟", "{0}: Rest": "{0}：休息", "training load": "训练负荷", "{0:n} days": "{0} 天", "Sweet spot": "负荷适宜", "Detraining": "训练不足", "Easy": "轻松", "Stretching": "负荷偏高", "High risk": "风险偏高", "Building fitness at a sustainable rate.": "当前训练能以可持续的节奏提升体能。", "Load is falling below your base.": "训练负荷正在低于基础水平。", "Ramp is steep — watch recovery.": "负荷上升较快，留意恢复情况。", "Spike in load; ease off for a few days.": "负荷突然上升，建议减量几天。", "{0} Acute {1:n} · chronic {2:n}.": "{0} 短期负荷 {1} · 长期负荷 {2}。", "{0:n} weeks ago": "{0} 周前", "{0:n}-day": "{0} 天", "Training load, acute {0:n}, chronic {1:n}": "训练负荷：短期 {0}，长期 {1}", "{0}: {1}": "{0}：{1}", "{0} active minutes": "活动 {0} 分钟", "active · {0}–{1}": "活动 · {0}–{1}", "cmp {0}": "对比 {0}"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 03 · Fitness & Health — original artwork & material kit.
+ * Mineral palette (earth pigments on cream stock), serif numerals, organic
+ * forms generated from noise so nothing is a perfect geometric primitive.
+ */
+(function () {
+  const C = {
+    cream: '#f6f1e8', stock: '#fbf8f2', ink: '#2b2622', ink2: '#6b625a', ink3: '#a1978c',
+    terracotta: '#c4623a', ochre: '#d49a3a', sage: '#7d9a78', slate: '#4f6c86', plum: '#6a5279', clay: '#e9ddd0', rose: '#d98a7a',
+  };
+
+  /** Closed organic blob around (cx,cy): radius r, irregularity amp, phase t (animate t for a living form). */
+  function blob(cx, cy, r, amp = 0.08, t = 0, seed = 1, n = 9) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * BW.TAU;
+      const k = 1 + amp * BW.noise(Math.cos(a) * 1.4 + seed, Math.sin(a) * 1.4 + seed * 2, t);
+      pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
+    }
+    // closed Catmull-Rom
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      if (!i) d = `M${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d + 'Z';
+  }
+
+  /** Anatomically-inspired heart (front view): ventricles, atria, aortic arch with
+   *  branches, pulmonary trunk and venae cavae — simplified to clay forms. viewBox 0 0 120 130. */
+  function heartSVG(id = 'hrt') {
+    return `<defs>
+      <radialGradient id="${id}m" cx=".38" cy=".38" r=".75"><stop offset="0" stop-color="#e88a68"/><stop offset=".55" stop-color="#c4623a"/><stop offset="1" stop-color="#8e3d22"/></radialGradient>
+      <radialGradient id="${id}v" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#d9a28f"/><stop offset="1" stop-color="#a5624d"/></radialGradient>
+      <radialGradient id="${id}b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8da2b8"/><stop offset="1" stop-color="#4f6c86"/></radialGradient>
+      <radialGradient id="${id}h" cx=".3" cy=".25" r=".35"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="62" cy="124" rx="34" ry="4" fill="#6b4a36" opacity=".16"/>
+    <g class="vessels">
+      <path d="M44 38C40 24 42 12 48 6" fill="none" stroke="url(#${id}b)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M56 40C54 22 62 10 76 10C90 10 94 22 92 34" fill="none" stroke="url(#${id}v)" stroke-width="11" stroke-linecap="round"/>
+      <path d="M66 12V2M76 10V0M86 14l3-10" stroke="url(#${id}v)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M68 44C70 32 80 26 92 30C100 32 104 38 104 44" fill="none" stroke="url(#${id}b)" stroke-width="9" stroke-linecap="round"/>
+    </g>
+    <g class="beat" style="transform-origin:60px 70px">
+      <path d="M28 52C16 62 14 82 24 98C36 114 60 124 84 121C93 120 98 112 100 101C104 82 102 62 92 50C82 40 66 40 58 46C50 40 38 43 28 52Z" fill="url(#${id}m)"/>
+      <path d="M58 48C62 72 70 98 86 119" fill="none" stroke="#7a321b" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>
+      <path d="M86 119C88 108 94 96 99 90" fill="none" stroke="#7a321b" stroke-width="1" stroke-linecap="round" opacity=".3"/>
+      <path d="M32 72C40 64 50 64 56 70" fill="none" stroke="#7a321b" stroke-width="1.1" stroke-linecap="round" opacity=".3"/>
+      <ellipse cx="40" cy="70" rx="19" ry="15" fill="url(#${id}h)"/>
+      <path d="M24 56C16 48 20 36 32 36C40 36 44 42 42 50C38 54 30 58 24 56Z" fill="url(#${id}b)"/>
+      <path d="M90 48C98 44 104 50 100 56C96 58 92 56 90 52Z" fill="#b2583a"/>
+    </g>`;
+  }
+
+  /* Workout pictograms — rounded strokes, 24×24 */
+  const PICT = {
+    run: '<circle cx="14.5" cy="4.2" r="2"/><path d="M8 21l3.2-5.5 3.3 2.3V22M11.2 15.5 13 9.5l3.6 3H20M13 9.5 9.2 9 6.5 12"/>',
+    ride: '<circle cx="5.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><path d="M5.5 16.5 9.5 9h6l3 7.5M9.5 9 12 16.5h-6.5M15 6h2.5"/><circle cx="12.5" cy="4" r="1.6"/>',
+    strength: '<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>',
+    yoga: '<circle cx="12" cy="4.5" r="2"/><path d="M12 7v6M5 20c2-3 4.5-4 7-4s5 1 7 4M7 11l5 2 5-2"/>',
+    swim: '<circle cx="16.5" cy="6" r="2"/><path d="M3 18c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0M6 14l5-5 3 3 2-2"/>',
+    rest: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M12 15l.5-6.5 3.5 4 3 .5M12.5 8.5 9 11l-.5 3.5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+    moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    flame: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 4-6 4-10 3 2 3.5 4.5 3 6.5 1-.6 2-2 2-3.5 2 1.8 4 4.2 4 7 0 3.4-2.5 6-6.5 6z"/>',
+    steps: '<path d="M7 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM5 15h4v2a2 2 0 0 1-4 0zM17 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM15 19h4v1a2 2 0 0 1-4 0z"/>',
+  };
+  const pict = (k, s = 20, sw = 1.7) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICT[k] || ''}</svg>`;
+
+  const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .22 0 0 0 .5 0"/></filter><rect width="180" height="180" filter="url(#n)" opacity=".18"/></svg>')}")`;
+
+  const CSS = `
+:host{--stock:var(--fi-stock,#fbf8f2);--cream:var(--fi-cream,#f4eee4);--ink:var(--fi-ink,#2b2622);--ink2:var(--fi-ink-2,#6b625a);--ink3:var(--fi-ink-3,#a1978c);--line:var(--fi-line,rgba(90,70,50,.12));
+  --terracotta:var(--fi-terracotta,#c4623a);--ochre:var(--fi-ochre,#d49a3a);--sage:var(--fi-sage,#7d9a78);--slate:var(--fi-slate,#4f6c86);--plum:var(--fi-plum,#6a5279);--clay:var(--fi-clay,#ebe1d4);--rose:var(--fi-rose,#d98a7a);
+  --serif:var(--fi-serif,"New York",ui-serif,"Iowan Old Style",Charter,Georgia,serif);--sans:var(--fi-sans,"Avenir Next","Avenir","Segoe UI",system-ui,sans-serif);--r:var(--fi-radius,30px);
+  color:var(--ink);font:500 13px/1.35 var(--sans);--bw-state-bg:color-mix(in srgb,var(--stock) 88%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--terracotta);--bw-state-font:var(--sans)}
+.bw-surface{border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column;overflow:hidden;
+  background:${GRAIN},linear-gradient(170deg,var(--stock),var(--cream));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(120,90,60,.07),0 1px 2px rgba(120,80,50,.06),0 24px 44px -28px rgba(120,76,46,.45)}
+.hd{display:flex;align-items:baseline;gap:8px;flex:none}
+.hd .t{font:600 13px/1 var(--sans);letter-spacing:.01em}
+.hd .t::first-letter{text-transform:uppercase}
+.hd .sp{flex:1}
+.hd .m{font:500 12px/1 var(--sans);color:var(--ink3)}
+.num{font-family:var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.02em}
+.u{font:500 .34em var(--sans);letter-spacing:.02em;color:var(--ink3);margin-left:.2em}
+.lab{font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;font:600 12px/1 var(--sans);color:var(--ink);background:rgba(255,255,255,.7);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(120,80,50,.08);transition:background .2s,color .2s,transform .15s}
+.pill:hover{background:#fff}
+.pill:active{transform:scale(.97)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--stock);box-shadow:none}
+.pill.solid{background:var(--terracotta);color:#fff;box-shadow:0 6px 14px -6px rgba(196,98,58,.7)}
+.pill.solid:hover{background:#b5552f}
+`;
+  window.FitArt = { C, blob, heartSVG, pict, PICT, CSS, GRAIN };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-heart",
+  "name": "Live Heart Rate",
+  "category": "Live vitals",
+  "summary": "An illustrated heart that contracts on every detected beat, the current rate in large serif numerals, where it sits across five training zones, the last hour as a quiet trend, and a monitor-style sweep of the rhythm reconstructed from beat timing (P–QRS–T morphology). Call beat() for each beat from your sensor.",
+  "preview": [560, 300],
+  "props": {
+    "bpm": {"type": "number", "desc": "Current heart rate"},
+    "maxHr": {"type": "number", "desc": "Maximum heart rate for zone maths"},
+    "restHr": {"type": "number", "desc": "Resting heart rate"},
+    "trend": {"type": "number[]", "desc": "Recent per-minute rates, oldest first"},
+    "sweep": {"type": "number", "desc": "Seconds of rhythm visible across the trace"}
+  },
+  "events": {"zonechange": "{zone:0–5, name}"},
+  "methods": {"beat({bpm, rr})": "Report a detected beat (rr = interval in seconds)"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<fi-heart></fi-heart>\n<script>hr.set({ maxHr:188, restHr:54 });\nsensor.onbeat = b => { hr.beat(b); hr.set({ bpm: b.bpm }) }<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const ZN = [['Resting', 0], ['Warm-up', 0.5], ['Easy', 0.6], ['Aerobic', 0.7], ['Threshold', 0.8], ['Maximum', 0.9]];
+  const ZC = ['#b8ada0', '#9fb39a', '#7d9a78', '#d49a3a', '#c4623a', '#8e3d22'];
+  const g = (t, mu, s, a) => a * Math.exp(-((t - mu) ** 2) / (2 * s * s));
+  const pqrst = (t, rr) => { const k = Math.min(1, rr / 0.85); return g(t, -0.17 * k, 0.026, 0.11) + g(t, -0.028, 0.009, -0.14) + g(t, 0, 0.011, 1) + g(t, 0.03, 0.011, -0.26) + g(t, 0.24 * k, 0.055, 0.28); };
+  class Heart extends BW.Widget {
+    static tag = 'fi-heart';
+    static defaults = { bpm: 70, maxHr: 188, restHr: 54, trend: [], sweep: 4 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;column-gap:18px;row-gap:8px;margin-top:6px}
+.art{grid-row:1;width:clamp(90px,24cqw,140px);align-self:center}
+.art svg{width:100%;height:auto;overflow:visible}
+.read{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.big{display:flex;align-items:baseline;gap:14px}
+.big .num{font-size:clamp(54px,15cqw,78px);line-height:.9;font-weight:400}
+.big .num .u{font-size:.24em}
+.zl{font:600 12.5px/1.2 var(--sans);color:var(--zc,#7d9a78);margin-top:6px}
+.zl span{color:var(--ink3);font-weight:500}
+.zones{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:10px;position:relative}
+.zones i{height:6px;border-radius:3px;opacity:.85}
+.zones .mk{position:absolute;top:-5px;width:2px;height:16px;border-radius:1px;background:var(--ink);transition:left .6s cubic-bezier(.3,1.2,.4,1);box-shadow:0 0 0 2px var(--stock)}
+.zt{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:5px;font:500 9.5px/1 var(--sans);color:var(--ink3)}
+.trend{position:absolute;right:22px;top:46px;width:min(32%,170px);height:46px}
+.trend svg{width:100%;height:100%;overflow:visible}
+.trend .cap{font:500 10px/1 var(--sans);color:var(--ink3);text-align:right;margin-top:2px}
+.ecg{grid-column:1/-1;position:relative;height:clamp(54px,24cqh,84px);border-radius:16px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px var(--line)}
+.ecg canvas{position:absolute;inset:0;width:100%;height:100%}
+.ecg .cap{position:absolute;left:12px;top:8px;font:600 9.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+@container (max-width:470px){.trend{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">heart rate</span><span class="sp"></span><span class="m lv">live</span></div>
+        <div class="body"><div class="art"><svg viewBox="0 0 120 130" aria-hidden="true">${A.heartSVG('fh')}</svg></div>
+          <div class="read"><div class="big"><span class="num bp" aria-live="off"></span></div><div class="zl"></div>
+            <div class="zones">${ZC.slice(1).map((c) => `<i style="background:${c}"></i>`).join('')}<span class="mk"></span></div><div class="zt"><span>50%</span><span>60%</span><span>70%</span><span>80%</span><span>90%</span></div></div>
+          <div class="ecg"><canvas aria-hidden="true"></canvas><span class="cap">Rhythm</span></div></div>
+        <div class="trend"><svg viewBox="0 0 100 40" preserveAspectRatio="none"></svg><div class="cap">last hour</div></div>`;
+      this.beats = []; this.buf = null; this.head = 0; this.tAcc = 0;
+      this.heartSp = new BW.Spring(1, { k: 520, c: 18 });
+      this.update(Object.keys(this.props));
+    }
+    beat(b) {
+      const now = performance.now() / 1000;
+      this.beats.push({ t: now + 0.05, rr: b.rr || 60 / (b.bpm || this.props.bpm) });
+      if (this.beats.length > 8) this.beats.shift();
+      if (!this.reducedMotion) { this.heartSp.x = 0.93; this.heartSp.v = -0.6; }
+    }
+    zone(b) { const p = (b - 0) / this.props.maxHr; let z = 0; ZN.forEach(([, f], i) => { if (p >= f) z = i; }); return z; }
+    update(ch) {
+      const p = this.props;
+      this.$('.bp').innerHTML = `${Math.round(p.bpm)}<span class="u">bpm</span>`;
+      const z = this.zone(p.bpm);
+      this.style.setProperty('--zc', ZC[z]);
+      this.$('.zl').innerHTML = `${ZN[z][0]}${z ? ` · zone ${z}` : ''} <span>· ${Math.round((p.bpm / p.maxHr) * 100)}% of max</span>`;
+      const pos = BW.clamp((p.bpm / p.maxHr - 0.5) / 0.5);
+      this.$('.mk').style.left = `calc(${(pos * 100).toFixed(1)}% - 1px)`;
+      if (z !== this._z) { if (this._z != null) this.emit('zonechange', { zone: z, name: ZN[z][0] }); this._z = z; }
+      if (ch.includes('trend') && p.trend.length > 1) {
+        const lo = Math.min(...p.trend) - 4, hi = Math.max(...p.trend) + 4;
+        const pts = p.trend.map((v, i) => [(i / (p.trend.length - 1)) * 100, 38 - ((v - lo) / (hi - lo)) * 36]);
+        this.$('.trend svg').innerHTML = `<path d="${BW.smoothPath(pts)}L100 40L0 40Z" fill="rgba(196,98,58,.1)"/><path d="${BW.smoothPath(pts)}" fill="none" stroke="var(--terracotta)" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+      }
+      this.setAttribute('aria-label', `Heart rate ${Math.round(p.bpm)} beats per minute, ${ZN[z][0]}`);
+    }
+    resized() { this.buf = null; }
+    tick(t, dt) {
+      const s = this.heartSp.step(dt);
+      const bt = this.$('.beat'); if (bt) bt.style.transform = `scale(${s.toFixed(4)})`;
+      const cv = this.$('.ecg canvas'), w = cv.clientWidth, h = cv.clientHeight;
+      if (!w) return;
+      if (!this.buf || this.buf.length !== Math.round(w)) { this.buf = new Float32Array(Math.round(w)).fill(NaN); this.head = 0; }
+      const speed = w / this.props.sweep, now = performance.now() / 1000;
+      const adv = this.reducedMotion ? 0 : speed * dt;
+      const n = this.buf.length;
+      const cols = Math.floor(this.head + adv) - Math.floor(this.head);
+      for (let i = 1; i <= cols; i++) {
+        const col = (Math.floor(this.head) + i) % n, tt = now - (cols - i) / speed;
+        let v = 0; this.beats.forEach((b) => { const d = tt - b.t; if (d > -0.3 && d < 0.5) v += pqrst(d, b.rr); });
+        this.buf[col] = v + Math.sin(tt * 1.7) * 0.015;
+      }
+      this.head = (this.head + adv) % n;
+      const ctx = this.fitCanvas(cv, w, h);
+      ctx.clearRect(0, 0, w, h);
+      // millimetre grid, very faint
+      ctx.strokeStyle = 'rgba(196,98,58,.08)'; ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); ctx.stroke(); }
+      const base = h * 0.68, amp = h * 0.55, hd = Math.floor(this.head);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = getComputedStyle(this).getPropertyValue('--ink').trim() || '#2b2622'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); let pen = false;
+      for (let x = 0; x < n; x++) {
+        const gap = (x - hd + n) % n; // columns just ahead of the head are erased
+        const v = this.buf[x];
+        if (gap > 0 && gap < 14 || Number.isNaN(v)) { pen = false; continue; }
+        const y = base - v * amp;
+        if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      const hv = this.buf[hd];
+      if (!Number.isNaN(hv)) {
+        const y = base - hv * amp;
+        const gr = ctx.createRadialGradient(hd, y, 0, hd, y, 10); gr.addColorStop(0, 'rgba(196,98,58,.55)'); gr.addColorStop(1, 'rgba(196,98,58,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(hd, y, 10, 0, BW.TAU); ctx.fill();
+        ctx.fillStyle = '#c4623a'; ctx.beginPath(); ctx.arc(hd, y, 2.6, 0, BW.TAU); ctx.fill();
+      }
+    }
+  }
+  BW.define(Heart);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-day",
+  "name": "Day Dial",
+  "category": "Goals & progress",
+  "summary": "The day as a 24-hour sundial: one petal per hour whose length is the active minutes in that hour and whose pigment deepens with intensity. A small sun marks the hour you are in; hours still to come wait as faint stubs. Hover or focus a petal for that hour. Three goals sit beneath — move, steps, stand — each with its own quiet progress line.",
+  "preview": [340, 320],
+  "props": {
+    "activity": {"type": "number[24]", "desc": "Active minutes per hour (0–60)"},
+    "hour": {"type": "number", "desc": "Current fractional hour (e.g. 14.5)"},
+    "move": {"type": "{v, goal}", "desc": "Active energy, kcal"},
+    "steps": {"type": "{v, goal}", "desc": "Steps"},
+    "stand": {"type": "{v, goal}", "desc": "Hours with movement"}
+  },
+  "events": {"hourselect": "{hour, minutes}", "goalreached": "{goal}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-day></fi-day>\n<script>d.set({ activity:[0,0,…,42,…], hour:14.5, move:{v:412,goal:560}, steps:{v:8210,goal:9000}, stand:{v:8,goal:12} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const pig = (m) => (m < 6 ? '#cfc4b6' : m < 15 ? '#9fb39a' : m < 30 ? '#7d9a78' : m < 45 ? '#d49a3a' : '#c4623a');
+  class Day extends BW.Widget {
+    static tag = 'fi-day';
+    static defaults = { activity: Array(24).fill(0), hour: 12, move: { v: 0, goal: 500 }, steps: { v: 0, goal: 9000 }, stand: { v: 0, goal: 12 } };
+    static styles = A.CSS + `
+.dial{flex:1;min-height:0;position:relative;margin-top:4px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.petal{cursor:pointer;transition:opacity .2s}
+.petal:focus{outline:none}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:40%}
+.ctr .num{font-size:clamp(16px,6.6cqw,24px);line-height:1}
+.ctr small{display:block;font:500 9.5px/1.2 var(--sans);color:var(--ink3);margin-top:3px}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.gl b{font:400 18px/1 var(--serif);font-variant-numeric:tabular-nums}
+.gl b small{font:500 10px var(--sans);color:var(--ink3);margin-left:2px}
+.gl span{display:block;font:600 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:4px 0 6px}
+.gl i{display:block;height:3px;border-radius:2px;background:var(--clay);overflow:hidden}
+.gl i em{display:block;height:100%;border-radius:2px;transform-origin:left;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">today</span><span class="sp"></span><span class="m dt"></span></div>
+        <div class="dial"><svg viewBox="-100 -100 200 200" role="img"></svg><div class="ctr"><div class="num cv"></div><small class="cl"></small></div></div>
+        <div class="goals">${[['move', 'Move', '#c4623a'], ['steps', 'Steps', '#d49a3a'], ['stand', 'Stand', '#7d9a78']].map(([k, l, c]) => `<div class="gl" data-k="${k}"><b></b><span>${l}</span><i><em style="background:${c}"></em></i></div>`).join('')}</div>`;
+      const svg = (this.svg = this.$('svg'));
+      let g = `<circle r="35" fill="rgba(255,255,255,.65)" stroke="var(--line)"/>`;
+      for (let h = 0; h < 24; h++) { const a = (h / 24) * BW.TAU - Math.PI / 2; const r1 = h % 6 === 0 ? 31.5 : 30; g += `<line x1="${Math.cos(a) * 35.5}" y1="${Math.sin(a) * 35.5}" x2="${Math.cos(a) * (r1 + 7)}" y2="${Math.sin(a) * (r1 + 7)}" stroke="var(--ink3)" stroke-width="${h % 6 ? .5 : .9}"/>`; }
+      [['0', 0], ['6', 6], ['12', 12], ['18', 18]].forEach(([l, h]) => { const a = (h / 24) * BW.TAU - Math.PI / 2; g += `<text x="${Math.cos(a) * 94}" y="${Math.sin(a) * 94 + 2.5}" text-anchor="middle" style="font:500 7px var(--sans);fill:var(--ink3)">${l}</text>`; });
+      g += `<g class="petals"></g><g class="sun"></g>`;
+      svg.innerHTML = g;
+      this.grow = new Array(24).fill(0).map(() => new BW.Spring(0, { k: 70, c: 11 }));
+      const pg = svg.querySelector('.petals');
+      this.petals = [...Array(24)].map((_, h) => {
+        const p = BW.s('path', { class: 'petal', tabindex: '0', role: 'img', 'data-h': h });
+        const show = () => this.focusHour(h); p.addEventListener('pointerenter', show); p.addEventListener('focus', show);
+        p.addEventListener('pointerleave', () => this.focusHour(null)); p.addEventListener('blur', () => this.focusHour(null));
+        pg.append(p); return p;
+      });
+      this._first = true;
+      this.update(Object.keys(this.props));
+    }
+    focusHour(h) {
+      this.fh = h;
+      const p = this.props;
+      this.petals.forEach((el, i) => (el.style.opacity = h == null || i === h ? 1 : 0.35));
+      if (h == null) { this.$('.cv').textContent = BW.fmt(p.steps.v); this.$('.cl').textContent = `steps of ${BW.fmt(p.steps.goal)}`; return; }
+      const fmtH = (x) => new Date(2000, 0, 1, x).toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: 'numeric' });
+      this.$('.cv').textContent = `${p.activity[h]}′`;
+      this.$('.cl').textContent = `active · ${fmtH(h)}–${fmtH((h + 1) % 24)}`;
+      this.emit('hourselect', { hour: h, minutes: p.activity[h] });
+    }
+    update(ch) {
+      const p = this.props;
+      p.activity.forEach((m, h) => {
+        const L = 8 + Math.sqrt(Math.min(60, m) / 60) * 50;
+        this.tg = this.tg || []; this.tg[h] = h > p.hour ? 4 : L;
+        if (this.reducedMotion) this.grow[h].set(this.tg[h]);
+        else if (this._first) { this.grow[h].set(0); this.later(300 + h * 30, () => this.grow[h].to(this.tg[h])); }
+        else if (!this._staggering) this.grow[h].to(this.tg[h]);
+        const el = this.petals[h];
+        el.setAttribute('fill', h > p.hour ? 'none' : pig(m));
+        el.setAttribute('stroke', h > p.hour ? 'var(--ink3)' : 'rgba(80,50,30,.18)');
+        el.setAttribute('stroke-dasharray', h > p.hour ? '1.5 1.5' : '');
+        el.setAttribute('stroke-width', '.6');
+        el.setAttribute('aria-label', `${h}:00, ${m} active minutes`);
+      });
+      if (this._first) { this._staggering = true; this.later(300 + 24 * 30, () => (this._staggering = false)); }
+      this._first = false;
+      const sa = (p.hour / 24) * BW.TAU - Math.PI / 2;
+      this.$('.sun').innerHTML = `<circle cx="${Math.cos(sa) * 86}" cy="${Math.sin(sa) * 86}" r="6" fill="#f0c36a" opacity=".35"/><circle cx="${Math.cos(sa) * 86}" cy="${Math.sin(sa) * 86}" r="3.4" fill="#e0a23e"/>`;
+      if (this.fh == null) this.focusHour(null);
+      for (const k of ['move', 'steps', 'stand']) {
+        const gl = this.$(`.gl[data-k=${k}]`), o = p[k];
+        gl.querySelector('b').innerHTML = `${BW.fmt(o.v)}<small>/${BW.fmt(o.goal)}${k === 'move' ? ' kcal' : k === 'stand' ? ' h' : ''}</small>`;
+        gl.querySelector('em').style.transform = `scaleX(${BW.clamp(o.v / o.goal).toFixed(3)})`;
+        const was = this['_r' + k]; const now = o.v >= o.goal;
+        if (now && was === false) this.emit('goalreached', { goal: k });
+        this['_r' + k] = now;
+      }
+      this.$('.dt').textContent = new Date().toLocaleDateString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { weekday: 'long' });
+      this.svg.setAttribute('aria-label', `Today: ${p.steps.v} steps, ${p.move.v} kilocalories`);
+      this.paint();
+    }
+    paint() {
+      this.petals.forEach((el, h) => {
+        const L = this.grow[h].x, r0 = 40, a = (h + 0.5) / 24 * BW.TAU - Math.PI / 2, w = 6.4;
+        const ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+        const P = (u, v) => `${(ca * (r0 + u) + nx * v).toFixed(2)} ${(sa * (r0 + u) + ny * v).toFixed(2)}`;
+        el.setAttribute('d', `M${P(0, 0)}C${P(L * 0.25, w * 0.75)} ${P(L * 0.8, w * 0.62)} ${P(L, 0)}C${P(L * 0.8, -w * 0.62)} ${P(L * 0.25, -w * 0.75)} ${P(0, 0)}Z`);
+      });
+    }
+    tick(t, dt) { let m = false; this.grow.forEach((s) => { if (!s.settled) { s.step(dt); m = true; } }); if (m) this.paint(); }
+  }
+  BW.define(Day);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-breathe",
+  "name": "Guided Breathing",
+  "category": "Guided session",
+  "summary": "A living clay form leads the breath: it swells on the inhale with an easing that slows near full lungs, rests on the hold, and settles on a long exhale, trailed by softer echo rings. A phase ring and a serif count give the rhythm without looking; choose box, 4·7·8 or coherent (5.5/min) breathing and a session length. Ends in a quiet completion state. Exposes phaseInfo() so heart rate can be correlated with the breath.",
+  "preview": [440, 620],
+  "props": {
+    "pattern": {"type": "'box'|'478'|'coherent'", "desc": "Breathing pattern"},
+    "minutes": {"type": "number", "desc": "Session length"},
+    "bpm": {"type": "number", "desc": "Optional live heart rate shown during the session"},
+    "haptics": {"type": "boolean", "desc": "Vibrate on phase changes where supported"}
+  },
+  "events": {"sessionstart": "{pattern, minutes}", "phasechange": "{phase:'in'|'holdIn'|'out'|'holdOut', seconds}", "sessionend": "{completed, seconds, breaths}"},
+  "methods": {"start()": "Begin", "stop()": "End early", "phaseInfo()": "{phase, k:0–1} — current phase progress"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<fi-breathe pattern=\"coherent\" minutes=\"3\"></fi-breathe>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const PAT = {
+    box: { name: 'Box', sub: '4 · 4 · 4 · 4', seq: [['in', 4], ['holdIn', 4], ['out', 4], ['holdOut', 4]] },
+    '478': { name: 'Relax', sub: '4 · 7 · 8', seq: [['in', 4], ['holdIn', 7], ['out', 8]] },
+    coherent: { name: 'Coherent', sub: '5.5 / min', seq: [['in', 5.45], ['out', 5.45]] },
+  };
+  const WORD = { in: 'Breathe in', holdIn: 'Hold', out: 'Breathe out', holdOut: 'Rest' };
+  class Breathe extends BW.Widget {
+    static tag = 'fi-breathe';
+    static defaults = { pattern: 'coherent', minutes: 3, bpm: 0, haptics: true };
+    static styles = A.CSS + `
+.pats{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.pats .pill{flex-direction:column;align-items:flex-start;height:auto;padding:8px 12px;gap:3px;border-radius:14px}
+.pats .pill small{font:500 10.5px/1 var(--sans);opacity:.65}
+.stage{flex:1;min-height:0;position:relative}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.word{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;color:#fff}
+.word em{display:block;font:italic 400 clamp(20px,7cqw,28px)/1.1 var(--serif);transition:opacity .4s}
+.word b{display:block;font:400 clamp(28px,10cqw,40px)/1 var(--serif);margin-top:6px;font-variant-numeric:tabular-nums;opacity:.85}
+.word.idle{color:#fff}
+.word.idle em{font-size:clamp(17px,5.4cqw,22px)}
+.foot{display:flex;align-items:center;gap:10px}
+.lens{display:flex;gap:4px}
+.lens .pill{height:28px;padding:0 10px;font-size:11.5px}
+.go{margin-left:auto;height:44px;padding:0 20px;border-radius:22px;font-size:13.5px}
+.stats{display:flex;justify-content:space-between;font:500 12px/1.3 var(--sans);color:var(--ink2);margin:10px 2px 12px}
+.stats b{font:400 17px/1 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+`;
+    build() {
+      const { pict } = A;
+      this.surface.innerHTML = `<div class="hd"><span class="t">breathe</span><span class="sp"></span><span class="m st">ready</span></div>
+        <div class="pats" role="radiogroup" aria-label="Pattern">${Object.entries(PAT).map(([k, v]) => `<button class="pill" role="radio" data-p="${k}">${v.name}<small>${v.sub}</small></button>`).join('')}</div>
+        <div class="stage"><svg viewBox="-150 -150 300 300" aria-hidden="true"><defs>
+            <radialGradient id="bg1" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#a9bfa3"/><stop offset=".6" stop-color="#7d9a78"/><stop offset="1" stop-color="#5a7a58"/></radialGradient>
+            <radialGradient id="bg2" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#9db2c6"/><stop offset=".6" stop-color="#4f6c86"/><stop offset="1" stop-color="#3b556c"/></radialGradient>
+            <radialGradient id="bgh" cx=".32" cy=".26" r=".42"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <filter id="bsh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+            <g class="echo"></g><ellipse class="shadow" cx="6" cy="18" rx="80" ry="80" fill="#5a3a24" opacity=".18" filter="url(#bsh)"/>
+            <path class="b1"/><path class="b2" opacity="0"/><path class="bh" fill="url(#bgh)"/>
+            <circle r="132" fill="none" stroke="var(--line)" stroke-width="2"/><path class="ring" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><circle class="dot" r="4.5" fill="var(--ink)"/></svg>
+          <div class="word idle"><em class="wd">Sit comfortably</em><b class="ct"></b></div></div>
+        <div class="stats"><span><b class="cy">0</b> <span class="bw">breaths</span></span><span><b class="rm"></b> left</span><span class="hrs"><b class="hr">–</b> bpm</span></div>
+        <div class="foot"><div class="lens" role="radiogroup" aria-label="Length">${[1, 3, 5].map((m) => `<button class="pill" role="radio" data-m="${m}">${m} min</button>`).join('')}</div>
+          <button class="pill solid go">${pict('play', 14)}<span>Begin</span></button></div>`;
+      this.$$('.pats .pill').forEach((b) => b.addEventListener('click', () => { if (!this.running) this.set({ pattern: b.dataset.p }); }));
+      this.$$('.lens .pill').forEach((b) => b.addEventListener('click', () => { if (!this.running) this.set({ minutes: +b.dataset.m }); }));
+      this.$('.go').addEventListener('click', () => (this.running ? this.stop() : this.start()));
+      this.size = new BW.Spring(0.52, { k: 30, c: 9 });
+      this.echoes = [];
+      this.running = false; this.t = 0; this.breaths = 0; this.phaseIdx = -1;
+      this.update(Object.keys(this.props));
+      this.paint(0);
+    }
+    cycleLen() { return PAT[this.props.pattern].seq.reduce((a, [, s]) => a + s, 0); }
+    phaseAt(t) {
+      const seq = PAT[this.props.pattern].seq, L = this.cycleLen();
+      let x = t % L, i = 0; while (x >= seq[i][1]) { x -= seq[i][1]; i++; }
+      return { idx: i, phase: seq[i][0], k: x / seq[i][1], left: seq[i][1] - x, dur: seq[i][1], cycle: Math.floor(t / L) };
+    }
+    phaseInfo() { if (!this.running) return { phase: 'rest', k: 0 }; const p = this.phaseAt(this.t); return { phase: p.phase, k: p.k }; }
+    start() {
+      this.running = true; this.done = false; this.t = 0; this.breaths = 0; this.phaseIdx = -1;
+      this.$('.go').innerHTML = `${A.pict('pause', 14)}<span>Pause</span>`; this.$('.go').classList.remove('solid'); this.$('.go').setAttribute('aria-pressed', 'true');
+      this.$('.word').classList.remove('idle');
+      this.emit('sessionstart', { pattern: this.props.pattern, minutes: this.props.minutes });
+    }
+    stop(completed = false) {
+      if (!this.running) return;
+      this.running = false;
+      this.emit('sessionend', { completed, seconds: Math.round(this.t), breaths: this.breaths });
+      this.$('.go').innerHTML = `${A.pict('play', 14)}<span>${completed ? 'Again' : 'Begin'}</span>`; this.$('.go').classList.add('solid'); this.$('.go').setAttribute('aria-pressed', 'false');
+      this.$('.word').classList.add('idle');
+      this.$('.wd').textContent = completed ? 'Well done' : 'Paused'; this.$('.ct').textContent = completed ? `${this.breaths} breaths` : '';
+      this.$('.st').textContent = completed ? 'complete' : 'ready';
+      this.size.to(0.52);
+      if (completed) this.done = true;
+    }
+    update(ch) {
+      const p = this.props;
+      this.$$('.pats .pill').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.p === p.pattern)) || b.setAttribute('aria-pressed', String(b.dataset.p === p.pattern)));
+      this.$$('.lens .pill').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.m === p.minutes)));
+      this.$('.hr').textContent = p.bpm ? Math.round(p.bpm) : '–';
+      if (!this.running) this.$('.rm').textContent = `${p.minutes}:00`;
+    }
+    tick(t, dt) {
+      this.clock = (this.clock || 0) + dt;
+      if (this.running) {
+        this.t += dt;
+        const ph = this.phaseAt(this.t);
+        if (ph.idx !== this.phaseIdx || ph.cycle !== this._cyc) {
+          if (ph.phase === 'in' && this.phaseIdx !== -1) this.breaths++;
+          this.phaseIdx = ph.idx; this._cyc = ph.cycle;
+          this.$('.wd').textContent = WORD[ph.phase];
+          this.$('.st').textContent = PAT[this.props.pattern].name.toLowerCase();
+          this.emit('phasechange', { phase: ph.phase, seconds: ph.dur });
+          if (this.props.haptics && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(ph.phase === 'in' ? 18 : 8); } catch (e) {}
+          if (ph.phase === 'in' && !this.reducedMotion) this.echoes.push({ age: 0 });
+        }
+        // breath volume: sine-eased so flow slows as lungs fill/empty
+        const easeIn = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);
+        const v = ph.phase === 'in' ? easeIn(ph.k) : ph.phase === 'holdIn' ? 1 : ph.phase === 'out' ? 1 - easeIn(ph.k) : 0;
+        this.size.set(0.52 + v * 0.46);
+        this.$('.ct').textContent = Math.ceil(ph.left);
+        const left = this.props.minutes * 60 - this.t;
+        this.$('.rm').textContent = `${Math.floor(Math.max(0, left) / 60)}:${BW.pad(Math.max(0, left) % 60)}`;
+        this.$('.cy').textContent = this.breaths; this.$('.bw').textContent = this.breaths === 1 ? 'breath' : 'breaths';
+        if (left <= 0 && ph.phase !== 'in') this.stop(true);
+        this.paint(ph.k, ph);
+      } else { this.size.step(dt); this.paint(0); }
+    }
+    paint(k, ph) {
+      const s = this.size.x, R = 118 * s, tt = this.reducedMotion ? 0 : (this.clock || 0) * 0.25;
+      const b1 = this.$('.b1'), b2 = this.$('.b2');
+      const r = this.reducedMotion ? 92 : R;
+      b1.setAttribute('d', A.blob(0, 0, r, 0.07, tt, 3, 10)); b1.setAttribute('fill', 'url(#bg1)');
+      b2.setAttribute('d', A.blob(0, 0, r, 0.07, tt, 3, 10)); b2.setAttribute('fill', 'url(#bg2)');
+      // colour drifts sage → slate across the exhale
+      const mix = ph ? (ph.phase === 'out' ? ph.k : ph.phase === 'holdOut' ? 1 : ph.phase === 'in' ? 1 - ph.k : 0) : 0;
+      b2.setAttribute('opacity', (this.reducedMotion ? 0.3 + 0.5 * (s - 0.52) / 0.46 : mix * 0.85).toFixed(3));
+      this.$('.bh').setAttribute('d', A.blob(-r * 0.18, -r * 0.2, r * 0.6, 0.05, tt + 2, 5, 8));
+      this.$('.shadow').setAttribute('rx', (r * 0.95).toFixed(1)); this.$('.shadow').setAttribute('ry', (r * 0.9).toFixed(1));
+      // phase ring
+      const ring = this.$('.ring'), dot = this.$('.dot');
+      if (ph) { const a0 = -Math.PI / 2, a1 = a0 + Math.max(0.001, k) * BW.TAU; ring.setAttribute('d', k > 0.999 ? '' : BW.arc(0, 0, 132, a0, a1)); dot.setAttribute('cx', (Math.cos(a1) * 132).toFixed(2)); dot.setAttribute('cy', (Math.sin(a1) * 132).toFixed(2)); dot.style.opacity = 1; }
+      else { ring.setAttribute('d', this.done ? BW.arc(0, 0, 132, -Math.PI / 2, Math.PI * 1.4999) : ''); dot.style.opacity = this.done ? 0 : 0; }
+      // echo rings: released on each inhale, expanding and fading (follow-through)
+      const eg = this.$('.echo');
+      this.echoes = this.echoes.filter((e) => (e.age += 1 / 60) < 3.2);
+      eg.innerHTML = this.echoes.map((e) => `<path d="${A.blob(0, 0, R + 10 + e.age * 26, 0.05, tt + e.age, 3, 10)}" fill="none" stroke="#7d9a78" stroke-width="${(2.4 - e.age * 0.6).toFixed(2)}" opacity="${(0.45 * (1 - e.age / 3.2)).toFixed(3)}"/>`).join('');
+    }
+  }
+  BW.define(Breathe);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-sleep",
+  "name": "Sleep Stages",
+  "category": "Time series",
+  "summary": "Last night as a hypnogram: four stage lanes (awake, REM, light, deep) with soft rounded blocks joined by fine transitions, a time axis from lights-out to waking, a score, and per-stage totals. Deep sleep concentrates early and REM late, as it should. Hover or focus to read any period.",
+  "preview": [560, 300],
+  "props": {
+    "start": {"type": "ISO string", "desc": "Sleep start"},
+    "segments": {"type": "{stage:'awake'|'rem'|'light'|'deep', start, end}[]", "desc": "Minutes from start"},
+    "score": {"type": "number", "desc": "Sleep score 0–100"}
+  },
+  "events": {"segmentselect": "{stage, start, end, minutes}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-sleep></fi-sleep>\n<script>s.set({ start:'2026-12-16T23:12:00', score:84, segments:[{stage:'light',start:9,end:31}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const ST = { awake: ['Awake', '#d49a3a', 0], rem: ['REM', '#d98a7a', 1], light: ['Light', '#9db2c6', 2], deep: ['Deep', '#6a5279', 3] };
+  class Sleep extends BW.Widget {
+    static tag = 'fi-sleep';
+    static defaults = { start: '', segments: [], score: 0 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:16px;margin-top:8px}
+.tot .num{font-size:clamp(30px,8cqw,40px);line-height:.9}
+.tot small{display:block;font:500 11.5px/1.3 var(--sans);color:var(--ink3);margin-top:4px}
+.score{margin-left:auto;display:flex;align-items:center;gap:8px}
+.score svg{width:44px;height:44px}
+.score b{font:400 20px/1 var(--serif)}
+.score span{font:500 11px/1.2 var(--sans);color:var(--ink3)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font:500 11.5px/1 var(--sans);color:var(--ink2)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{width:9px;height:9px;border-radius:3px}
+.lg b{font:400 13px var(--serif);color:var(--ink)}
+.ch{flex:1;min-height:0;position:relative;margin-top:10px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%}
+.seg{cursor:pointer}
+.ax{font:500 9.5px var(--sans);fill:var(--ink3)}
+.tip{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:var(--stock);font:500 11px/1.3 var(--sans);padding:5px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">sleep</span><span class="sp"></span><span class="m rg"></span></div>
+        <div class="top"><div class="tot"><span class="num tt"></span><small class="ef"></small></div><div class="score"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--clay)" stroke-width="4"/><circle class="sa" cx="22" cy="22" r="18" fill="none" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" transform="rotate(-90 22 22)" stroke-dasharray="113.1"/></svg><div><b class="sc"></b><span><br>score</span></div></div></div>
+        <div class="lg"></div><div class="ch"><svg role="img"></svg><div class="tip"></div></div>`;
+      this.$('.ch svg').addEventListener('pointerleave', () => { this.$('.tip').style.opacity = 0; this.$$('.seg').forEach((o) => (o.style.opacity = 1)); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    total() { const s = this.props.segments; return s.length ? s[s.length - 1].end - s[0].start : 0; }
+    update() {
+      const p = this.props, sums = { awake: 0, rem: 0, light: 0, deep: 0 };
+      p.segments.forEach((s) => (sums[s.stage] += s.end - s.start));
+      const asleep = sums.rem + sums.light + sums.deep;
+      this.$('.tt').innerHTML = `${Math.floor(asleep / 60)}<span class="u">h</span> ${BW.pad(asleep % 60)}<span class="u">m</span>`;
+      this.$('.ef').textContent = `asleep · ${Math.round((asleep / Math.max(1, this.total())) * 100)}% efficiency`;
+      this.$('.sc').textContent = p.score;
+      this.$('.sa').setAttribute('stroke-dashoffset', (113.1 * (1 - p.score / 100)).toFixed(1));
+      this.$('.lg').innerHTML = Object.entries(ST).map(([k, [l, c]]) => `<span><i style="background:${c}"></i>${l} <b>${Math.floor(sums[k] / 60) ? Math.floor(sums[k] / 60) + 'h ' : ''}${sums[k] % 60}m</b></span>`).join('');
+      if (p.start) { const s = new Date(p.start), e = new Date(s.getTime() + this.total() * 60000); const f = (d) => d.toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' }); this.$('.rg').textContent = `${f(s)} – ${f(e)}`; }
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !h || !p.segments.length) return;
+      const T = this.total(), lane = (h - 18) / 4, X = (m) => (m / T) * w, Y = (st) => ST[st][2] * lane;
+      let g = '';
+      for (let i = 0; i < 4; i++) g += `<line x1="0" x2="${w}" y1="${i * lane + lane / 2}" y2="${i * lane + lane / 2}" stroke="var(--line)" stroke-dasharray="1 4"/>`;
+      // transitions
+      p.segments.forEach((s, i) => { const n = p.segments[i + 1]; if (n) g += `<line x1="${X(s.end)}" x2="${X(s.end)}" y1="${Y(s.stage) + lane / 2}" y2="${Y(n.stage) + lane / 2}" stroke="rgba(80,60,80,.25)" stroke-width="1"/>`; });
+      p.segments.forEach((s, i) => {
+        const x = X(s.start), ww = Math.max(1.5, X(s.end) - x), y = Y(s.stage) + lane * 0.18, hh = lane * 0.64;
+        g += `<rect class="seg" data-i="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${ww.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(5, ww / 2, hh / 2).toFixed(1)}" fill="${ST[s.stage][1]}" tabindex="-1"/>`;
+      });
+      const st = p.start ? new Date(p.start) : null;
+      if (st) { for (let m = 60 - st.getMinutes(); m < T; m += 120) { const d = new Date(st.getTime() + m * 60000); g += `<text class="ax" x="${X(m)}" y="${h - 2}" text-anchor="middle">${d.toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: 'numeric' })}</text>`; } }
+      ['awake', 'rem', 'light', 'deep'].forEach((k, i) => (g += `<text class="ax" x="2" y="${i * lane + lane / 2 - lane * 0.24}" style="font-size:8.5px">${ST[k][0]}</text>`));
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Sleep stages, ${p.segments.length} periods`);
+      svg.querySelectorAll('.seg').forEach((r) => r.addEventListener('pointerenter', () => {
+        const s = p.segments[+r.dataset.i], tip = this.$('.tip');
+        const f = (m) => (st ? new Date(st.getTime() + m * 60000).toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' }) : m);
+        tip.textContent = `${ST[s.stage][0]} · ${s.end - s.start} min · ${f(s.start)}–${f(s.end)}`; tip.style.left = `${BW.clamp(X((s.start + s.end) / 2), 90, w - 90)}px`; tip.style.opacity = 1;
+        svg.querySelectorAll('.seg').forEach((o) => (o.style.opacity = o === r ? 1 : 0.4));
+        this.emit('segmentselect', { stage: s.stage, start: s.start, end: s.end, minutes: s.end - s.start });
+      }));
+    }
+  }
+  BW.define(Sleep);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-steps",
+  "name": "Steps",
+  "category": "Goals & progress",
+  "summary": "Steps so far against the daily goal, with each hour’s steps as soft bars and the running total drawn against yesterday’s pace line, so you can see whether today is ahead. Hover an hour for its count.",
+  "preview": [340, 300],
+  "props": {
+    "hourly": {"type": "number[24]", "desc": "Steps per hour today"},
+    "yesterday": {"type": "number[24]", "desc": "Steps per hour yesterday (pace comparison)"},
+    "total": {"type": "number", "desc": "Steps today (may run ahead of hourly sum)"},
+    "goal": {"type": "number", "desc": "Daily goal"},
+    "hour": {"type": "number", "desc": "Current fractional hour"}
+  },
+  "events": {"hourselect": "{hour, steps}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<fi-steps></fi-steps>\n<script>s.set({ hourly:[…24], yesterday:[…24], total:8210, goal:9000, hour:14.5 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  class Steps extends BW.Widget {
+    static tag = 'fi-steps';
+    static defaults = { hourly: Array(24).fill(0), yesterday: Array(24).fill(0), total: 0, goal: 9000, hour: 12 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+.top .num{font-size:clamp(34px,12cqw,46px);line-height:.9}
+.top .of{font:500 12px/1.3 var(--sans);color:var(--ink3);padding-bottom:4px}
+.top .ic{margin-left:auto;color:var(--ochre);align-self:center}
+.cmp{font:600 12px/1.3 var(--sans);margin-top:6px}
+.cmp.ahead{color:var(--sage)}.cmp.behind{color:var(--terracotta)}
+.ch{flex:1;min-height:0;position:relative;margin-top:8px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:500 9px var(--sans);fill:var(--ink3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">steps</span><span class="sp"></span><span class="m pc"></span></div>
+        <div class="top"><span class="num tv"></span><span class="of"></span><span class="ic">${A.pict('steps', 26, 1.5)}</span></div><div class="cmp"></div>
+        <div class="ch"><svg role="img"></svg></div>`;
+      this.$('.ch svg').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(); const h = Math.floor(((e.clientX - r.left) / r.width) * 24); if (h !== this.hi && h >= 0 && h < 24) { this.hi = h; this.emit('hourselect', { hour: h, steps: this.props.hourly[h] }); this.draw(); } });
+      this.$('.ch svg').addEventListener('pointerleave', () => { this.hi = null; this.draw(); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props;
+      this.$('.tv').textContent = BW.fmt(p.total);
+      this.$('.of').innerHTML = `of ${BW.fmt(p.goal)}<br>${p.total >= p.goal ? 'goal reached' : `${BW.fmt(p.goal - p.total)} to go`}`;
+      this.$('.pc').textContent = `${Math.round((p.total / p.goal) * 100)}%`;
+      const h = Math.floor(p.hour), yUntil = p.yesterday.slice(0, h + 1).reduce((a, b) => a + b, 0);
+      const diff = p.total - yUntil;
+      const c = this.$('.cmp'); c.className = `cmp ${diff >= 0 ? 'ahead' : 'behind'}`; c.textContent = `${diff >= 0 ? '▲' : '▼'} ${BW.fmt(Math.abs(diff))} ${diff >= 0 ? 'ahead of' : 'behind'} yesterday`;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !h) return;
+      const bw = w / 24, base = h - 14, maxB = Math.max(1200, ...p.hourly), maxC = Math.max(p.goal * 1.1, p.total, p.yesterday.reduce((a, b) => a + b, 0));
+      let g = '';
+      // cumulative curves
+      const cum = (arr, upto) => { let s = 0; const pts = [[0, base]]; for (let i = 0; i < Math.min(24, upto); i++) { s += arr[i]; pts.push([(i + 1) * bw, base - (s / maxC) * (base - 6)]); } return pts; };
+      const gy = base - (p.goal / maxC) * (base - 6);
+      g += `<line x1="0" x2="${w}" y1="${gy}" y2="${gy}" stroke="var(--ochre)" stroke-dasharray="3 3" stroke-width="1"/><text class="ax" x="${w}" y="${gy - 4}" text-anchor="end">goal</text>`;
+      const yd = cum(p.yesterday, 24);
+      g += `<path d="${yd.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--ink3)" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+      p.hourly.forEach((v, i) => {
+        if (i > p.hour) { g += `<rect x="${i * bw + bw * 0.2}" y="${base - 2}" width="${bw * 0.6}" height="2" rx="1" fill="var(--clay)"/>`; return; }
+        const hh = Math.max(2, (v / maxB) * (base * 0.5));
+        g += `<rect x="${(i * bw + bw * 0.2).toFixed(1)}" y="${(base - hh).toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(3, bw * 0.3)}" fill="${this.hi === i ? 'var(--ochre)' : 'rgba(212,154,58,.42)'}"/>`;
+      });
+      const td = cum(p.hourly, Math.floor(p.hour) + 1);
+      if (td.length > 1) { const last = td[td.length - 1]; last[1] = base - (p.total / maxC) * (base - 6); last[0] = Math.min(w, p.hour * bw + bw * 0.5); }
+      g += `<path d="${BW.smoothPath(td, 0.4)}" fill="none" stroke="var(--terracotta)" stroke-width="2.2" stroke-linecap="round"/>`;
+      const end = td[td.length - 1];
+      g += `<circle cx="${end[0]}" cy="${end[1]}" r="4" fill="var(--stock)" stroke="var(--terracotta)" stroke-width="2"/>`;
+      [0, 6, 12, 18].forEach((x) => (g += `<text class="ax" x="${x * bw}" y="${h}">${x}h</text>`));
+      if (this.hi != null && this.hi <= p.hour) g += `<text class="ax" x="${BW.clamp(this.hi * bw + bw / 2, 20, w - 20)}" y="10" text-anchor="middle" style="fill:var(--ink);font-weight:600">${BW.fmt(p.hourly[this.hi])} steps · ${this.hi}–${this.hi + 1}h</text>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `${p.total} steps today, goal ${p.goal}`);
+    }
+  }
+  BW.define(Steps);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-route",
+  "name": "Run Route & Splits",
+  "category": "Spatial & maps",
+  "summary": "Today’s run drawn around its landscape: the path is pigmented by pace (ochre easy → terracotta fast), start and finish marked, kilometre beads along the way. Beneath, the elevation profile is a scrubber — drag along it and a runner marker moves on the map while pace, heart rate and elevation read out. Splits sit to the side with bars relative to the average.",
+  "preview": [680, 340],
+  "props": {
+    "points": {"type": "{x, y, km, ele, pace, hr}[]", "desc": "Track points (x,y in any planar units; pace min/km)"},
+    "splits": {"type": "{km, pace, hr, gain}[]", "desc": "Per-km splits"},
+    "name": {"type": "string", "desc": "Activity name"},
+    "date": {"type": "ISO string", "desc": "Start time"}
+  },
+  "events": {"scrub": "{km, pace, hr, ele} or null"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-route></fi-route>\n<script>r.set({ name:'Reservoir loop', points:[…], splits:[…] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const pace = (m) => `${Math.floor(m)}:${BW.pad(Math.round((m % 1) * 60))}`;
+  const lerpC = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  class Route extends BW.Widget {
+    static tag = 'fi-route';
+    static defaults = { points: [], splits: [], name: '', date: '' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:1fr auto;gap:10px 18px;margin-top:10px}
+.map{position:relative;min-height:0;border-radius:20px;overflow:hidden;background:#efe7da;box-shadow:inset 0 0 0 1px var(--line)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.side{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;min-height:0}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.kp b{display:block;font:400 22px/1 var(--serif);font-variant-numeric:tabular-nums}
+.kp span{font:500 10.5px/1.3 var(--sans);color:var(--ink3)}
+.sp-list{margin-top:12px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+.sl{display:grid;grid-template-columns:18px 38px 1fr 30px;align-items:center;gap:6px;font:500 11px/1 var(--sans);color:var(--ink2)}
+.sl b{font:400 13px var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.sl i{height:6px;border-radius:3px;background:var(--clay);position:relative;overflow:hidden}
+.sl i em{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.sl.on{color:var(--ink)}
+.ele{position:relative;height:64px;cursor:ew-resize;touch-action:none}
+.ele svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.read{position:absolute;left:12px;top:10px;background:rgba(251,248,242,.92);border-radius:12px;padding:7px 10px;font:500 11px/1.35 var(--sans);color:var(--ink2);box-shadow:0 4px 12px -6px rgba(80,50,30,.3);opacity:0;transition:opacity .2s;pointer-events:none}
+.read b{font:400 15px var(--serif);color:var(--ink)}
+@container (max-width:560px){.body{grid-template-columns:1fr;grid-template-rows:1fr auto auto}.side{grid-row:auto;grid-column:1}.sp-list{display:none}.kp{grid-template-columns:repeat(4,1fr)}.kp b{font-size:17px}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">morning run</span><span class="sp"></span><span class="m nm"></span></div>
+        <div class="body"><div class="map"><svg role="img"></svg><div class="read"></div></div>
+          <div class="side"><div class="kp"></div><div class="sp-list"></div></div>
+          <div class="ele" role="slider" tabindex="0" aria-label="Scrub along the run"><svg></svg></div></div>`;
+      const ele = this.$('.ele');
+      const go = (e) => { const r = ele.getBoundingClientRect(); this.scrub(BW.clamp((e.clientX - r.left) / r.width)); };
+      BW.drag(ele, { start: go, move: go, end: () => {} });
+      ele.addEventListener('pointermove', (e) => { if (e.buttons === 0) go(e); });
+      ele.addEventListener('pointerleave', (e) => { if (e.buttons === 0) this.scrub(null); });
+      ele.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.02, ArrowLeft: -0.02 }[e.key]; if (d) { e.preventDefault(); this.scrub(BW.clamp((this.f ?? 0) + d)); } });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, pts = p.points; if (!pts.length) return;
+      const km = pts[pts.length - 1].km, mins = pts.reduce((a, q, i) => a + (i ? (q.km - pts[i - 1].km) * q.pace : 0), 0);
+      let gain = 0; pts.forEach((q, i) => { if (i && q.ele > pts[i - 1].ele) gain += q.ele - pts[i - 1].ele; });
+      this.$('.nm').textContent = `${p.name}${p.date ? ' · ' + new Date(p.date).toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }) : ''}`;
+      this.$('.kp').innerHTML = `<div><b>${km.toFixed(2)}</b><span>kilometres</span></div><div><b>${Math.floor(mins / 60) ? Math.floor(mins / 60) + ':' : ''}${BW.pad(Math.floor(mins % 60))}:${BW.pad(Math.round((mins % 1) * 60))}</b><span>moving time</span></div>
+        <div><b>${pace(mins / km)}</b><span>avg pace /km</span></div><div><b>${Math.round(gain)} m</b><span>elevation gain</span></div>`;
+      const avg = p.splits.reduce((a, s) => a + s.pace, 0) / Math.max(1, p.splits.length);
+      this.$('.sp-list').innerHTML = p.splits.map((s) => `<div class="sl" data-k="${s.km}"><span>${s.km}</span><b>${pace(s.pace)}</b><i><em style="width:${BW.clamp(0.5 + (avg - s.pace) * 1.2, 0.08, 1) * 100}%;background:${this.col(s.pace)}"></em></i><span>${s.hr}</span></div>`).join('');
+      this.draw();
+    }
+    col(pc) { const t = BW.clamp((5.6 - pc) / 0.9); return `rgb(${lerpC([212, 154, 58], [176, 72, 38], t)})`; }
+    draw() {
+      const p = this.props, pts = p.points, svg = this.$('.map svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !pts.length) return;
+      const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const s = Math.min((w - 40) / (x1 - x0), (h - 40) / (y1 - y0)), ox = (w - (x1 - x0) * s) / 2, oy = (h - (y1 - y0) * s) / 2;
+      const X = (x) => ox + (x - x0) * s, Y = (y) => oy + (y - y0) * s;
+      this.X = X; this.Y = Y;
+      const cx = X((x0 + x1) / 2), cy = Y((y0 + y1) / 2);
+      let g = `<defs><filter id="rsh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+      // reservoir water body inside the loop + parkland
+      g += `<path d="${A.blob(cx, cy, Math.min(w, h) * 0.2, 0.25, 0, 8, 8)}" fill="#c9d6dd"/><path d="${A.blob(cx, cy, Math.min(w, h) * 0.2, 0.25, 0, 8, 8)}" fill="none" stroke="#adc0ca" stroke-width="1.2"/>`;
+      const tr = BW.rng(3);
+      for (let i = 0; i < 70; i++) { const a = tr() * BW.TAU, r = (0.32 + tr() * 0.4) * Math.min(w, h) * 0.75; const tx = cx + Math.cos(a) * r * 1.3, ty = cy + Math.sin(a) * r * 0.85; if (tx > 6 && tx < w - 6 && ty > 6 && ty < h - 6) g += `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(2 + tr() * 3).toFixed(1)}" fill="#a9bba0" opacity="${(0.45 + tr() * 0.4).toFixed(2)}"/>`; }
+      g += `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)}`).join('')}" fill="none" stroke="#5a3a24" stroke-width="7" opacity=".15" filter="url(#rsh)" transform="translate(1 2)"/>`;
+      for (let i = 1; i < pts.length; i++) g += `<line x1="${X(pts[i - 1].x).toFixed(1)}" y1="${Y(pts[i - 1].y).toFixed(1)}" x2="${X(pts[i].x).toFixed(1)}" y2="${Y(pts[i].y).toFixed(1)}" stroke="${this.col(pts[i].pace)}" stroke-width="4.2" stroke-linecap="round"/>`;
+      p.splits.forEach((sp) => { const q = pts.find((x) => x.km >= sp.km); if (q && sp.km < pts[pts.length - 1].km - 0.1) g += `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="6.5" fill="var(--stock)" stroke="var(--ink)" stroke-width="1"/><text x="${X(q.x)}" y="${Y(q.y) + 2.8}" text-anchor="middle" style="font:600 7.5px var(--sans);fill:var(--ink)">${sp.km}</text>`; });
+      g += `<g transform="translate(${X(pts[0].x)} ${Y(pts[0].y)})"><circle r="8" fill="var(--ink)"/><path d="M-2.5 -3.5v7M-2.5 -3.5h5.5l-1.5 1.8 1.5 1.8h-5.5" fill="none" stroke="var(--stock)" stroke-width="1.3" stroke-linejoin="round"/></g>`;
+      g += `<g class="runner" opacity="0"><circle r="11" fill="rgba(196,98,58,.25)"/><circle r="5.5" fill="var(--terracotta)" stroke="#fff" stroke-width="2"/></g>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `${p.name} route map`);
+      // elevation
+      const es = this.$('.ele svg'), ew = es.clientWidth, eh = es.clientHeight, T = pts[pts.length - 1].km;
+      const el0 = Math.min(...pts.map((q) => q.ele)) - 4, el1 = Math.max(...pts.map((q) => q.ele)) + 4;
+      const EX = (k) => (k / T) * ew, EY = (e) => eh - 12 - ((e - el0) / (el1 - el0)) * (eh - 18);
+      const prof = pts.filter((_, i) => i % 3 === 0).map((q) => [EX(q.km), EY(q.ele)]);
+      let eg = `<path d="${BW.smoothPath(prof)}L${ew} ${eh - 12}L0 ${eh - 12}Z" fill="rgba(125,154,120,.25)"/><path d="${BW.smoothPath(prof)}" fill="none" stroke="var(--sage)" stroke-width="1.6"/>`;
+      for (let k = 1; k < T; k++) eg += `<line x1="${EX(k)}" x2="${EX(k)}" y1="${eh - 12}" y2="${eh - 8}" stroke="var(--ink3)"/><text x="${EX(k)}" y="${eh}" text-anchor="middle" style="font:500 8.5px var(--sans);fill:var(--ink3)">${k}</text>`;
+      eg += `<g class="cur" opacity="0"><line y1="0" y2="${eh - 12}" stroke="var(--ink)" stroke-width="1"/><circle r="3.5" fill="var(--terracotta)" stroke="#fff" stroke-width="1.5"/></g>`;
+      es.innerHTML = eg; this.EX = EX; this.EY = EY;
+    }
+    scrub(f) {
+      this.f = f;
+      const pts = this.props.points, runner = this.$('.runner'), cur = this.$('.ele .cur'), rd = this.$('.read');
+      if (!pts.length || !runner) return;
+      if (f == null) { runner.setAttribute('opacity', 0); cur.setAttribute('opacity', 0); rd.style.opacity = 0; this.$$('.sl').forEach((x) => x.classList.remove('on')); this.emit('scrub', null); return; }
+      const k = f * pts[pts.length - 1].km; let i = pts.findIndex((q) => q.km >= k); if (i < 0) i = pts.length - 1;
+      const q = pts[i];
+      runner.setAttribute('transform', `translate(${this.X(q.x).toFixed(1)} ${this.Y(q.y).toFixed(1)})`); runner.setAttribute('opacity', 1);
+      cur.setAttribute('transform', `translate(${this.EX(q.km).toFixed(1)} 0)`); cur.querySelector('circle').setAttribute('cy', this.EY(q.ele).toFixed(1)); cur.setAttribute('opacity', 1);
+      rd.innerHTML = `<b>${q.km.toFixed(2)} km</b><br>${pace(q.pace)} /km · ${q.hr} bpm · ${Math.round(q.ele)} m`; rd.style.opacity = 1;
+      this.$$('.sl').forEach((x) => x.classList.toggle('on', +x.dataset.k === Math.ceil(q.km || 0.01)));
+      this.$('.ele').setAttribute('aria-valuenow', q.km.toFixed(2));
+      this.emit('scrub', { km: q.km, pace: q.pace, hr: q.hr, ele: q.ele });
+    }
+  }
+  BW.define(Route);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-recovery",
+  "name": "Recovery",
+  "category": "Goals & progress",
+  "summary": "Readiness as a clay pebble that fills like a vessel — the surface gently sways — with the score in serif at its centre and a plain-language recommendation. Contributors (HRV against baseline, resting heart rate, sleep, recent strain, mindful minutes) show which way each pushes today.",
+  "preview": [340, 340],
+  "props": {
+    "score": {"type": "number", "desc": "Readiness 0–100"},
+    "hrv": {"type": "number", "desc": "HRV ms (last night)"},
+    "hrvBase": {"type": "number", "desc": "HRV baseline ms"},
+    "rhr": {"type": "number", "desc": "Resting HR"},
+    "rhrBase": {"type": "number", "desc": "Resting HR baseline"},
+    "sleepScore": {"type": "number", "desc": "Sleep score"},
+    "strain": {"type": "number", "desc": "Acute training load"},
+    "mindful": {"type": "number", "desc": "Mindful minutes today"}
+  },
+  "events": {"contributorselect": "{key}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-recovery></fi-recovery>\n<script>r.set({ score:72, hrv:58, hrvBase:52, rhr:54, rhrBase:56, sleepScore:84, strain:88 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  class Recovery extends BW.Widget {
+    static tag = 'fi-recovery';
+    static defaults = { score: 70, hrv: 50, hrvBase: 50, rhr: 55, rhrBase: 55, sleepScore: 80, strain: 80, mindful: 0 };
+    static styles = A.CSS + `
+.top{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:6px}
+.peb{width:clamp(96px,36cqw,132px);aspect-ratio:1;position:relative}
+.peb svg{width:100%;height:100%;overflow:visible}
+.peb .num{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(30px,11cqw,40px);color:var(--ink)}
+.rec b{display:block;font:italic 400 18px/1.15 var(--serif)}
+.rec span{display:block;font:500 12px/1.35 var(--sans);color:var(--ink2);margin-top:4px}
+.cs{margin-top:auto;display:flex;flex-direction:column;gap:7px}
+.c{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:baseline;font:500 12px/1 var(--sans);color:var(--ink2);text-align:left;width:100%;padding:2px 0}
+.c b{font:400 14px var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.c em{font-style:normal;font-size:11px;min-width:42px;text-align:right}
+.c em.up{color:var(--sage)}.c em.dn{color:var(--terracotta)}.c em.eq{color:var(--ink3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">recovery</span><span class="sp"></span><span class="m">this morning</span></div>
+        <div class="top"><div class="peb"><svg viewBox="-60 -60 120 120" aria-hidden="true"><defs><clipPath id="pc"><path class="shape"/></clipPath>
+          <linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb79a"/><stop offset="1" stop-color="#6f8d6b"/></linearGradient>
+          <radialGradient id="ph" cx=".3" cy=".25" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="4" cy="52" rx="40" ry="5" fill="#5a3a24" opacity=".13"/>
+          <path class="shape" fill="#ebe1d4"/><g clip-path="url(#pc)"><path class="liq" fill="url(#pw)"/></g><path class="shape hl" fill="url(#ph)"/><path class="shape" fill="none" stroke="rgba(90,60,40,.18)" stroke-width="1"/></svg><span class="num sc"></span></div>
+          <div class="rec"><b class="rt"></b><span class="rs"></span></div></div>
+        <div class="cs"></div>`;
+      const d = A.blob(0, 0, 50, 0.1, 0.4, 6, 8);
+      this.$$('.shape').forEach((el) => el.setAttribute('d', d));
+      this.level = new BW.Spring(0, { k: 30, c: 9 });
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      this.$('.sc').textContent = Math.round(p.score);
+      const [t, s] = p.score >= 75 ? ['Ready to push', 'Your body has bounced back. A hard session will land well.'] : p.score >= 55 ? ['Steady', 'Train as planned, keep intensity honest.'] : ['Take it easy', 'Favour an easy session or rest; sleep early.'];
+      this.$('.rt').textContent = t; this.$('.rs').textContent = s;
+      const rows = [
+        ['hrv', 'HRV', `${p.hrv} ms`, p.hrv - p.hrvBase, 'ms', 1], ['rhr', 'Resting HR', `${p.rhr} bpm`, p.rhr - p.rhrBase, 'bpm', -1],
+        ['sleep', 'Sleep', `${p.sleepScore}`, p.sleepScore - 80, '', 1], ['strain', 'Strain, 7 days', `${p.strain}`, p.strain - 80, '', -1],
+      ];
+      if (p.mindful) rows.push(['mindful', 'Mindful today', `${p.mindful} min`, p.mindful, 'min', 1]);
+      this.$('.cs').innerHTML = rows.map(([k, l, v, d, u, good]) => { const cls = Math.abs(d) < 1 ? 'eq' : d * good > 0 ? 'up' : 'dn'; return `<button class="c" data-k="${k}"><span>${l}</span><b>${v}</b><em class="${cls}">${Math.abs(d) < 1 ? '—' : (d > 0 ? '+' : '−') + Math.abs(Math.round(d)) + (u ? ' ' + u : '')}</em></button>`; }).join('');
+      this.$$('.c').forEach((b) => b.addEventListener('click', () => this.emit('contributorselect', { key: b.dataset.k })));
+      this.level.to(p.score / 100); if (this.reducedMotion) this.level.set(p.score / 100);
+      this.setAttribute('aria-label', `Recovery ${Math.round(p.score)}: ${t}`);
+      this.paint(0);
+    }
+    paint(t) {
+      const lv = this.level.x, y = 50 - lv * 100, amp = this.reducedMotion ? 0 : 2.2;
+      let d = `M-60 ${y}`;
+      for (let x = -60; x <= 60; x += 6) d += `L${x} ${(y + Math.sin(x * 0.08 + t * 1.6) * amp + Math.sin(x * 0.15 - t * 1.1) * amp * 0.5).toFixed(2)}`;
+      this.$('.liq').setAttribute('d', d + 'L60 60L-60 60Z');
+    }
+    tick(t, dt) { this.level.step(dt); this.paint(t); }
+  }
+  BW.define(Recovery);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-spo2",
+  "name": "Blood Oxygen",
+  "category": "Live vitals",
+  "summary": "Overnight blood-oxygen saturation as a dot field against the healthy band (95–100%), with the average, range and any dips called out. Dips below the alert threshold are ringed in terracotta. Hover for the exact reading and time.",
+  "preview": [340, 340],
+  "props": {
+    "samples": {"type": "{min, v}[]", "desc": "Minutes since start and SpO₂ %"},
+    "start": {"type": "ISO string", "desc": "Recording start"},
+    "alert": {"type": "number", "desc": "Dip threshold %"}
+  },
+  "events": {"sampleselect": "{v, time}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-spo2></fi-spo2>\n<script>o.set({ start:'2026-12-16T23:12', samples:[{min:0, v:96.8}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  class Spo2 extends BW.Widget {
+    static tag = 'fi-spo2';
+    static defaults = { samples: [], start: '', alert: 94 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+.top .num{font-size:clamp(36px,13cqw,48px);line-height:.9}
+.top .ic{margin-left:auto;color:var(--slate)}
+.sub{font:500 12px/1.4 var(--sans);color:var(--ink2);margin-top:6px}
+.sub b{font:400 14px var(--serif);color:var(--ink)}
+.ch{flex:1;min-height:0;position:relative;margin-top:10px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:500 9px var(--sans);fill:var(--ink3)}
+.rd{position:absolute;right:0;top:-2px;font:500 11px/1.2 var(--sans);color:var(--ink2);text-align:right}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">blood oxygen</span><span class="sp"></span><span class="m">overnight</span></div>
+        <div class="top"><span class="num av"></span><span class="ic">${A.pict('drop', 26, 1.5)}</span></div><div class="sub"></div>
+        <div class="ch"><svg role="img"></svg><div class="rd"></div></div>`;
+      this.$('.ch svg').addEventListener('pointermove', (e) => this.hover(e));
+      this.$('.ch svg').addEventListener('pointerleave', () => { this.hi = null; this.$('.rd').textContent = ''; this.draw(); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const s = this.props.samples; if (!s.length) return;
+      const vs = s.map((x) => x.v), avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+      const dips = s.filter((x) => x.v < this.props.alert).length;
+      this.$('.av').innerHTML = `${avg.toFixed(0)}<span class="u">% avg</span>`;
+      this.$('.sub').innerHTML = `Range <b>${Math.min(...vs).toFixed(0)}–${Math.max(...vs).toFixed(0)}%</b> · ${dips ? `<b>${dips}</b> brief dip${dips > 1 ? 's' : ''} below ${this.props.alert}%` : 'no dips'}`;
+      this.draw();
+    }
+    hover(e) {
+      const s = this.props.samples, r = this.$('.ch svg').getBoundingClientRect(), T = s[s.length - 1].min;
+      const m = ((e.clientX - r.left) / r.width) * T;
+      let bi = 0; s.forEach((x, i) => { if (Math.abs(x.min - m) < Math.abs(s[bi].min - m)) bi = i; });
+      this.hi = bi;
+      const t = this.props.start ? new Date(new Date(this.props.start).getTime() + s[bi].min * 60000) : null;
+      this.$('.rd').innerHTML = `<b>${s[bi].v}%</b> · ${t ? t.toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' }) : ''}`;
+      this.emit('sampleselect', { v: s[bi].v, time: t && t.toISOString() });
+      this.draw();
+    }
+    draw() {
+      const p = this.props, s = p.samples, svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !h || !s.length) return;
+      const lo = 90, hi = 100, T = s[s.length - 1].min, X = (m) => (m / T) * w, Y = (v) => (h - 14) * (1 - (v - lo) / (hi - lo));
+      let g = `<rect x="0" y="${Y(100)}" width="${w}" height="${Y(95) - Y(100)}" rx="8" fill="rgba(79,108,134,.08)"/>`;
+      [90, 95, 100].forEach((v) => (g += `<text class="ax" x="${w}" y="${Y(v) - 3}" text-anchor="end">${v}</text>`));
+      g += `<line x1="0" x2="${w}" y1="${Y(p.alert)}" y2="${Y(p.alert)}" stroke="var(--terracotta)" stroke-dasharray="2 3" opacity=".6"/>`;
+      s.forEach((x, i) => {
+        const dip = x.v < p.alert, on = this.hi === i;
+        g += `<circle cx="${X(x.min).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="${on ? 4.2 : dip ? 3.4 : 2.4}" fill="${dip ? 'var(--terracotta)' : 'var(--slate)'}" opacity="${on || dip ? 1 : 0.55 + (x.v - 94) * 0.07}"/>`;
+        if (dip) g += `<circle cx="${X(x.min).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="7" fill="none" stroke="var(--terracotta)" stroke-width="1" opacity=".5"/>`;
+      });
+      if (p.start) { const st = new Date(p.start); for (let m = 60 - st.getMinutes(); m < T; m += 180) g += `<text class="ax" x="${X(m)}" y="${h - 1}" text-anchor="middle">${new Date(st.getTime() + m * 60000).toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: 'numeric' })}</text>`; }
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Overnight blood oxygen, ${s.length} readings`);
+    }
+  }
+  BW.define(Spo2);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-plan",
+  "name": "Training Week",
+  "category": "Planning",
+  "summary": "The week’s sessions as seven tiles — drawn pictogram, title, duration and load. Today is lifted; tap a past or present session to mark it done (a sage seal presses in), and the week’s completed-load bar fills to match. Future sessions can be previewed but not completed.",
+  "preview": [680, 260],
+  "props": {
+    "plan": {"type": "{day:0–6, date, type:'run'|'ride'|'strength'|'yoga'|'swim'|'walk'|'rest', title, mins, load, done}[]", "desc": "Monday-first week"},
+    "today": {"type": "number", "desc": "Index of today (0 = Monday)"}
+  },
+  "events": {"toggle": "{day, done}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-plan></fi-plan>\n<script>p.set({ today:2, plan:[{day:0,type:'run',title:'Easy run',mins:40,load:62,done:true}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  const TC = { run: '#c4623a', ride: '#d49a3a', strength: '#4f6c86', yoga: '#7d9a78', swim: '#5f8ca8', walk: '#9fb39a', rest: '#a1978c' };
+  class Plan extends BW.Widget {
+    static tag = 'fi-plan';
+    static defaults = { plan: [], today: 0 };
+    static styles = A.CSS + `
+.days{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+.d{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 9px;border-radius:18px;text-align:left;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px var(--line);transition:transform .25s cubic-bezier(.3,1.4,.5,1),box-shadow .25s,background .25s;min-width:0}
+.d:hover:not([disabled]){background:rgba(255,255,255,.8)}
+.d.today{background:#fff;box-shadow:0 12px 22px -14px rgba(120,76,46,.55),0 0 0 1.5px var(--ink);transform:translateY(-3px)}
+.d[disabled]{cursor:default}
+.d.future{opacity:.72}
+.d .dw{font:600 10.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.d .dn{font:400 15px/1 var(--serif);color:var(--ink)}
+.d .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;margin:6px 0 4px}
+.d .tt{font:600 11.5px/1.2 var(--sans);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d .mn{font:500 10.5px/1 var(--sans);color:var(--ink3);margin-top:auto}
+.seal{position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--sage);color:#fff;display:grid;place-items:center;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.d.done .seal{transform:scale(1)}
+.d.done .ic{filter:saturate(.6) brightness(1.05)}
+.wk{display:flex;align-items:center;gap:12px;margin-top:12px;font:500 12px/1 var(--sans);color:var(--ink2)}
+.wk b{font:400 15px var(--serif);color:var(--ink)}
+.wk .bar{flex:1;height:7px;border-radius:4px;background:var(--clay);overflow:hidden}
+.wk .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--sage),#5f7f5b);transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+@container (max-width:560px){.days{grid-template-columns:repeat(7,92px);overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 6px;margin:8px -4px 0;scrollbar-width:none}.d{scroll-snap-align:start}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">training week</span><span class="sp"></span><span class="m rng"></span></div><div class="days"></div>
+        <div class="wk"><span><b class="dl"></b> of <b class="pl"></b> load</span><div class="bar"><i></i></div><span class="ss"></span></div>`;
+      this.update();
+    }
+    update() {
+      const p = this.props, box = this.$('.days');
+      if (box.childElementCount !== p.plan.length) {
+        box.innerHTML = '';
+        p.plan.forEach((s) => {
+          const b = BW.h('button.d', { 'data-day': s.day });
+          b.innerHTML = `<span class="dw"></span><span class="dn"></span><span class="ic" style="background:${TC[s.type]}">${A.pict(s.type, 20, 1.8)}</span><span class="tt"></span><span class="mn"></span><span class="seal">${A.pict('check', 13, 2.6)}</span>`;
+          b.addEventListener('click', () => {
+            const cur = this.props.plan.find((x) => x.day === s.day);
+            if (!cur || cur.day > this.props.today || cur.type === 'rest') return;
+            const done = !cur.done;
+            this.set({ plan: this.props.plan.map((x) => (x.day === s.day ? { ...x, done } : x)) });
+            if (done && !this.reducedMotion) b.querySelector('.seal').animate([{ transform: 'scale(1.8) rotate(-30deg)', opacity: 0 }, { transform: 'scale(.9) rotate(0)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,0,.3,1)' });
+            this.emit('toggle', { day: s.day, done });
+          });
+          box.append(b);
+        });
+      }
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      p.plan.forEach((s, i) => {
+        const b = box.children[i], d = new Date(s.date);
+        b.className = `d ${s.day === p.today ? 'today' : ''} ${s.day > p.today ? 'future' : ''} ${s.done ? 'done' : ''}`;
+        b.disabled = s.day > p.today || s.type === 'rest';
+        b.querySelector('.dw').textContent = s.day === p.today ? 'Today' : d.toLocaleDateString(lang, { weekday: 'short' });
+        b.querySelector('.dn').textContent = d.getDate();
+        b.querySelector('.tt').textContent = s.title;
+        b.querySelector('.mn').textContent = s.mins ? `${s.mins} min · ${s.load}` : 'recover';
+        b.setAttribute('aria-pressed', String(!!s.done));
+        b.setAttribute('aria-label', `${d.toLocaleDateString(lang, { weekday: 'long' })}: ${s.title}${s.mins ? `, ${s.mins} minutes` : ''}${s.done ? ', done' : ''}`);
+      });
+      if (!this._scrolled && box.scrollWidth > box.clientWidth + 4 && box.children[p.today]) { this._scrolled = true; requestAnimationFrame(() => (box.scrollLeft = Math.max(0, box.children[p.today].offsetLeft - box.clientWidth / 2 + 46))); }
+      const plan = p.plan.reduce((a, s) => a + s.load, 0), done = p.plan.filter((s) => s.done).reduce((a, s) => a + s.load, 0);
+      this.$('.dl').textContent = done; this.$('.pl').textContent = plan;
+      this.$('.bar i').style.transform = `scaleX(${BW.clamp(done / Math.max(1, plan)).toFixed(3)})`;
+      this.$('.ss').textContent = `${p.plan.filter((s) => s.done).length}/${p.plan.filter((s) => s.type !== 'rest').length} sessions`;
+      if (p.plan.length) { const a = new Date(p.plan[0].date), z = new Date(p.plan[p.plan.length - 1].date); this.$('.rng').textContent = `${a.toLocaleDateString(lang, { day: 'numeric', month: 'short' })} – ${z.toLocaleDateString(lang, { day: 'numeric', month: 'short' })}`; }
+    }
+  }
+  BW.define(Plan);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fi-load",
+  "name": "Training Load",
+  "category": "Time series",
+  "summary": "Four weeks of daily training load as pebble-topped stems, with the 7-day (acute) and 28-day (chronic) averages drawn through them. The acute:chronic ratio reads out against a sweet-spot band (0.8–1.3): below is detraining, above is injury risk. Marking a workout done elsewhere moves today’s stem and the ratio.",
+  "preview": [680, 260],
+  "props": {
+    "daily": {"type": "number[]", "desc": "Daily load, oldest first (28 values)"},
+    "acute": {"type": "number", "desc": "7-day weighted load"},
+    "chronic": {"type": "number", "desc": "28-day weighted load"}
+  },
+  "events": {"dayselect": "{index, load}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fi-load></fi-load>\n<script>l.set({ daily:[…28], acute:88, chronic:76 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FitArt;
+  class Load extends BW.Widget {
+    static tag = 'fi-load';
+    static defaults = { daily: [], acute: 0, chronic: 0 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:150px 1fr;gap:18px;margin-top:10px}
+.ratio .num{font-size:40px;line-height:.9}
+.ratio .st{font:600 12.5px/1.2 var(--sans);margin-top:6px}
+.ratio .sb{font:500 11.5px/1.35 var(--sans);color:var(--ink3);margin-top:4px}
+.scale{position:relative;height:8px;border-radius:4px;margin-top:12px;background:linear-gradient(90deg,#9db2c6 0 25%,#7d9a78 25% 62.5%,#d49a3a 62.5% 81%,#c4623a 81%)}
+.scale i{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--stock);transition:left .8s cubic-bezier(.3,1.3,.5,1)}
+.sl{display:flex;justify-content:space-between;font:500 9px/1 var(--sans);color:var(--ink3);margin-top:5px}
+.ch{position:relative;min-height:0}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lgd{position:absolute;right:0;top:-2px;display:flex;gap:12px;font:500 10.5px/1 var(--sans);color:var(--ink2)}
+.lgd span{display:inline-flex;align-items:center;gap:5px}
+.lgd i{width:14px;height:2.5px;border-radius:2px}
+@container (max-width:520px){.body{grid-template-columns:1fr}.ratio{display:flex;gap:14px;align-items:flex-end}.scale,.sl{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">training load</span><span class="sp"></span><span class="m">28 days</span></div>
+        <div class="body"><div class="ratio"><div class="num rv"></div><div><div class="st"></div><div class="sb"></div></div><div class="scale"><i></i></div><div class="sl"><span>0.5</span><span>0.8</span><span>1.3</span><span>1.5</span><span>2</span></div></div>
+          <div class="ch"><svg role="img"></svg><div class="lgd"><span><i style="background:var(--terracotta)"></i>7-day</span><span><i style="background:var(--slate)"></i>28-day</span></div></div></div>`;
+      this.$('.ch svg').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.floor(((e.clientX - r.left) / r.width) * this.props.daily.length); if (i !== this.hi && i >= 0 && i < this.props.daily.length) { this.hi = i; this.emit('dayselect', { index: i, load: this.props.daily[i] }); this.draw(); } });
+      this.$('.ch svg').addEventListener('pointerleave', () => { this.hi = null; this.draw(); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, r = p.chronic ? p.acute / p.chronic : 0;
+      this.$('.rv').textContent = r.toFixed(2);
+      const [st, sb, c] = r < 0.8 ? ['Detraining', 'Load is falling below your base.', 'var(--slate)'] : r <= 1.3 ? ['Sweet spot', 'Building fitness at a sustainable rate.', 'var(--sage)'] : r <= 1.5 ? ['Stretching', 'Ramp is steep — watch recovery.', 'var(--ochre)'] : ['High risk', 'Spike in load; ease off for a few days.', 'var(--terracotta)'];
+      this.$('.st').textContent = st; this.$('.st').style.color = c; this.$('.sb').textContent = `${sb} Acute ${p.acute} · chronic ${p.chronic}.`;
+      const pos = BW.clamp((r - 0.5) / 1.5);
+      this.$('.scale i').style.left = `calc(${(pos * 100).toFixed(1)}% - 1.5px)`;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight, d = p.daily;
+      if (!w || !h || !d.length) return;
+      const n = d.length, bw = w / n, top = Math.max(180, ...d), base = h - 14, Y = (v) => base - (v / top) * (base - 18);
+      let g = '';
+      for (let i = 0; i < n; i += 7) g += `<rect x="${i * bw}" y="10" width="${bw * 7}" height="${base - 10}" fill="${(i / 7) % 2 ? 'rgba(120,90,60,.035)' : 'transparent'}"/>`;
+      d.forEach((v, i) => {
+        const x = i * bw + bw / 2, on = this.hi === i, today = i === n - 1;
+        g += `<line x1="${x}" x2="${x}" y1="${base}" y2="${Y(v)}" stroke="${today ? 'var(--terracotta)' : 'rgba(90,70,50,.28)'}" stroke-width="${on ? 2 : 1.2}"/>`;
+        g += `<circle cx="${x}" cy="${Y(v)}" r="${v > 110 ? 4.2 : v > 60 ? 3.4 : 2.6}" fill="${today ? 'var(--terracotta)' : on ? 'var(--ink)' : '#b9ab9b'}"/>`;
+      });
+      const ew = (k) => { let a = d[0]; return d.map((v) => (a = a + (v - a) * (2 / (k + 1)))); };
+      const ac = ew(7).map((v, i) => [i * bw + bw / 2, Y(v)]), ch = ew(28).map((v, i) => [i * bw + bw / 2, Y(v)]);
+      g += `<path d="${BW.smoothPath(ch)}" fill="none" stroke="var(--slate)" stroke-width="2" stroke-linecap="round"/>`;
+      g += `<path d="${BW.smoothPath(ac)}" fill="none" stroke="var(--terracotta)" stroke-width="2.2" stroke-linecap="round"/>`;
+      g += `<text x="${w - 2}" y="${h}" text-anchor="end" style="font:500 9px var(--sans);fill:var(--ink3)">today</text><text x="0" y="${h}" style="font:500 9px var(--sans);fill:var(--ink3)">4 weeks ago</text>`;
+      if (this.hi != null) g += `<text x="${BW.clamp(this.hi * bw + bw / 2, 30, w - 30)}" y="${Y(d[this.hi]) - 10}" text-anchor="middle" style="font:600 10px var(--sans);fill:var(--ink)">${d[this.hi]}</text>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Training load, acute ${p.acute}, chronic ${p.chronic}`);
+    }
+  }
+  BW.define(Load);
+})();
+
+</script><script>
+/*
+ * Collection 03 · Fitness — demonstration data & physiology simulation.
+ *
+ * SIMULATED, not medical data. A beat scheduler emits heartbeats with natural
+ * variability; while a breathing session runs, heart rate follows the breath
+ * (respiratory sinus arrhythmia: faster on the inhale, slower on the exhale).
+ * Daily summaries, a night of sleep, a morning run and 28 days of training
+ * load are generated from seeded noise so every widget tells the same story.
+ */
+(function () {
+  const { rng, noise, clamp } = BW;
+  const R = rng(7);
+  const now = new Date();
+  const hourNow = now.getHours() + now.getMinutes() / 60;
+  const MAXHR = 188, REST = 54;
+
+  /* ---- today: hourly activity (minutes), steps, kcal */
+  const activity = [], steps = [], yesterday = [];
+  for (let h = 0; h < 24; h++) {
+    const awake = h >= 7 && h <= 22;
+    const base = awake ? 6 + 10 * Math.max(0, noise(h * 0.4, 3)) : 0;
+    const run = h === 7 ? 42 : 0, walk = h === 12 || h === 18 ? 18 : 0;
+    activity.push(h <= hourNow ? Math.round(clamp(base + run + walk + R() * 6, 0, 60)) * (h < Math.floor(hourNow) ? 1 : hourNow % 1) : 0);
+    steps.push(h <= hourNow ? Math.round((awake ? 180 + R() * 520 : R() * 30) + (h === 7 ? 6200 : 0) + walk * 95) * (h < Math.floor(hourNow) ? 1 : hourNow % 1) : 0);
+    yesterday.push(Math.round((awake ? 260 + R() * 620 : R() * 20) + (h === 17 ? 3200 : 0)));
+  }
+  activity.forEach((v, i) => (activity[i] = Math.round(v)));
+  steps.forEach((v, i) => (steps[i] = Math.round(v)));
+  const stepsTotal = () => steps.reduce((a, b) => a + b, 0);
+
+  /* ---- last night: hypnogram (cycles of ~90 min, deep early, REM late) */
+  const sleepStart = new Date(now); sleepStart.setDate(now.getDate() - (now.getHours() < 8 ? 1 : 0)); sleepStart.setHours(23, 12, 0, 0);
+  if (now.getHours() >= 8) sleepStart.setDate(now.getDate() - 1);
+  const segs = []; let t = 0; const total = 7 * 60 + 52;
+  segs.push({ stage: 'awake', start: 0, end: 9 }); t = 9;
+  let cyc = 0;
+  while (t < total - 10) {
+    const deepLen = Math.max(4, Math.round((36 - cyc * 9) * (0.8 + R() * 0.4)));
+    const remLen = Math.round((10 + cyc * 8) * (0.8 + R() * 0.4));
+    const lightA = Math.round(18 + R() * 14), lightB = Math.round(10 + R() * 10);
+    for (const [stage, len] of [['light', lightA], ['deep', deepLen], ['light', lightB], ['rem', remLen]]) {
+      if (t >= total) break;
+      const e = Math.min(total, t + len); segs.push({ stage, start: t, end: e }); t = e;
+    }
+    if (R() < 0.35 && t < total - 20) { segs.push({ stage: 'awake', start: t, end: t + 3 + Math.round(R() * 5) }); t = segs[segs.length - 1].end; }
+    cyc++;
+  }
+  segs.push({ stage: 'awake', start: t, end: total + 4 });
+  const spo2 = []; for (let m = 0; m < total; m += 8) spo2.push({ min: m, v: +(96.4 + noise(m * 0.03, 9) * 2.4 - (R() < 0.04 ? 2.5 : 0)).toFixed(1) });
+
+  /* ---- morning run: loop around the reservoir, 7.2 km */
+  const route = []; const N = 360;
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * BW.TAU;
+    const r = 1 + 0.22 * noise(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 2) + 0.08 * Math.sin(a * 3);
+    route.push([Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.8]);
+  }
+  let dist = [0]; for (let i = 1; i <= N; i++) dist.push(dist[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
+  const scaleKm = 7.2 / dist[N];
+  const runPts = route.map((p, i) => {
+    const km = dist[i] * scaleKm, ele = 42 + 18 * noise(km * 0.6, 4) + 6 * Math.sin(km * 1.3);
+    const pace = 5.2 + 0.35 * noise(km * 0.9, 11) + (i > N * 0.85 ? -0.35 : 0); // min/km
+    return { x: p[0], y: p[1], km: +km.toFixed(3), ele: +ele.toFixed(1), pace: +pace.toFixed(2), hr: Math.round(148 + (6 - pace) * 22 + noise(km, 2) * 6) };
+  });
+  // pace adjusts with grade
+  runPts.forEach((p, i) => { if (i) { const g = (p.ele - runPts[i - 1].ele) / ((p.km - runPts[i - 1].km) * 1000 || 1); p.pace = +(p.pace + clamp(g, -0.08, 0.08) * 6).toFixed(2); } });
+  const splits = []; for (let k = 1; k <= 7; k++) { const pts = runPts.filter((p) => p.km > k - 1 && p.km <= k); splits.push({ km: k, pace: +(pts.reduce((a, b) => a + b.pace, 0) / pts.length).toFixed(2), hr: Math.round(pts.reduce((a, b) => a + b.hr, 0) / pts.length), gain: Math.round(Math.max(0, pts[pts.length - 1].ele - pts[0].ele)) }); }
+
+  /* ---- week plan & training load */
+  const monday = new Date(now); monday.setHours(0, 0, 0, 0); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const todayIdx = (now.getDay() + 6) % 7;
+  const plan = [
+    { type: 'run', title: 'Easy run', mins: 40, load: 62 }, { type: 'strength', title: 'Strength', mins: 45, load: 48 }, { type: 'run', title: 'Intervals 6×800', mins: 55, load: 110 },
+    { type: 'yoga', title: 'Mobility', mins: 30, load: 18 }, { type: 'ride', title: 'Tempo ride', mins: 70, load: 96 }, { type: 'run', title: 'Long run', mins: 95, load: 140 }, { type: 'rest', title: 'Rest', mins: 0, load: 0 },
+  ].map((p, i) => ({ ...p, day: i, date: new Date(monday.getTime() + i * 86400000).toISOString(), done: i < todayIdx && p.type !== 'rest' ? R() > 0.15 : false }));
+  const loadHist = []; for (let d = 27; d >= 0; d--) loadHist.push(Math.round(clamp(55 + 45 * noise(d * 0.35, 5) + (d % 7 === 1 ? 50 : 0) + (d % 7 === 6 ? -40 : 0), 0, 180)));
+  const ewma = (arr, n) => arr.reduce((a, v) => a + (v - a) * (2 / (n + 1)), arr[0]);
+
+  /* ---- live heart */
+  const state = { bpm: 72, hrv: 58, breathing: null, steps: stepsTotal(), trend: [], beats: 0 };
+  for (let m = 60; m > 0; m--) state.trend.push(Math.round(68 + noise(m * 0.12, 1) * 9 + (hourNow - m / 60 < 7.8 && hourNow - m / 60 > 7 ? 70 : 0)));
+
+  function createFeed() {
+    const subs = new Set(), beatSubs = new Set();
+    let timer = 0, beatT = 0, tickT = 0, minuteT = 0;
+    const feed = {
+      state,
+      on(fn) { subs.add(fn); fn(feed.snap()); return () => subs.delete(fn); },
+      onBeat(fn) { beatSubs.add(fn); return () => beatSubs.delete(fn); },
+      snap() {
+        const acute = ewma(loadHist, 7), chronic = ewma(loadHist, 28);
+        const recov = clamp(Math.round(78 - (acute - chronic) * 0.6 + (state.hrv - 52) * 0.4 + (state.mindful || 0) * 0.5), 1, 99);
+        return {
+          bpm: Math.round(state.bpm), maxHr: MAXHR, restHr: REST, trend: state.trend.slice(),
+          day: { activity, hour: hourNow, move: { v: 380 + Math.round(state.steps * 0.022), goal: 560 }, steps: { v: state.steps, goal: 9000 }, stand: { v: Math.min(12, Math.floor(hourNow) - 6), goal: 12 } },
+          steps: { hourly: steps, yesterday, total: state.steps, goal: 9000, hour: hourNow },
+          sleep: { start: sleepStart.toISOString(), segments: segs, score: 84 }, spo2: { samples: spo2, start: sleepStart.toISOString() },
+          run: { points: runPts, splits, date: new Date(now.getTime() - (hourNow - 7.2) * 3600000).toISOString(), name: 'Reservoir loop' },
+          plan: plan.map((p) => ({ ...p })), today: todayIdx,
+          load: { daily: loadHist.slice(), acute: Math.round(acute), chronic: Math.round(chronic) },
+          recovery: { score: recov, hrv: state.hrv, hrvBase: 52, rhr: REST, rhrBase: 56, sleepScore: 84, strain: Math.round(acute), mindful: state.mindful || 0 },
+        };
+      },
+      emit() { const s = feed.snap(); subs.forEach((f) => f(s)); },
+      start() {
+        if (timer) return;
+        let last = performance.now();
+        const loop = () => {
+          const nowp = performance.now(), dt = (nowp - last) / 1000; last = nowp;
+          beatT -= dt; tickT += dt; minuteT += dt;
+          // target heart rate: rest drift, or RSA-coupled during guided breathing
+          let target = 70 + noise(nowp * 0.00005, 3) * 6;
+          if (state.breathing) { const b = state.breathing(); target = 62 + (b.phase === 'in' ? 6 * b.k : b.phase === 'out' ? 6 * (1 - b.k) - 2 : b.phase === 'holdIn' ? 6 : -2); }
+          state.bpm += (target - state.bpm) * Math.min(1, dt * (state.breathing ? 1.6 : 0.3));
+          if (beatT <= 0) {
+            const rr = 60 / state.bpm * (1 + (R() - 0.5) * 0.06);
+            beatT = rr; state.beats++;
+            beatSubs.forEach((f) => f({ bpm: state.bpm, rr }));
+          }
+          if (tickT > 1) { tickT = 0; if (R() < 0.3) { state.steps += Math.round(R() * 14); steps[Math.floor(hourNow)] += 0; } feed.emit(); }
+          if (minuteT > 10) { minuteT = 0; state.trend.push(Math.round(state.bpm)); state.trend.shift(); }
+          timer = requestAnimationFrame(loop);
+        };
+        timer = requestAnimationFrame(loop);
+      },
+      stop() { cancelAnimationFrame(timer); timer = 0; },
+      command(cmd, arg) {
+        if (cmd === 'breathing') state.breathing = arg; // fn returning {phase, k} or null
+        if (cmd === 'mindful') state.mindful = (state.mindful || 0) + arg;
+        if (cmd === 'workout') { const p = plan[arg.day]; if (p) { p.done = arg.done; loadHist[loadHist.length - 1] += arg.done ? p.load : -p.load; loadHist[loadHist.length - 1] = Math.max(0, loadHist[loadHist.length - 1]); } }
+        feed.emit();
+      },
+    };
+    return feed;
+  }
+
+  const wire = {
+    'fi-heart': (el, f) => { f.on((s) => el.set({ bpm: s.bpm, maxHr: s.maxHr, restHr: s.restHr, trend: s.trend })); f.onBeat((b) => el.beat && el.beat(b)); },
+    'fi-day': (el, f) => f.on((s) => el.set(s.day)),
+    'fi-steps': (el, f) => f.on((s) => el.set(s.steps)),
+    'fi-sleep': (el, f) => el.set(f.snap().sleep),
+    'fi-spo2': (el, f) => el.set(f.snap().spo2),
+    'fi-route': (el, f) => el.set(f.snap().run),
+    'fi-recovery': (el, f) => f.on((s) => el.set(s.recovery)),
+    'fi-plan': (el, f) => { f.on((s) => el.set({ plan: s.plan, today: s.today })); el.addEventListener('toggle', (e) => f.command('workout', e.detail)); },
+    'fi-load': (el, f) => f.on((s) => el.set(s.load)),
+    'fi-breathe': (el, f) => {
+      el.addEventListener('sessionstart', () => f.command('breathing', () => el.phaseInfo()));
+      el.addEventListener('sessionend', (e) => { f.command('breathing', null); if (e.detail.completed) f.command('mindful', Math.round(e.detail.seconds / 60)); });
+    },
+  };
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 03 · Fitness — composition wiring.
+ * Breathing drives heart rate (RSA coupling in the simulation); live heart rate is shown in the breathing widget;
+ * marking a workout done raises today's load, which moves the load ratio and the recovery estimate. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.on((s) => $('fi-breathe').set({ bpm: s.bpm }));
+  const h1 = document.querySelector('.top h1');
+  if (h1) h1.textContent = `${new Date().toLocaleDateString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { weekday: 'long' })}, gently`;
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

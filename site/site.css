@@ -121,6 +121,7 @@ a { color: inherit; }
 .hp-cat .hp-item:not([hidden],.hp-wide-item), .hp-cat .hp-item-txt { display:flex; flex-direction:column; }
 .hp-cat .hp-item-txt { flex:1; }
 .hp-cat .hp-item-txt .hp-tags { margin-top:auto; padding-top:10px; }
+.hp-cat:lang(zh) .hp-item-txt .hp-tag { padding-inline: 5px; }
 .hp-tile {
   position: relative; aspect-ratio: 20 / 17; display: grid; place-items: center; overflow: hidden;
   border-radius: 16px; background: radial-gradient(120% 90% at 50% 30%, #181818, #0d0d0d 70%);
@@ -242,6 +243,9 @@ a { color: inherit; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 22px;
   background: var(--bg2); text-decoration: none; transition: background .2s;
 }
+/* Let the last type fill the remaining columns in the 11-item catalogue. */
+@media (min-width: 1001px) { .hp-type:last-child:nth-child(11) { grid-column: 2 / -1; } }
+@media (min-width: 641px) and (max-width: 1000px) { .hp-type:last-child:nth-child(11) { grid-column: 1 / -1; } }
 .hp-type:hover { background: var(--chip); }
 .hp-type b { font-size: 16px; font-weight: 600; }
 .hp-type-r > span { font-family: var(--mono); font-size: 12.5px; color: var(--fg3); }
@@ -624,3 +628,14 @@ a { color: inherit; }
 
 #c-pop{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:375px){#c-pop>a{padding:12px 8px;gap:9px}#c-pop small{font-size:11px}}
+
+/* In the model filter, use the spare pair of columns for a closer view. */
+.hp-cat:has([data-type="models"][aria-pressed="true"]) #grid {
+  grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:44px;
+}
+.hp-cat:has([data-type="models"][aria-pressed="true"]) #grid .hp-tile > .stage {
+  width:100%; height:100%; zoom:1;
+}
+@container (max-width:540px) {
+  .hp-cat:has([data-type="models"][aria-pressed="true"]) #grid {grid-template-columns:1fr}
+}

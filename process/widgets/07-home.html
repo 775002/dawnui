@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Home</title>
+
+<style>
+/* Collection 07 · Smart home — clay pastel tokens. */
+:root{
+  --hm-ink:#3d3a36; --hm-ink-2:#7b756d; --hm-ink-3:#aaa39a; --hm-tile:#fbf8f3; --hm-tile-2:#f3ede4; --hm-page:#ebe3d8; --hm-line:rgba(90,70,50,.1);
+  --hm-sage:#8fae96; --hm-peach:#f0b58f; --hm-lav:#b7acd9; --hm-sky:#9cc3dc; --hm-butter:#f2d27a; --hm-warn:#e0745a;
+  --hm-font:Optima,"Candara","Segoe UI",system-ui,sans-serif; --hm-radius:30px;
+  --play-bg:#ebe3d8; --play-fg:#3d3a36; --art-bg:#f3ede4;
+}
+
+/* Collection 07 · Smart home — soft clay tiles on a warm plaster wall. */
+html{background:var(--hm-page)}
+body{margin:0;min-height:100vh;color:var(--hm-ink);font-family:var(--hm-font);background:radial-gradient(90% 60% at 20% 0%,#f6f0e8,transparent 70%),var(--hm-page)}
+.wrap{max-width:1460px;margin:0 auto;padding:30px clamp(14px,2.8vw,44px) 56px}
+.top{display:flex;align-items:baseline;gap:14px;margin:0 8px 20px}
+.top h1{margin:0;font:600 24px/1 var(--hm-font);letter-spacing:.01em}
+.top .w{font:400 13px var(--hm-font);color:var(--hm-ink-3)}
+.top .sp{flex:1}
+.top .sim{font:600 11px var(--hm-font);color:var(--hm-ink-3);padding:6px 10px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--hm-line)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:320px 320px 310px 300px;
+  grid-template-areas:
+   "hm hm hm hm hm hm li li li th th th"
+   "hm hm hm hm hm hm sc sc sc cu cu cu"
+   "va va va va se se se se lo lo lo lo"
+   "en en en en en ai ai ai ro ro ro ro"}
+.bento>*{min-width:0;min-height:0}
+hm-home{grid-area:hm}hm-light{grid-area:li}hm-thermo{grid-area:th}hm-scenes{grid-area:sc}hm-curtains{grid-area:cu}hm-vacuum{grid-area:va}
+hm-security{grid-area:se}hm-lock{grid-area:lo}hm-energy{grid-area:en}hm-air{grid-area:ai}hm-rooms{grid-area:ro}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:600px 320px 320px 310px 310px 300px 300px;
+    grid-template-areas:"hm hm hm hm hm hm" "li li li th th th" "sc sc sc cu cu cu" "va va va se se se" "lo lo lo ai ai ai" "en en en en en en" "ro ro ro ro ro ro"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  hm-home{height:480px}hm-light{height:340px}hm-thermo{height:340px}hm-scenes{height:320px}hm-curtains{height:320px}hm-vacuum{height:300px}
+  hm-security{height:380px}hm-lock{height:330px}hm-energy{height:300px}hm-air{height:320px}hm-rooms{height:320px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Smart Home" data-zh-document-title="智能家居">
+<div class="wrap">
+  <header class="top"><h1>Rua das Flores, 14</h1><span class="w">home</span><span class="sp"></span><span class="sim" title="Devices on this page are simulated; no real home is connected">Simulated home</span></header>
+  <main class="bento">
+    <hm-home></hm-home><hm-light></hm-light><hm-thermo></hm-thermo><hm-scenes></hm-scenes><hm-curtains></hm-curtains>
+    <hm-vacuum></hm-vacuum><hm-security></hm-security><hm-lock></hm-lock><hm-energy></hm-energy><hm-air></hm-air><hm-rooms></hm-rooms>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Home": "家庭", "Simulated home": "模拟智能家居", "Devices on this page are simulated; no real home is connected": "本页设备均为模拟设备", "Living room": "客厅", "Kitchen": "厨房", "Bedroom": "卧室", "Bathroom": "浴室", "{0:n} lights on · door {1}": "{0} 盏灯开启 · 门{1}", "Home model. {0}. Selected: {1}": "家居模型。{0}。已选择{1}。", "Light": "灯光", "Lights": "灯光", "Warm": "暖色", "Cool": "冷色", "Light on": "灯已开", "Light off": "灯已关", "Brightness": "亮度", "Colour temperature": "色温", "{0:n} percent": "{0}%", "{0} light on at {1:n} percent, {2:n} kelvin": "{0}灯已开启，亮度 {1}%，色温 {2} 开尔文", "{0} light {1}": "{0}灯{1}", "Climate": "温控", "{0:n}% · out {1:n}°": "湿度 {0}% · 室外 {1}°", "Holding": "恒温中", "Heat": "制热", "Cooling to": "制冷至", "Heating to": "制热至", "Target temperature": "目标温度", "Scenes": "场景", "custom": "自定义", "Morning": "晨间", "Soft light, curtains open, heat to 21.5°": "柔光，拉开窗帘，升温至 21.5°", "Away": "离家", "Lights off, eco 17°, lock, arm, clean": "关灯，节能温度 17°，锁门、设防并打扫", "Movie": "观影", "Dim warm living room, curtains closed": "客厅调至暖色低亮度，关闭窗帘", "Night": "夜间", "Bedside glow, lock, arm perimeter, 19°": "打开床头灯，锁门、外围设防，设为 19°", "Curtains": "窗帘", "Closed": "已关闭", "Half": "半开", "Curtain opening": "窗帘开度", "{0:n} percent open": "打开 {0}%", "Robot vacuum": "扫地机器人", "Docked": "已回充", "Docked · charging": "已回座充电", "Clean living room": "清扫客厅", "Dock": "返回底座", "Cleaning": "清扫中", "Paused": "已暂停", "Returning to dock": "正在返回底座", "Robot vacuum {0}, {1:n} percent of living room cleaned": "扫地机器人{0}，已清扫客厅的 {1}%", "Security": "安防", "door locked": "门已锁", "door unlocked": "门已解锁", "Bedroom window": "卧室窗户", "perimeter not sealed": "外围未封闭", "cannot fully arm": "无法完全设防", "{0} open — {1}": "{0}打开 · {1}", "Front door": "大门", "Balcony window": "阳台窗户", "Hall motion": "走廊活动", "Clear": "未发现异常", "PORCH": "门廊", "Parcel left at door": "包裹已放在门口", "· {0:n} min ago": "· {0} 分钟前", "Alarm mode": "设防模式", "Porch camera snapshot": "门廊摄像头快照", "battery {0:n}%": "电量 {0}%", "Locked": "已锁", "Unlocked": "已解锁", "Auto-lock after {0:n} min": "{0} 分钟后自动上锁", "Unlocked with code": "密码解锁", "Auto-lock": "自动上锁", "Lock door": "锁门", "Unlock door": "解锁大门", "Motion": "检测到活动", "hallway": "走廊", "App": "应用", "Scene": "场景", "Energy": "用电", "right now": "当前", "≈ {0} so far": "目前约 {0}", "Heating": "供暖", "Lighting": "照明", "Other": "其他", "Energy use by hour and circuit": "按小时和回路统计用电", "Air purifier": "空气净化器", "Filter": "滤芯", "Purifier power": "净化器开关", "Excellent": "优", "Good": "良好", "Fair": "一般", "Poor": "较差", "on, speed {0:n}": "已开，风速 {0} 挡", "Purifier {0}; PM2.5 {1:n}, {2}": "净化器{0}；PM2.5 {1}，空气质量{2}", "Rooms": "房间", "Room": "房间", "Temp": "温度", "Humid.": "湿度", "Ventilate {0} — CO₂ above {1:n} ppm": "{0}二氧化碳超过 {1} ppm，建议通风", "{0} active": "{0}已启用"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 07 · Smart home — isometric diorama kit & clay material.
+ *
+ * World units: 1 = 0.5 m. Isometric projection (30°): x runs down-right,
+ * y runs down-left, z up. `box()` emits three shaded faces (top/left/right)
+ * lit from the upper left; furniture is composed from boxes, prisms and
+ * ellipses and depth-sorted with the painter's algorithm.
+ */
+(function () {
+  const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+  const P = {
+    ink: '#3d3a36', ink2: '#7b756d', ink3: '#aaa39a', floor: '#ead9c2', floorLine: '#dcc7ab', wall: '#f4eee6', wallL: '#e8dfd2', wallR: '#efe7dc', wallTop: '#fbf8f3',
+    sage: '#8fae96', peach: '#f0b58f', lav: '#b7acd9', sky: '#9cc3dc', butter: '#f2d27a', wood: '#c9a27a', woodD: '#a9825c', linen: '#f7f2ea', plant: '#7fa77a', plantD: '#5f8a5b', metal: '#c9ccd0', dark: '#5b5f66',
+  };
+  /** shade a hex colour by factor (<1 darker) */
+  function sh(hex, f) { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v * f))).toString(16).padStart(2, '0')).join(''); }
+  function makeIso(scale = 14, ox = 0, oy = 0) {
+    const pt = (x, y, z = 0) => [ox + (x - y) * C30 * scale, oy + (x + y) * S30 * scale - z * scale];
+    const poly = (pts, fill, extra = '') => `<path d="M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z" fill="${fill}" ${extra}/>`;
+    /** box at (x,y,z) size (w along x, d along y, h up). Visible faces: top, front-left (y+d plane), front-right (x+w plane). */
+    function box(x, y, z, w, d, h, color, o = {}) {
+      const t = [pt(x, y, z + h), pt(x + w, y, z + h), pt(x + w, y + d, z + h), pt(x, y + d, z + h)];
+      const l = [pt(x, y + d, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x, y + d, z + h)];
+      const r = [pt(x + w, y, z), pt(x + w, y + d, z), pt(x + w, y + d, z + h), pt(x + w, y, z + h)];
+      const st = o.stroke ? `stroke="${o.stroke}" stroke-width="${o.sw || 0.6}" stroke-linejoin="round"` : '';
+      return `<g ${o.cls ? `class="${o.cls}"` : ''}>${poly(l, o.l || sh(color, 0.86), st)}${poly(r, o.r || sh(color, 0.74), st)}${poly(t, o.t || color, st)}</g>`;
+    }
+    /** flat quad on the floor plane */
+    const floorQuad = (x, y, w, d, fill, z = 0, extra = '') => poly([pt(x, y, z), pt(x + w, y, z), pt(x + w, y + d, z), pt(x, y + d, z)], fill, extra);
+    /** wall segment along x (on plane y) or along y (on plane x) */
+    const wallX = (x, y, w, h, fill, z = 0) => poly([pt(x, y, z), pt(x + w, y, z), pt(x + w, y, z + h), pt(x, y, z + h)], fill);
+    const wallY = (x, y, d, h, fill, z = 0) => poly([pt(x, y, z), pt(x, y + d, z), pt(x, y + d, z + h), pt(x, y, z + h)], fill);
+    /** iso ellipse (circle lying on a horizontal plane) */
+    function disc(cx, cy, z, r, fill, extra = '') { const [x, y] = pt(cx, cy, z); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r * scale * C30 * 1.414).toFixed(1)}" ry="${(r * scale * S30 * 1.414).toFixed(1)}" fill="${fill}" ${extra}/>`; }
+    /** vertical cylinder */
+    function cyl(cx, cy, z, r, h, color) {
+      const [bx, by] = pt(cx, cy, z), [tx, ty] = pt(cx, cy, z + h), rx = r * scale * C30 * 1.414, ry = r * scale * S30 * 1.414;
+      return `<path d="M${(bx - rx).toFixed(1)} ${by.toFixed(1)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 0 ${(bx + rx).toFixed(1)} ${by.toFixed(1)}L${(tx + rx).toFixed(1)} ${ty.toFixed(1)}L${(tx - rx).toFixed(1)} ${ty.toFixed(1)}Z" fill="${sh(color, 0.82)}"/>
+        <path d="M${(bx).toFixed(1)} ${(by + ry).toFixed(1)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 0 ${(bx + rx).toFixed(1)} ${by.toFixed(1)}L${(tx + rx).toFixed(1)} ${ty.toFixed(1)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${tx.toFixed(1)} ${(ty + ry).toFixed(1)}Z" fill="${sh(color, 0.7)}"/>
+        <ellipse cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${color}"/>`;
+    }
+    return { pt, poly, box, floorQuad, wallX, wallY, disc, cyl, scale };
+  }
+
+  /* Drawn device glyphs for controls */
+  const I = {
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.7-1.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    leave: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4"/>',
+    shield: '<path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/>',
+    fan: '<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C12 6 14 4 16 4.6c2 .7 1 4-3 6.4M13.6 12.6c4 .6 5.8 2.8 5 4.6-.8 1.8-4 .6-5.8-3M10.6 13c-2.5 3.4-5 3.8-6 2.2-1-1.6 1.5-4 5.6-4"/>',
+    flame: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 4-6 4-10 3 2 3.5 4.5 3 6.5 1-.6 2-2 2-3.5 2 1.8 4 4.2 4 7 0 3.4-2.5 6-6.5 6z"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+    auto: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>',
+    door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="14.5" cy="12" r="1"/>',
+    window: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>',
+    motion: '<circle cx="12" cy="6" r="2"/><path d="M9 21l2-6 3 2v4M8 12l3-3 3 3 3 1"/>',
+    cam: '<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  };
+  const icon = (k, s = 18, sw = 1.7) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+  /** colour temperature (K) → sRGB hex (Tanner Helland approximation) */
+  function kelvin(k) {
+    const t = k / 100; let r, g, b;
+    r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332);
+    g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755);
+    b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
+    return '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  }
+
+  const CSS = `
+:host{--ink:var(--hm-ink,${P.ink});--ink2:var(--hm-ink-2,${P.ink2});--ink3:var(--hm-ink-3,${P.ink3});--tile:var(--hm-tile,#fbf8f3);--tile2:var(--hm-tile-2,#f3ede4);--line:var(--hm-line,rgba(90,70,50,.1));
+  --sage:var(--hm-sage,${P.sage});--peach:var(--hm-peach,${P.peach});--lav:var(--hm-lav,${P.lav});--sky:var(--hm-sky,${P.sky});--butter:var(--hm-butter,${P.butter});--warn:var(--hm-warn,#e0745a);
+  --f:var(--hm-font,Optima,"Candara","Segoe UI",system-ui,sans-serif);--r:var(--hm-radius,30px);
+  color:var(--ink);font:400 13px/1.35 var(--f);--bw-state-bg:color-mix(in srgb,var(--tile) 88%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--sage);--bw-state-font:var(--f)}
+.bw-surface{border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(165deg,var(--tile),var(--tile2));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,95,70,.05),0 1px 2px rgba(120,95,70,.08),0 26px 40px -26px rgba(120,90,60,.45)}
+.hd{display:flex;align-items:center;gap:8px;flex:none}
+.hd .t{font:600 14px/1 var(--f);letter-spacing:.01em}
+.hd .sp{flex:1}
+.hd .m{font:400 12px/1 var(--f);color:var(--ink3)}
+.num{font-family:var(--f);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}
+.u{font-size:.42em;color:var(--ink3);margin-left:.12em}
+.chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:17px;font:600 12.5px/1 var(--f);color:var(--ink);background:#fff;box-shadow:0 0 0 1px var(--line),0 3px 8px -4px rgba(120,90,60,.35);transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .25s,color .25s,box-shadow .25s}
+.chip:hover{transform:translateY(-1px)}
+.chip:active{transform:scale(.97)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 6px 14px -6px rgba(61,58,54,.6)}
+.tog{position:relative;width:46px;height:28px;border-radius:14px;background:#e6ddd1;box-shadow:inset 0 1px 3px rgba(90,70,50,.2);transition:background .25s;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(90,70,50,.3);transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.tog[aria-checked=true]{background:var(--sage)}
+.tog[aria-checked=true]::after{transform:translateX(18px)}
+`;
+  window.HomeArt = { P, sh, makeIso, icon, kelvin, CSS };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-home",
+  "name": "Home Diorama",
+  "category": "Spatial & maps",
+  "summary": "The flat as an isometric clay miniature with the walls cut away: furniture in every room, lights that pool on the floor in their own colour temperature and brightness, curtains that draw across the windows, the robot vacuum crossing the living room in real time, a radiator that shimmers when heating, the purifier’s ring glowing by speed and the front-door lock LED. After dark the whole model dims and only lit rooms glow. Tap a room to select it; double-tap to switch its light.",
+  "preview": [720, 620],
+  "props": {
+    "rooms": {"type": "Record<key,{name, light:{on,bri,k}, curtain:0–1|null}>", "desc": "living, kitchen, bedroom, bath"},
+    "selected": {"type": "string", "desc": "Selected room key"},
+    "night": {"type": "number", "desc": "Darkness 0 (day) … 1 (night)"},
+    "vacuum": {"type": "{x, y, state}", "desc": "Robot position in plan units (1 = 0.5 m)"},
+    "locked": {"type": "boolean", "desc": "Front-door lock"},
+    "hvac": {"type": "'heating'|'cooling'|'idle'", "desc": "Climate activity"},
+    "purifier": {"type": "number", "desc": "Purifier speed 0–3"}
+  },
+  "events": {"roomselect": "{room}", "lighttoggle": "{room, on}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<hm-home></hm-home>\n<script>home.set({ rooms, selected:'living', night:.2 })<\/script>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt, P = H.P;
+  const W = 20, D = 16, WALL = 6, PART = 2.1;
+  class Home extends BW.Widget {
+    static tag = 'hm-home';
+    static defaults = { rooms: {}, selected: 'living', night: 0, vacuum: { x: 1.2, y: 15.4, state: 'docked' }, locked: true, hvac: 'idle', purifier: 2, scene: null };
+    static styles = H.CSS + `
+.stage{flex:1;min-height:0;position:relative;margin:4px -10px -6px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.hit{fill:transparent;cursor:pointer}
+.hit:focus{outline:none}
+.tag{pointer-events:none;transition:opacity .3s}
+.dyn{transition:opacity .6s}
+.foot{display:flex;gap:6px;flex-wrap:wrap}
+.foot .chip{height:30px;font-size:12px;padding:0 11px}
+.foot .chip i{width:8px;height:8px;border-radius:50%;background:#d8cfc3;transition:background .3s,box-shadow .3s}
+.foot .chip.lit i{background:var(--c,#f2d27a);box-shadow:0 0 6px var(--c,#f2d27a)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Home</span><span class="sp"></span><span class="m st"></span></div><div class="stage"><svg role="img"></svg></div><div class="foot"></div>`;
+      const s = 16, iso = (this.iso = H.makeIso(s, D * 0.866 * s + 20, WALL * s + 18));
+      this.vb = [0, 0, (W + D) * 0.866 * s + 40, (W + D) * 0.5 * s + WALL * s + 40];
+      const svg = this.$('svg'); svg.setAttribute('viewBox', this.vb.join(' '));
+      svg.innerHTML = `<defs><filter id="hb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="hb2"><feGaussianBlur stdDeviation="2"/></filter></defs>
+        <g class="base"></g><g class="night dyn"></g><g class="glows"></g><g class="furn"></g><g class="over"></g><g class="hits"></g><g class="tags"></g>`;
+      this.drawBase();
+      this.drawHits();
+      this.update(Object.keys(this.props));
+    }
+    drawBase() {
+      const { box, floorQuad, wallX, wallY, pt, poly } = this.iso;
+      let g = '';
+      // ground shadow & plinth slab
+      g += poly([pt(-0.8, -0.8, -0.8), pt(W + 0.8, -0.8, -0.8), pt(W + 0.8, D + 0.8, -0.8), pt(-0.8, D + 0.8, -0.8)], '#d9c8b2');
+      g += box(-0.6, -0.6, -0.8, W + 1.2, D + 1.2, 0.8, '#efe5d7', { l: '#e1d3c0', r: '#d6c6b0' });
+      // floors: oak planks (living, bedroom), tiles (kitchen, bath)
+      g += floorQuad(0, 0, W, D, P.floor);
+      for (let y = 7.5; y < D; y += 1) g += `<path d="M${pt(0, y).join(' ')}L${pt(W, y).join(' ')}" stroke="${P.floorLine}" stroke-width=".6"/>`;
+      for (let y = 0.5; y < 7; y += 1) g += `<path d="M${pt(0, y).join(' ')}L${pt(8, y).join(' ')}" stroke="${P.floorLine}" stroke-width=".6"/>`;
+      g += floorQuad(8, 0, 5, 7, '#e3e8ea'); g += floorQuad(13, 0, 7, 7, '#efe6da');
+      for (let i = 9; i < 13; i++) g += `<path d="M${pt(i, 0).join(' ')}L${pt(i, 7).join(' ')}" stroke="#d3dadd" stroke-width=".6"/>`;
+      for (let j = 1; j < 7; j++) g += `<path d="M${pt(8, j).join(' ')}L${pt(13, j).join(' ')}" stroke="#d3dadd" stroke-width=".6"/>`;
+      for (let i = 14; i < 20; i++) g += `<path d="M${pt(i, 0).join(' ')}L${pt(i, 7).join(' ')}" stroke="#e2d6c6" stroke-width=".6"/>`;
+      for (let j = 1; j < 7; j++) g += `<path d="M${pt(13, j).join(' ')}L${pt(20, j).join(' ')}" stroke="#e2d6c6" stroke-width=".6"/>`;
+      // back walls with skirting and windows
+      g += wallX(0, 0, W, WALL, P.wallR); g += wallY(0, 0, D, WALL, P.wallL);
+      g += wallX(0, 0, W, 0.25, '#e2d8ca'); g += wallY(0, 0, D, 0.25, '#d9cfc1');
+      g += box(-0.3, -0.3, WALL, W + 0.3, 0.3, 0.25, P.wallTop); g += box(-0.3, 0, WALL, 0.3, D, 0.25, P.wallTop);
+      const win = (x0, x1, z0, z1, alongY) => alongY ? `${wallY(0.02, x0, x1 - x0, z1 - z0, '#cfe2ec', z0)}<path d="M${pt(0.03, (x0 + x1) / 2, z0).join(' ')}L${pt(0.03, (x0 + x1) / 2, z1).join(' ')}M${pt(0.03, x0, (z0 + z1) / 2).join(' ')}L${pt(0.03, x1, (z0 + z1) / 2).join(' ')}" stroke="#fff" stroke-width="1.6"/>` :
+        `${wallX(x0, 0.02, x1 - x0, z1 - z0, '#cfe2ec', z0)}<path d="M${pt((x0 + x1) / 2, 0.03, z0).join(' ')}L${pt((x0 + x1) / 2, 0.03, z1).join(' ')}M${pt(x0, 0.03, (z0 + z1) / 2).join(' ')}L${pt(x1, 0.03, (z0 + z1) / 2).join(' ')}" stroke="#fff" stroke-width="1.6"/>`;
+      g += `<g class="sky">${win(2, 6, 2, 4.8)}${win(15, 18.5, 2.6, 4.8)}${win(9.5, 14.5, 1.8, 4.8, true)}</g>`;
+      // wall art & thermostat
+      g += wallX(9, 0.03, 3, 1.6, '#f6d8c3', 3); g += wallY(0.03, 16 - 0.6 - 0.4, 0.6, 0.8, '#fff', 3.2);
+      this.$('.base').innerHTML = g;
+    }
+    furniture() {
+      const p = this.props, { box, floorQuad, cyl, disc, pt, poly, wallX } = this.iso, R = p.rooms;
+      const items = []; // [depthKey, svg]
+      const add = (k, svg) => items.push([k, svg]);
+      // partitions (cut at PART)
+      const part = (x, y, w, d, h = PART) => add(x + w + y + d - 0.2, box(x, y, 0, w, d, h, P.wall, { t: '#fff', l: '#efe8de', r: '#e6ddd0' }));
+      part(8, 0, 0.3, 7); part(13, 0, 0.3, 7);
+      part(0, 7, 3, 0.3); part(5, 7, 4.5, 0.3); part(11, 7, 4, 0.3); part(17.5, 7, 2.5, 0.3);
+      // front-right cut wall with door opening and the front door
+      add(W + 7, box(W, 7, 0, 0.3, 5, 1.0, P.wall, { t: '#fff' })); add(W + 15.5, box(W, 14, 0, 0.3, 2, 1.0, P.wall, { t: '#fff' }));
+      add(W + 13, `<g>${box(W + 0.05, 12, 0, 0.22, 2, 4.2, '#c99f78', { t: '#e2c19e' })}<circle cx="${pt(W + 0.3, 12.5, 2.1)[0]}" cy="${pt(W + 0.3, 12.5, 2.1)[1]}" r="2.6" fill="${p.locked ? '#7fb08a' : '#e0745a'}" class="lockled"/></g>`);
+      // bedroom
+      add(3.5, floorQuad(1.6, 1.8, 4.6, 4.8, '#e7e0f0'));
+      add(3, box(1, 0.5, 0, 4, 0.4, 2.4, P.wood));
+      add(5.5, box(1, 0.9, 0, 4, 4.6, 0.8, '#f3eee6'));
+      add(6.0, box(1.05, 2.6, 0.8, 3.9, 2.9, 0.25, P.lav));
+      add(4.2, box(1.4, 1.1, 0.8, 1.5, 1.1, 0.4, P.linen) + box(3.1, 1.1, 0.8, 1.5, 1.1, 0.4, P.linen));
+      add(6.2, box(5.4, 0.7, 0, 1.2, 1.2, 1.1, P.wood) + cyl(6, 1.3, 1.1, 0.25, 0.7, '#e9dccb') + cyl(6, 1.3, 1.8, 0.5, 0.5, R.bedroom && R.bedroom.light.on ? '#ffe7b8' : '#f2ead9'));
+      // bath
+      add(11, box(8.5, 0.5, 0, 4.2, 2.3, 1.1, '#f7f7f5') + floorQuad(8.8, 0.8, 3.6, 1.7, '#bcdcea', 1.0));
+      add(16.5, box(11.3, 4.3, 0, 1.5, 2.3, 1.6, '#f0efeb', { t: '#e2ded6' }) + disc(12.05, 5.45, 1.62, 0.45, '#d6e6ec'));
+      add(14, cyl(9.4, 5.8, 0, 0.5, 1.4, '#f7f7f5'));
+      // kitchen
+      add(17.5, box(13.4, 0.4, 0, 6.5, 1.6, 1.8, '#f3eee6', { t: '#cfc6ba' }) + disc(15.2, 1.2, 1.82, 0.5, '#bfc5c9') + disc(17.4, 0.9, 1.82, 0.3, '#5b5f66') + disc(18.2, 0.9, 1.82, 0.3, '#5b5f66') + disc(17.4, 1.6, 1.82, 0.3, '#5b5f66'));
+      add(23, box(18.2, 2.2, 0, 1.7, 1.6, 4.4, '#e9eef2', { t: '#f6f8fa' }) + `<path d="M${pt(18.2, 3.82, 2.6).join(' ')}L${pt(18.2, 3.82, 3.6).join(' ')}" stroke="#aab2b9" stroke-width="2" stroke-linecap="round"/>`);
+      add(20.3, cyl(15.6, 4.6, 0, 1.15, 1.5, P.wood) + cyl(15.6, 4.6, 0, 0.18, 1.45, P.woodD));
+      add(19.2, box(14, 5.3, 0, 0.9, 0.9, 0.9, P.peach) + box(14, 5.3, 0.9, 0.9, 0.2, 1.1, P.peach));
+      add(22.4, box(16.6, 5.6, 0, 0.9, 0.9, 0.9, P.peach) + box(16.6, 6.3, 0.9, 0.9, 0.2, 1.1, P.peach));
+      // living
+      add(17, floorQuad(2.4, 8.6, 8.2, 5.2, '#ecd2c0') + floorQuad(2.9, 9.1, 7.2, 4.2, '#f2dccc'));
+      add(17, box(3, 7.3, 0, 4, 1, 1.2, P.woodD, { t: P.wood }) + box(3.6, 7.45, 1.2, 2.8, 0.2, 1.5, '#3b3e44', { t: '#2c2f34' }));
+      add(27, box(14, 7.3, 0, 5, 1.2, 1.4, '#f1e8dc', { t: '#e3d6c4' }) + cyl(15, 7.9, 1.4, 0.3, 0.5, P.sage) + cyl(18, 7.9, 1.4, 0.45, 0.25, '#f2d27a'));
+      add(19.8, box(3.5, 9.6, 0, 3, 1.6, 0.8, P.wood) + box(3.6, 9.7, 0.8, 2.8, 1.4, 0.08, '#e2c19e'));
+      add(22.2, box(2, 12, 0, 6, 2.6, 0.9, P.sage) + box(2, 14, 0.9, 6, 0.6, 1.1, P.sage) + box(1.6, 12, 0, 0.5, 2.6, 1.4, '#86a58d') + box(8, 12, 0, 0.5, 2.6, 1.4, '#86a58d') + box(2.3, 12.2, 0.9, 2.7, 1.8, 0.3, '#a6c0ab') + box(5.1, 12.2, 0.9, 2.7, 1.8, 0.3, '#a6c0ab') + box(2.6, 13.5, 1.15, 1.2, 0.5, 1, P.butter));
+      add(23, cyl(9, 14.5, 0, 0.35, 0.15, '#7b756d') + cyl(9, 14.5, 0.15, 0.06, 3.8, '#7b756d') + cyl(9, 14.5, 3.9, 0.6, 0.7, R.living && R.living.light.on ? '#ffe7b8' : '#efe6d6'));
+      add(8.5, cyl(0.9, 8, 0, 0.5, 1, '#e8d8c6') + `<g>${[...Array(7)].map((_, i) => { const a = i * 0.9, [x, y] = pt(0.9 + Math.cos(a) * 0.45, 8 + Math.sin(a) * 0.45, 1.6 + (i % 3) * 0.4); return `<ellipse cx="${x}" cy="${y}" rx="${7 + (i % 2) * 2}" ry="4" transform="rotate(${-30 + i * 20} ${x} ${y})" fill="${i % 2 ? P.plant : P.plantD}"/>`; }).join('')}</g>`);
+      // radiator under the living window (shimmers when heating)
+      add(10, box(0.05, 10, 0.3, 0.35, 4, 1.4, '#f6f2ec', { t: '#fff' }));
+      // purifier
+      add(33.2, cyl(19, 15, 0, 0.6, 2.4, '#f4f1ec') + `<ellipse class="pring" cx="${pt(19, 15, 2.4)[0]}" cy="${pt(19, 15, 2.4)[1]}" rx="9" ry="4.6" fill="none" stroke="#9cc3dc" stroke-width="2.4"/>`);
+      // vacuum dock
+      add(16.4, box(0.5, 15.6, 0, 1.4, 0.4, 0.5, '#e6e1d9'));
+      // pendant lights
+      const pend = (x, y, room) => { const on = R[room] && R[room].light.on, [cx, cy] = pt(x, y, WALL - 0.2), [bx, by] = pt(x, y, 4.1); return `<path d="M${cx} ${cy}L${bx} ${by}" stroke="#9a948b" stroke-width=".8"/>` + cyl(x, y, 3.6, 0.55, 0.5, on ? H.kelvin(R[room].light.k) : '#ece3d6'); };
+      add(30, pend(10.5, 11.5, 'living')); add(30, pend(16.6, 3.6, 'kitchen')); add(30, pend(10.6, 3.2, 'bath'));
+      // vacuum (dynamic)
+      const v = p.vacuum; add(v.x + v.y, `<g class="vac">${disc(v.x, v.y, 0, 0.55, 'rgba(60,40,20,.18)', 'filter="url(#hb2)"')}${cyl(v.x, v.y, 0.02, 0.48, 0.22, '#f7f5f1')}${disc(v.x, v.y, 0.25, 0.18, v.state === 'cleaning' ? '#7fb08a' : '#c9c1b6')}</g>`);
+      items.sort((a, b) => a[0] - b[0]);
+      return items.map((i) => i[1]).join('');
+    }
+    drawHits() {
+      const { poly, pt } = this.iso;
+      const areas = { bedroom: [0, 0, 8, 7], bath: [8, 0, 5, 7], kitchen: [13, 0, 7, 7], living: [0, 7, 20, 9] };
+      this.areas = areas;
+      this.$('.hits').innerHTML = Object.entries(areas).map(([k, [x, y, w, d]]) => poly([pt(x, y), pt(x + w, y), pt(x + w, y + d), pt(x, y + d)], 'transparent', `class="hit" data-r="${k}" tabindex="0" role="button"`)).join('');
+      this.$$('.hit').forEach((h) => {
+        h.addEventListener('click', () => this.emit('roomselect', { room: h.dataset.r }));
+        h.addEventListener('dblclick', () => { const l = this.props.rooms[h.dataset.r]?.light; if (l) this.emit('lighttoggle', { room: h.dataset.r, on: !l.on }); });
+        h.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.emit('roomselect', { room: h.dataset.r }); if (e.key === ' ') { e.preventDefault(); const l = this.props.rooms[h.dataset.r]?.light; if (l) this.emit('lighttoggle', { room: h.dataset.r, on: !l.on }); } });
+      });
+    }
+    update(ch) {
+      const p = this.props, { poly, pt, floorQuad, wallY, wallX } = this.iso;
+      if (!p.rooms.living) return;
+      this.$('.furn').innerHTML = this.furniture();
+      // curtains
+      let cg = '';
+      const curtain = (open, x0, x1, z0, z1, alongY) => {
+        const span = x1 - x0, wv = span * (1 - open) / 2 + 0.25;
+        const folds = (a, b) => { let d = ''; const n = 5; for (let i = 0; i <= n; i++) { const u = a + ((b - a) * i) / n; d += alongY ? `${pt(0.08, u, z1 + 0.3).join(' ')} ` : `${pt(u, 0.08, z1 + 0.3).join(' ')} `; } return d; };
+        const panel = (a, b) => alongY ? poly([pt(0.06, a, z0 - 0.4), pt(0.06, b, z0 - 0.4), pt(0.06, b, z1 + 0.3), pt(0.06, a, z1 + 0.3)], '#f2e3d3', 'opacity=".96"') : poly([pt(a, 0.06, z0 - 0.4), pt(b, 0.06, z0 - 0.4), pt(b, 0.06, z1 + 0.3), pt(a, 0.06, z1 + 0.3)], '#efe0f0', 'opacity=".96"');
+        let s = panel(x0 - 0.25, x0 + wv) + panel(x1 - wv, x1 + 0.25);
+        [x0 - 0.25, x1 - wv].forEach((a) => { for (let i = 1; i < 4; i++) { const u = a + (wv * i) / 4; const [ax, ay] = alongY ? pt(0.07, u, z0 - 0.4) : pt(u, 0.07, z0 - 0.4), [bx, by] = alongY ? pt(0.07, u, z1 + 0.3) : pt(u, 0.07, z1 + 0.3); s += `<path d="M${ax} ${ay}L${bx} ${by}" stroke="rgba(120,90,60,.16)" stroke-width="1.2"/>`; } });
+        void folds; return s;
+      };
+      if (p.rooms.living.curtain != null) cg += curtain(p.rooms.living.curtain, 9.5, 14.5, 1.8, 4.8, true);
+      if (p.rooms.bedroom.curtain != null) cg += curtain(p.rooms.bedroom.curtain, 2, 6, 2, 4.8, false);
+      // radiator heat shimmer & sunlight patches
+      const day = 1 - p.night;
+      if (day > 0.2 && p.rooms.living.curtain > 0.1) cg += `<g opacity="${(day * p.rooms.living.curtain * 0.45).toFixed(2)}">${floorQuad(0.2, 9.8, 4.5 * p.rooms.living.curtain + 1, 4.6, '#fff4d6')}</g>`;
+      if (day > 0.2 && p.rooms.bedroom.curtain > 0.1) cg += `<g opacity="${(day * p.rooms.bedroom.curtain * 0.4).toFixed(2)}">${floorQuad(2, 0.2, 4, 3 * p.rooms.bedroom.curtain + 0.5, '#fff4d6', 0.05)}</g>`;
+      this.$('.over').innerHTML = cg + `<g class="heat" opacity="${p.hvac === 'heating' ? 1 : 0}"></g>`;
+      // darkness and light pools
+      const n = p.night;
+      this.$('.night').innerHTML = poly([pt(-0.6, D + 0.6, -0.8), pt(-0.3, D, WALL + 0.25), pt(-0.3, -0.3, WALL + 0.25), pt(W, -0.3, WALL + 0.25), pt(W + 0.6, -0.6, -0.8), pt(W + 0.6, D + 0.6, -0.8)], '#26324d', `opacity="${(n * 0.55).toFixed(2)}" style="mix-blend-mode:multiply"`);
+      let gl = '';
+      for (const [k, [x, y, w, d]] of Object.entries(this.areas)) {
+        const L = p.rooms[k].light; if (!L.on) continue;
+        const c = H.kelvin(L.k), [cx, cy] = pt(x + w / 2, y + d / 2), rr = Math.max(w, d) * 16 * 0.9;
+        gl += `<defs><radialGradient id="g${k}" cx="${cx}" cy="${cy}" r="${rr}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c}" stop-opacity="${(0.25 + 0.55 * L.bri * (0.4 + n)).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`;
+        gl += poly([pt(x, y), pt(x + w, y), pt(x + w, y + d), pt(x, y + d)], `url(#g${k})`, 'style="mix-blend-mode:screen"');
+        gl += `<g style="mix-blend-mode:screen">${wallX(x, 0.01, w, WALL * 0.9, `url(#g${k})`)}${x === 0 ? wallY(0.01, y, d, WALL * 0.9, `url(#g${k})`) : ''}</g>`;
+      }
+      this.$('.glows').innerHTML = gl;
+      // selected outline + tags
+      const [sx, sy, sw, sd] = this.areas[p.selected] || this.areas.living;
+      let tg = poly([pt(sx + 0.15, sy + 0.15), pt(sx + sw - 0.15, sy + 0.15), pt(sx + sw - 0.15, sy + sd - 0.15), pt(sx + 0.15, sy + sd - 0.15)], 'none', 'stroke="#3d3a36" stroke-width="1.6" stroke-dasharray="5 4" opacity=".55"');
+      this.$('.tags').innerHTML = tg;
+      this.$('.st').textContent = `${Object.values(p.rooms).filter((r) => r.light.on).length} lights on · door ${p.locked ? 'locked' : 'unlocked'}`;
+      this.$('.foot').innerHTML = Object.entries(p.rooms).map(([k, r]) => `<button class="chip ${r.light.on ? 'lit' : ''}" data-r="${k}" aria-pressed="${k === p.selected}" style="--c:${H.kelvin(r.light.k)}"><i></i>${r.name}</button>`).join('');
+      this.$$('.foot .chip').forEach((b) => (b.onclick = () => this.emit('roomselect', { room: b.dataset.r })));
+      this.$('svg').setAttribute('aria-label', `Home model. ${this.$('.st').textContent}. Selected: ${p.rooms[p.selected]?.name}`);
+    }
+    tick(t) {
+      if (this.reducedMotion) return;
+      const p = this.props, ring = this.$('.pring');
+      if (ring) ring.setAttribute('opacity', p.purifier ? (0.55 + 0.45 * Math.sin(t * (1 + p.purifier))).toFixed(2) : 0.15);
+      const heat = this.$('.heat');
+      if (heat && p.hvac === 'heating') {
+        const { pt } = this.iso; let d = '';
+        for (let i = 0; i < 4; i++) { const yy = 10.6 + i * 0.9; let s = ''; for (let z = 0; z <= 2.4; z += 0.3) { const [x, y] = pt(0.45 + Math.sin(z * 3 + t * 2 + i) * 0.12, yy, 1.8 + z); s += `${z ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } d += `<path d="${s}" fill="none" stroke="#f0b58f" stroke-width="1.2" opacity="${(0.25 + 0.2 * Math.sin(t * 2 + i)).toFixed(2)}" stroke-linecap="round"/>`; }
+        heat.innerHTML = d;
+      }
+    }
+  }
+  BW.define(Home);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-light",
+  "name": "Lighting",
+  "category": "Device control",
+  "summary": "Light for one room at a time: a drawn glass bulb whose filament, glass tint and halo follow brightness and colour temperature (computed from kelvin), a tall clay dimmer you drag or scroll, a warm-to-cool temperature rail from 2200 K to 6500 K, and an on/off switch. Choose the room from its chips.",
+  "preview": [340, 320],
+  "props": {
+    "room": {"type": "string", "desc": "Room key"},
+    "name": {"type": "string", "desc": "Room name"},
+    "light": {"type": "{on, bri:0–1, k:2200–6500}", "desc": "Light state"},
+    "rooms": {"type": "Record<key,name>", "desc": "Rooms for the selector"}
+  },
+  "events": {"change": "{room, patch:{on?, bri?, k?}}", "roomchange": "{room}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-light></hm-light>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  class Light extends BW.Widget {
+    static tag = 'hm-light';
+    static defaults = { room: 'living', name: 'Living room', light: { on: true, bri: 0.7, k: 2900 }, rooms: {} };
+    static styles = H.CSS + `
+.rs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.rs .chip{height:28px;font-size:11.5px;padding:0 10px;flex:none}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 64px;gap:14px;margin-top:10px}
+.bulb{position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bulb svg{height:100%;max-height:170px;width:auto;overflow:visible}
+.rd{text-align:center;margin-top:4px}
+.rd .num{font-size:26px}
+.dim{position:relative;border-radius:22px;background:#e9e1d6;box-shadow:inset 0 2px 6px rgba(90,70,50,.18),0 1px 0 #fff;cursor:ns-resize;touch-action:none;overflow:hidden}
+.dim i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,var(--lc),color-mix(in srgb,var(--lc) 60%,#fff));transition:background .4s}
+.dim::after{content:"";position:absolute;left:50%;top:10px;width:18px;height:4px;margin-left:-9px;border-radius:2px;background:rgba(61,58,54,.25)}
+.ct{margin-top:12px;position:relative;height:30px;border-radius:15px;background:linear-gradient(90deg,#ffb46b,#ffd9a8 30%,#fff3e6 55%,#e6efff 80%,#cfe0ff);box-shadow:inset 0 0 0 1px var(--line);touch-action:none;cursor:ew-resize}
+.ct em{position:absolute;top:3px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(90,70,50,.35),inset 0 0 0 3px var(--lc)}
+.ct span{position:absolute;top:50%;transform:translateY(-50%);font:600 10px/1 var(--f);color:rgba(61,58,54,.55)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Light</span><span class="sp"></span><button class="tog" role="switch" aria-label="Light on"></button></div><div class="rs"></div>
+        <div class="body"><div class="bulb"><svg viewBox="-60 -70 120 170" aria-hidden="true"></svg><div class="rd"><span class="num bv"></span> <span class="u" style="font-size:12px">· <span class="kv"></span></span></div></div>
+          <div class="dim" role="slider" tabindex="0" aria-label="Brightness"><i></i></div></div>
+        <div class="ct" role="slider" tabindex="0" aria-label="Colour temperature"><span style="left:10px">Warm</span><span style="right:10px">Cool</span><em></em></div>`;
+      this.$('.tog').onclick = () => this.patch({ on: !this.props.light.on });
+      const dim = this.$('.dim'), ct = this.$('.ct');
+      const gb = (e) => { const r = dim.getBoundingClientRect(); this.patch({ bri: +BW.clamp(1 - (e.clientY - r.top) / r.height, 0.01, 1).toFixed(3), on: true }); };
+      BW.drag(dim, { start: gb, move: gb });
+      dim.addEventListener('wheel', (e) => { e.preventDefault(); this.patch({ bri: +BW.clamp(this.props.light.bri - e.deltaY * 0.001, 0.01, 1).toFixed(3), on: true }); }, { passive: false });
+      dim.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key]; if (d) { e.preventDefault(); this.patch({ bri: +BW.clamp(this.props.light.bri + d, 0.01, 1).toFixed(2), on: true }); } });
+      const gk = (e) => { const r = ct.getBoundingClientRect(); this.patch({ k: Math.round((2200 + BW.clamp((e.clientX - r.left) / r.width) * 4300) / 50) * 50 }); };
+      BW.drag(ct, { start: gk, move: gk });
+      ct.addEventListener('keydown', (e) => { const d = { ArrowRight: 100, ArrowLeft: -100 }[e.key]; if (d) { e.preventDefault(); this.patch({ k: BW.clamp(this.props.light.k + d, 2200, 6500) }); } });
+      this.update(Object.keys(this.props));
+    }
+    patch(p) { this.set({ light: { ...this.props.light, ...p } }); this.emit('change', { room: this.props.room, patch: p }); }
+    update(ch) {
+      const p = this.props, L = p.light, c = H.kelvin(L.k), on = L.on;
+      this.style.setProperty('--lc', on ? c : '#d8cfc3');
+      if (ch.includes('rooms') || ch.includes('room')) { this.$('.rs').innerHTML = Object.entries(p.rooms).map(([k, n]) => `<button class="chip" data-r="${k}" aria-pressed="${k === p.room}">${n}</button>`).join(''); this.$$('.rs .chip').forEach((b) => (b.onclick = () => this.emit('roomchange', { room: b.dataset.r }))); }
+      this.$('.tog').setAttribute('aria-checked', String(on));
+      this.$('.bv').innerHTML = on ? `${Math.round(L.bri * 100)}<span class="u">%</span>` : 'Off';
+      this.$('.kv').textContent = `${L.k} K`;
+      this.$('.dim i').style.height = `${(on ? L.bri : 0) * 100}%`;
+      const dim = this.$('.dim'); dim.setAttribute('aria-valuenow', Math.round(L.bri * 100)); dim.setAttribute('aria-valuetext', `${Math.round(L.bri * 100)} percent`);
+      this.$('.ct em').style.left = `${((L.k - 2200) / 4300) * 100}%`; this.$('.ct').setAttribute('aria-valuenow', L.k);
+      const b = on ? L.bri : 0;
+      this.$('.bulb svg').innerHTML = `<defs><radialGradient id="lh"><stop offset="0" stop-color="${c}" stop-opacity="${(0.75 * b).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lg" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".6" stop-color="${on ? c : '#f1ece4'}" stop-opacity="${on ? 0.35 + 0.5 * b : 0.5}"/><stop offset="1" stop-color="${on ? c : '#e3dbd0'}" stop-opacity="${on ? 0.6 : 0.7}"/></radialGradient></defs>
+        <circle r="${(40 + 34 * b).toFixed(1)}" cy="-8" fill="url(#lh)" style="transition:r .4s"/>
+        <path d="M-26 -12a26 26 0 1 1 52 0c0 11-7 17-10 24-1.6 3.6-2 7-2 10h-26c0-3-.4-6.4-2-10-3-7-10-13-10-24z" fill="url(#lg)" stroke="rgba(61,58,54,.25)" stroke-width="1.2"/>
+        <path d="M-6 20V6l-4-8M6 20V6l4-8" fill="none" stroke="#b9aa95" stroke-width="1"/>
+        <path d="M-10 -2q2.5-4 5 0t5 0 5 0 5 0" fill="none" stroke="${on ? '#fff6d8' : '#a8998a'}" stroke-width="${on ? 2 : 1.2}" style="${on ? `filter:drop-shadow(0 0 ${(3 + 6 * b).toFixed(1)}px ${c})` : ''}"/>
+        <path d="M-12 22h24v6h-24zM-12 30h24v5h-24zM-11 37h22l-4 7h-14z" fill="#c9c3ba" stroke="#a69f95" stroke-width=".8"/>
+        <path d="M-18 -26a20 20 0 0 1 14-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+      this.setAttribute('aria-label', `${p.name} light ${on ? `on at ${Math.round(L.bri * 100)} percent, ${L.k} kelvin` : 'off'}`);
+    }
+  }
+  BW.define(Light);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-thermo",
+  "name": "Thermostat",
+  "category": "Device control",
+  "summary": "A round clay thermostat: 10–30 °C graduated ring, a handle you drag around it to set the target in half degrees, the current temperature large at the centre, and an arc between current and target that warms or cools in colour. While the system runs, soft rings travel outward in the direction of the change. Heat, cool, auto and off modes.",
+  "preview": [340, 320],
+  "props": {
+    "target": {"type": "number", "desc": "Set-point °C"},
+    "current": {"type": "number", "desc": "Measured °C"},
+    "mode": {"type": "'heat'|'cool'|'auto'|'off'", "desc": "Mode"},
+    "hvac": {"type": "'heating'|'cooling'|'idle'", "desc": "Equipment state"},
+    "humidity": {"type": "number", "desc": "%"},
+    "outside": {"type": "number", "desc": "°C"}
+  },
+  "events": {"change": "{target?} or {mode?}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-thermo></hm-thermo>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  const A0 = BW.deg(135), SW = BW.deg(270), LO = 10, HI = 30;
+  const angOf = (t) => A0 + ((BW.clamp(t, LO, HI) - LO) / (HI - LO)) * SW;
+  class Thermo extends BW.Widget {
+    static tag = 'hm-thermo';
+    static defaults = { target: 21, current: 20, mode: 'heat', hvac: 'idle', humidity: 45, outside: 8 };
+    static styles = H.CSS + `
+.dial{flex:1;min-height:0;position:relative;margin-top:6px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hd2{cursor:grab}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%);text-align:center;pointer-events:none}
+.ctr .num{font-size:clamp(30px,12cqw,44px);line-height:1}
+.ctr small{display:block;font:600 11px/1.3 var(--f);color:var(--ink3);margin-top:2px}
+.ctr b{font-weight:600;color:var(--ink)}
+.modes{display:flex;gap:4px;justify-content:center}
+.modes .chip{height:30px;padding:0 10px;font-size:11.5px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Climate</span><span class="sp"></span><span class="m io"></span></div>
+        <div class="dial"><svg viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Target temperature"></svg><div class="ctr"><div class="num cur"></div><small class="tg"></small></div></div>
+        <div class="modes">${[['heat', 'flame', 'Heat'], ['cool', 'snow', 'Cool'], ['auto', 'auto', 'Auto'], ['off', 'moon', 'Off']].map(([k, i, l]) => `<button class="chip" data-m="${k}">${H.icon(i, 14)}${l}</button>`).join('')}</div>`;
+      const svg = this.$('svg');
+      let g = `<defs><radialGradient id="tf" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffdf9"/><stop offset="1" stop-color="#efe7dc"/></radialGradient><filter id="ts" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#7a5a3c" flood-opacity=".25"/></filter></defs>`;
+      g += `<g class="waves"></g><circle r="78" fill="url(#tf)" filter="url(#ts)"/><circle r="78" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9"/>`;
+      for (let t = LO; t <= HI; t += 0.5) { const a = angOf(t), mj = t % 5 === 0, [x0, y0] = BW.polar(0, 0, 70, a), [x1, y1] = BW.polar(0, 0, mj ? 60 : 65, a); g += `<line class="tk" data-t="${t}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#c9bfb2" stroke-width="${mj ? 1.6 : 0.9}" stroke-linecap="round"/>`; if (mj) { const [lx, ly] = BW.polar(0, 0, 88, a); g += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" style="font:600 8px var(--f);fill:#aaa39a">${t}</text>`; } }
+      g += `<path class="arcv" fill="none" stroke-width="5" stroke-linecap="round"/><g class="hd2"><circle class="hc" r="8" fill="#fff" stroke="var(--ink)" stroke-width="2"/></g>`;
+      svg.innerHTML = g;
+      const set = (e) => { const r = svg.getBoundingClientRect(); let a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); a = (a - A0 + BW.TAU * 2) % BW.TAU; if (a > SW + 0.4) return; const t = Math.round((LO + (BW.clamp(a / SW) * (HI - LO))) * 2) / 2; if (t !== this.props.target) { this.set({ target: t }); this.emit('change', { target: t }); } };
+      BW.drag(svg, { start: set, move: set });
+      svg.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5 }[e.key]; if (d) { e.preventDefault(); const t = BW.clamp(this.props.target + d, LO, HI); this.set({ target: t }); this.emit('change', { target: t }); } });
+      this.$$('.modes .chip').forEach((b) => (b.onclick = () => { this.set({ mode: b.dataset.m }); this.emit('change', { mode: b.dataset.m }); }));
+      this.waves = [];
+      this.update(Object.keys(this.props));
+    }
+    update() {
+      const p = this.props, svg = this.$('svg');
+      this.$('.cur').innerHTML = `${p.current.toFixed(1)}<span class="u">°C</span>`;
+      this.$('.tg').innerHTML = p.mode === 'off' ? 'Off' : `${p.hvac === 'heating' ? 'Heating to' : p.hvac === 'cooling' ? 'Cooling to' : 'Holding'} <b>${p.target.toFixed(1)}°</b>`;
+      this.$('.io').textContent = `${p.humidity}% · out ${Math.round(p.outside)}°`;
+      this.$$('.modes .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === p.mode)));
+      const a0 = angOf(Math.min(p.current, p.target)), a1 = angOf(Math.max(p.current, p.target)), warm = p.target >= p.current;
+      const col = p.mode === 'off' ? '#c9bfb2' : warm ? '#f0a070' : '#7fb3d6';
+      svg.querySelector('.arcv').setAttribute('d', a1 - a0 > 0.01 ? BW.arc(0, 0, 67.5, a0, a1) : '');
+      svg.querySelector('.arcv').setAttribute('stroke', col);
+      svg.querySelectorAll('.tk').forEach((t) => { const v = +t.dataset.t; t.setAttribute('stroke', v >= Math.min(p.current, p.target) && v <= Math.max(p.current, p.target) && p.mode !== 'off' ? col : '#c9bfb2'); });
+      const [hx, hy] = BW.polar(0, 0, 67.5, angOf(p.target));
+      svg.querySelector('.hc').setAttribute('cx', hx.toFixed(2)); svg.querySelector('.hc').setAttribute('cy', hy.toFixed(2));
+      svg.setAttribute('aria-valuenow', p.target); svg.setAttribute('aria-valuetext', `${p.target} degrees`);
+    }
+    tick(t, dt) {
+      const p = this.props, g = this.$('.waves'); if (!g) return;
+      const run = p.hvac !== 'idle' && p.mode !== 'off' && !this.reducedMotion;
+      if (run && (!this._wt || t - this._wt > 1.6)) { this._wt = t; this.waves.push(0); }
+      this.waves = this.waves.map((w) => w + dt / 3.2).filter((w) => w < 1);
+      const col = p.hvac === 'heating' ? '#f0b58f' : '#9cc3dc';
+      g.innerHTML = this.waves.map((w) => `<circle r="${(78 + w * 20).toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(3 * (1 - w)).toFixed(2)}" opacity="${(0.7 * (1 - w)).toFixed(2)}"/>`).join('');
+    }
+  }
+  BW.define(Thermo);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-scenes",
+  "name": "Scenes",
+  "category": "Automation",
+  "summary": "One-tap scenes as soft clay tiles, each with its own glyph and a plain description of what it will do. Activating one presses the tile in and sends a ripple across it; the active scene stays lifted until something is changed by hand, at which point it releases on its own.",
+  "preview": [440, 300],
+  "props": {
+    "scenes": {"type": "Record<key,{name, icon, desc}>", "desc": "Available scenes"},
+    "active": {"type": "string|null", "desc": "Active scene key"}
+  },
+  "events": {"activate": "{scene}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<hm-scenes></hm-scenes>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  const TINT = { morning: ['#fbe3c9', '#f0b58f'], away: ['#e2ece3', '#8fae96'], movie: ['#e7e2f4', '#b7acd9'], night: ['#dfe8f1', '#7f9fc0'] };
+  class Scenes extends BW.Widget {
+    static tag = 'hm-scenes';
+    static defaults = { scenes: {}, active: null };
+    static styles = H.CSS + `
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sc{position:relative;overflow:hidden;border-radius:20px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;background:var(--a);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 14px -8px rgba(90,70,50,.45);transition:transform .3s cubic-bezier(.3,1.5,.5,1),box-shadow .3s}
+.sc:hover{transform:translateY(-2px)}
+.sc:active{transform:scale(.97)}
+.sc[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--b),0 12px 20px -10px rgba(90,70,50,.55);transform:translateY(-3px)}
+.sc .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--b);box-shadow:0 2px 6px rgba(90,70,50,.15)}
+.sc b{font:600 14px/1.1 var(--f);margin-top:8px;display:block}
+.sc small{font:400 11px/1.3 var(--f);color:var(--ink2)}
+.sc .on{position:absolute;right:12px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--b);opacity:0;transition:opacity .3s}
+.sc[aria-pressed=true] .on{opacity:1;box-shadow:0 0 6px var(--b)}
+.rip{position:absolute;border-radius:50%;background:var(--b);opacity:.35;pointer-events:none;transform:scale(0)}
+@container (max-height:250px){.sc small{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Scenes</span><span class="sp"></span><span class="m ac"></span></div><div class="grid"></div>`;
+      this.update(['scenes']);
+    }
+    update(ch) {
+      const p = this.props, grid = this.$('.grid');
+      if (ch.includes('scenes')) {
+        grid.innerHTML = Object.entries(p.scenes).map(([k, s]) => `<button class="sc" data-k="${k}" style="--a:${(TINT[k] || TINT.away)[0]};--b:${(TINT[k] || TINT.away)[1]}"><span class="ic">${H.icon(s.icon, 20)}</span><span><b>${s.name}</b><small>${s.desc}</small></span><i class="on"></i></button>`).join('');
+        grid.querySelectorAll('.sc').forEach((b) => b.addEventListener('click', (e) => {
+          if (!this.reducedMotion) { const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.4, rip = BW.h('span.rip', { style: { width: d + 'px', height: d + 'px', left: e.clientX - r.left - d / 2 + 'px', top: e.clientY - r.top - d / 2 + 'px' } }); b.append(rip); rip.animate([{ transform: 'scale(0)', opacity: 0.4 }, { transform: 'scale(1)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => rip.remove(); }
+          this.emit('activate', { scene: b.dataset.k });
+        }));
+      }
+      grid.querySelectorAll('.sc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === p.active)));
+      this.$('.ac').textContent = p.active && p.scenes[p.active] ? `${p.scenes[p.active].name} active` : 'custom';
+    }
+  }
+  BW.define(Scenes);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-curtains",
+  "name": "Curtains",
+  "category": "Device control",
+  "summary": "A window with linen curtains on a rail: drag either panel to open or close and the fabric gathers into tighter folds as it bunches; the sky beyond shows the time of day and a beam of daylight falls across the sill in proportion to the opening. Quick presets for closed, half and open.",
+  "preview": [340, 320],
+  "props": {
+    "room": {"type": "string", "desc": "Room key"},
+    "name": {"type": "string", "desc": "Room name"},
+    "open": {"type": "number", "desc": "0 closed … 1 open"},
+    "daylight": {"type": "number", "desc": "0 night … 1 day (sky and beam)"}
+  },
+  "events": {"change": "{room, open}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-curtains></hm-curtains>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  class Curtains extends BW.Widget {
+    static tag = 'hm-curtains';
+    static defaults = { room: 'living', name: 'Living room', open: 0.8, daylight: 1 };
+    static styles = H.CSS + `
+.win{flex:1;min-height:0;position:relative;margin-top:10px;touch-action:none;cursor:ew-resize}
+.win svg{position:absolute;inset:0;width:100%;height:100%}
+.pre{display:flex;gap:4px;margin-top:10px}
+.pre .chip{flex:1;justify-content:center;height:30px;font-size:12px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Curtains</span><span class="sp"></span><span class="m nm"></span></div><div class="win" role="slider" tabindex="0" aria-label="Curtain opening"><svg viewBox="0 0 200 170" aria-hidden="true"></svg></div>
+        <div class="pre">${[[0, 'Closed'], [0.5, 'Half'], [1, 'Open']].map(([v, l]) => `<button class="chip" data-v="${v}">${l}</button>`).join('')}</div>`;
+      this.sp = new BW.Spring(this.props.open, { k: 60, c: 13 });
+      const win = this.$('.win');
+      const go = (e) => { const r = win.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; this.setOpen(BW.clamp(Math.abs(x - 0.5) * 2.4 - 0.12)); };
+      BW.drag(win, { start: go, move: go });
+      win.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.1, ArrowLeft: -0.1 }[e.key]; if (d) { e.preventDefault(); this.setOpen(BW.clamp(this.props.open + d)); } });
+      this.$$('.pre .chip').forEach((b) => (b.onclick = () => this.setOpen(+b.dataset.v)));
+      this.update(Object.keys(this.props));
+    }
+    setOpen(v) { v = Math.round(v * 20) / 20; this.set({ open: v }); this.emit('change', { room: this.props.room, open: v }); }
+    update() {
+      const p = this.props; this.$('.nm').textContent = p.name;
+      this.sp.to(p.open); if (this.reducedMotion) this.sp.set(p.open);
+      this.$$('.pre .chip').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.v - p.open) < 0.01)));
+      this.$('.win').setAttribute('aria-valuenow', Math.round(p.open * 100)); this.$('.win').setAttribute('aria-valuetext', `${Math.round(p.open * 100)} percent open`);
+      this.paint();
+    }
+    paint() {
+      const o = BW.clamp(this.sp.x), d = this.props.daylight;
+      const sky = d > 0.5 ? ['#bfe0f2', '#f3ead9'] : d > 0.15 ? ['#f2b98f', '#6f6a8f'] : ['#1f2a48', '#36406a'];
+      const L = 30, Rr = 170, mid = 100, cover = (1 - o) * 70 + 10; // panel width from each side
+      const panel = (x0, w, left) => { const n = Math.max(3, Math.round(4 + (1 - o) * 4)), fw = w / n; let s = `<path d="M${x0} 18H${x0 + w}V156H${x0}Z" fill="#f3e6d6"/>`; for (let i = 0; i < n; i++) { const fx = x0 + i * fw; s += `<path d="M${fx} 18H${fx + fw}V156H${fx}Z" fill="url(#fold)" opacity="${(0.55 + 0.25 * (1 - o)).toFixed(2)}"/>`; } s += `<path d="M${x0} 156H${x0 + w}" stroke="#d8c6b1" stroke-width="2"/>`; return s; };
+      this.$('svg').innerHTML = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+          <linearGradient id="fold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c4ad"/><stop offset=".35" stop-color="#fff8ef"/><stop offset=".7" stop-color="#ead8c4"/><stop offset="1" stop-color="#c9b39b"/></linearGradient>
+          <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2cf" stop-opacity=".0"/><stop offset="1" stop-color="#fff2cf" stop-opacity=".9"/></linearGradient></defs>
+        <rect x="${L}" y="20" width="${Rr - L}" height="120" rx="3" fill="url(#sk)"/>
+        ${d > 0.5 ? '<circle cx="132" cy="52" r="10" fill="#fff6dc"/>' : d < 0.15 ? '<circle cx="132" cy="48" r="7" fill="#e8ecf5"/><circle cx="70" cy="40" r="1" fill="#fff"/><circle cx="96" cy="64" r="1" fill="#fff"/><circle cx="150" cy="96" r=".8" fill="#fff"/>' : ''}
+        <path d="M30 120c20-10 40-6 60 2s50 6 80-6V140H30z" fill="${d > 0.15 ? '#a9c19b' : '#2a3352'}" opacity=".7"/>
+        <path d="M${L} 20H${Rr}V140H${L}Z M${mid} 20V140 M${L} 80H${Rr}" fill="none" stroke="#fbf8f3" stroke-width="5"/>
+        <rect x="${L - 6}" y="138" width="${Rr - L + 12}" height="8" rx="2" fill="#efe6da"/>
+        <path d="M${mid - (mid - L) * o} 146L${mid + (Rr - mid) * o} 146L${mid + (Rr - mid) * o + 22} 168L${mid - (mid - L) * o - 22} 168Z" fill="url(#beam)" opacity="${(o * d).toFixed(2)}"/>
+        ${panel(L - 12, cover, true)}${panel(Rr + 12 - cover, cover, false)}
+        <rect x="14" y="10" width="172" height="6" rx="3" fill="#b8a48d"/><circle cx="14" cy="13" r="5" fill="#a38f78"/><circle cx="186" cy="13" r="5" fill="#a38f78"/>`;
+    }
+    tick(t, dt) { if (!this.sp.settled) { this.sp.step(dt); this.paint(); } }
+  }
+  BW.define(Curtains);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-vacuum",
+  "name": "Robot Vacuum",
+  "category": "Spatial & maps",
+  "summary": "The living-room floor plan from the robot’s point of view: furniture footprints as obstacles, cleaned cells filling in as it passes along its boustrophedon lanes, the robot with its heading and a short wake, the dock, battery and progress. Start, pause, resume or send it home.",
+  "preview": [440, 300],
+  "props": {
+    "state": {"type": "'docked'|'cleaning'|'paused'|'returning'", "desc": "Robot state"},
+    "x": {"type": "number", "desc": "Position (plan units)"},
+    "y": {"type": "number", "desc": "Position (plan units)"},
+    "battery": {"type": "number", "desc": "0–1"},
+    "coverage": {"type": "number[]", "desc": "Cleaned grid cells (row-major, 1 = clean)"},
+    "grid": {"type": "{x0, y0, w, h}", "desc": "Grid placement in plan units"},
+    "obstacles": {"type": "[x, y, w, d][]", "desc": "Furniture footprints"},
+    "done": {"type": "number", "desc": "Cleaned fraction"}
+  },
+  "events": {"action": "{action:'start'|'pause'|'resume'|'dock'}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-vacuum></hm-vacuum>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  class Vacuum extends BW.Widget {
+    static tag = 'hm-vacuum';
+    static defaults = { state: 'docked', x: 1.2, y: 15.4, battery: 1, coverage: [], grid: { x0: 0, y0: 7, w: 20, h: 9 }, obstacles: [], done: 0 };
+    static styles = H.CSS + `
+.map{flex:1;min-height:0;position:relative;margin-top:10px;border-radius:18px;background:#f1e7d8;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.ft{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ft .chip{height:30px;padding:0 12px;font-size:12px}
+.bat{margin-left:auto;display:flex;align-items:center;gap:6px;font:600 12px/1 var(--f)}
+.bat i{width:26px;height:12px;border:1.5px solid var(--ink);border-radius:3px;position:relative;padding:1px}
+.bat i em{display:block;height:100%;border-radius:1px;background:var(--sage)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Robot vacuum</span><span class="sp"></span><span class="m st"></span></div><div class="map"><canvas role="img"></canvas></div>
+        <div class="ft"><button class="chip go"></button><button class="chip dk">Dock</button><span class="bat"><i><em></em></i><span class="bv"></span></span></div>`;
+      this.$('.go').onclick = () => { const s = this.props.state; this.emit('action', { action: s === 'cleaning' ? 'pause' : s === 'paused' ? 'resume' : 'start' }); };
+      this.$('.dk').onclick = () => this.emit('action', { action: 'dock' });
+      this.p = { x: this.props.x, y: this.props.y, a: 0 }; this.trail = [];
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      this.$('.st').textContent = { docked: 'Docked · charging', cleaning: `Cleaning · ${Math.round(p.done * 100)}%`, paused: `Paused · ${Math.round(p.done * 100)}%`, returning: 'Returning to dock' }[p.state];
+      this.$('.go').innerHTML = `${H.icon(p.state === 'cleaning' ? 'pause' : 'play', 14)}${p.state === 'cleaning' ? 'Pause' : p.state === 'paused' ? 'Resume' : 'Clean living room'}`;
+      this.$('.go').setAttribute('aria-pressed', String(p.state === 'cleaning'));
+      this.$('.dk').disabled = p.state === 'docked';
+      this.$('.bat em').style.width = `${p.battery * 100}%`; this.$('.bv').textContent = `${Math.round(p.battery * 100)}%`;
+      this.$('canvas').setAttribute('aria-label', `Robot vacuum ${p.state}, ${Math.round(p.done * 100)} percent of living room cleaned`);
+    }
+    tick(t, dt) {
+      const p = this.props, cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const k = Math.min(1, dt * 6), q = this.p, nx = q.x + (p.x - q.x) * k, ny = q.y + (p.y - q.y) * k;
+      if (Math.hypot(nx - q.x, ny - q.y) > 0.002) { q.a = Math.atan2(ny - q.y, nx - q.x); this.trail.push([nx, ny]); if (this.trail.length > 26) this.trail.shift(); }
+      q.x = nx; q.y = ny;
+      const G = p.grid, sc = Math.min((w - 24) / G.w, (h - 24) / G.h), ox = (w - G.w * sc) / 2, oy = (h - G.h * sc) / 2;
+      const X = (x) => ox + (x - G.x0) * sc, Y = (y) => oy + (y - G.y0) * sc;
+      const ctx = this.fitCanvas(cv, w, h); ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#fbf6ee'; ctx.strokeStyle = 'rgba(61,58,54,.25)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(X(G.x0), Y(G.y0), G.w * sc, G.h * sc, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(201,162,122,.25)'; ctx.lineWidth = 1; for (let j = 1; j < G.h; j++) { ctx.beginPath(); ctx.moveTo(X(G.x0), Y(G.y0 + j)); ctx.lineTo(X(G.x0 + G.w), Y(G.y0 + j)); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(143,174,150,.38)';
+      p.coverage.forEach((c, i) => { if (c) { const cx = i % G.w, cy = Math.floor(i / G.w); ctx.fillRect(X(G.x0 + cx) + 1, Y(G.y0 + cy) + 1, sc - 2, sc - 2); } });
+      ctx.fillStyle = '#e6d9c8'; ctx.strokeStyle = 'rgba(61,58,54,.3)';
+      p.obstacles.forEach(([x, y, ww, dd]) => { ctx.beginPath(); ctx.roundRect(X(x), Y(y), ww * sc, dd * sc, 4); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle = '#d8cfc3'; ctx.fillRect(X(0.5), Y(15.6), 1.4 * sc, 0.4 * sc);
+      if (this.trail.length > 1) { ctx.strokeStyle = 'rgba(127,176,138,.6)'; ctx.lineWidth = sc * 0.35; ctx.lineCap = 'round'; ctx.beginPath(); this.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); }
+      ctx.save(); ctx.translate(X(q.x), Y(q.y)); ctx.rotate(q.a);
+      ctx.shadowColor = 'rgba(90,70,50,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, sc * 0.48, 0, BW.TAU); ctx.fill(); ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(61,58,54,.35)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = p.state === 'cleaning' ? '#7fb08a' : '#c9c1b6'; ctx.beginPath(); ctx.arc(sc * 0.18, 0, sc * 0.1, 0, BW.TAU); ctx.fill();
+      ctx.restore();
+    }
+  }
+  BW.define(Vacuum);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-security",
+  "name": "Home Security",
+  "category": "Status & alerts",
+  "summary": "Arm the house in three positions — off, home (perimeter only), away (everything) — with a shield that fills to the level. Below, every sensor with its state (an open window while arming is called out), a drawn porch-camera snapshot with timestamp, and the latest events.",
+  "preview": [440, 320],
+  "props": {
+    "mode": {"type": "'off'|'home'|'away'", "desc": "Arm mode"},
+    "sensors": {"type": "{id, name, kind:'door'|'window'|'motion', open}[]", "desc": "Sensors"},
+    "events": {"type": "{t, what, kind}[]", "desc": "Recent events"},
+    "locked": {"type": "boolean", "desc": "Front-door lock (shown)"}
+  },
+  "events": {"modechange": "{mode}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<hm-security></hm-security>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  class Security extends BW.Widget {
+    static tag = 'hm-security';
+    static defaults = { mode: 'off', sensors: [], events: [], locked: true };
+    static styles = H.CSS + `
+.top{display:flex;align-items:center;gap:12px;margin-top:10px}
+.sh{width:44px;height:50px;flex:none}
+.sh svg{width:100%;height:100%;overflow:visible}
+.seg{display:flex;flex:1;padding:3px;border-radius:18px;background:#ece4d9;box-shadow:inset 0 1px 3px rgba(90,70,50,.15)}
+.seg button{flex:1;height:30px;border-radius:15px;font:600 12px/1 var(--f);color:var(--ink2);transition:background .3s,color .3s,box-shadow .3s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(90,70,50,.2)}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.05fr;gap:14px;margin-top:12px}
+.sn{display:flex;flex-direction:column;gap:6px;font:400 12px/1.2 var(--f)}
+.sn span{display:flex;align-items:center;gap:7px;color:var(--ink2)}
+.sn span b{margin-left:auto;font-weight:600;font-size:11px;color:var(--sage)}
+.sn span.op b{color:var(--warn)}
+.cam{position:relative;border-radius:14px;overflow:hidden;min-height:0;box-shadow:inset 0 0 0 1px var(--line)}
+.cam svg{position:absolute;inset:0;width:100%;height:100%}
+.cam .ts{position:absolute;left:8px;bottom:6px;font:600 10px/1 var(--f);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.cam .rec{position:absolute;right:8px;top:7px;font:600 9.5px/1 var(--f);color:#fff;display:flex;gap:4px;align-items:center}
+.cam .rec i{width:6px;height:6px;border-radius:50%;background:#e0745a}
+.ev{font:400 11.5px/1.3 var(--f);color:var(--ink2);margin-top:8px}
+.warn{font:600 11.5px/1.3 var(--f);color:var(--warn);margin-top:6px;min-height:1.3em}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Security</span><span class="sp"></span><span class="m lk"></span></div>
+        <div class="top"><div class="sh"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></div><div class="seg" role="radiogroup" aria-label="Alarm mode">${['off', 'home', 'away'].map((m) => `<button role="radio" data-m="${m}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div></div>
+        <div class="warn" aria-live="polite"></div>
+        <div class="body"><div class="sn"></div><div class="cam"><svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-label="Porch camera snapshot"></svg><span class="rec"><i></i>PORCH</span><span class="ts"></span></div></div><div class="ev"></div>`;
+      this.$$('.seg button').forEach((b) => (b.onclick = () => this.emit('modechange', { mode: b.dataset.m })));
+      this.$('.cam svg').innerHTML = `<rect width="160" height="100" fill="#cfd8d6"/><path d="M0 70H160V100H0Z" fill="#b8ab98"/><path d="M0 70L60 52H160V70Z" fill="#a9b7a4"/>
+        <rect x="88" y="20" width="44" height="52" fill="#e9e1d4"/><rect x="100" y="34" width="20" height="38" fill="#a98262"/><circle cx="116" cy="54" r="1.4" fill="#e9c77a"/>
+        <path d="M84 20L110 6l26 14Z" fill="#c9a27a"/><rect x="18" y="58" width="18" height="16" rx="2" fill="#c99f78"/><path d="M18 64h18M27 58v16" stroke="#a98262"/>
+        <ellipse cx="40" cy="86" rx="28" ry="4" fill="#9f927f" opacity=".5"/><g fill="#7fa77a"><circle cx="146" cy="60" r="9"/><circle cx="140" cy="52" r="7"/><circle cx="152" cy="50" r="6"/></g>
+        <rect width="160" height="100" fill="#000" opacity=".06"/>`;
+      this.update();
+    }
+    update() {
+      const p = this.props, lvl = { off: 0, home: 0.5, away: 1 }[p.mode], col = p.mode === 'off' ? '#c9bfb2' : p.mode === 'home' ? '#9cc3dc' : '#8fae96';
+      this.$$('.seg button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.m === p.mode)); b.setAttribute('aria-checked', String(b.dataset.m === p.mode)); });
+      this.$('.sh svg').innerHTML = `<defs><clipPath id="scp"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/></clipPath></defs><g clip-path="url(#scp)"><rect width="24" height="24" fill="#efe8de"/><rect y="${(24 - 21 * lvl).toFixed(1)}" width="24" height="24" fill="${col}" style="transition:y .6s cubic-bezier(.3,1.3,.5,1)"/></g><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z" fill="none" stroke="var(--ink)" stroke-width="1.3"/>${p.mode !== 'off' ? '<path d="m9 12 2.2 2.2L15.5 10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' : ''}`;
+      const open = p.sensors.filter((s) => s.open);
+      this.$('.warn').textContent = p.mode !== 'off' && open.length ? `${open.map((s) => s.name).join(', ')} open — ${p.mode === 'home' ? 'perimeter not sealed' : 'cannot fully arm'}` : '';
+      this.$('.sn').innerHTML = p.sensors.map((s) => `<span class="${s.open ? 'op' : ''}">${H.icon(s.kind === 'door' ? 'door' : s.kind === 'window' ? 'window' : 'motion', 14)}${s.name}<b>${s.kind === 'motion' ? (s.open ? 'Motion' : 'Clear') : s.open ? 'Open' : 'Closed'}</b></span>`).join('');
+      this.$('.lk').textContent = p.locked ? 'door locked' : 'door unlocked';
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      this.$('.ts').textContent = new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+      const e = p.events[0]; this.$('.ev').innerHTML = e ? `<b style="color:var(--ink)">${e.what}</b> · ${Math.round((Date.now() - e.t) / 60000)} min ago` : '';
+    }
+  }
+  BW.define(Security);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-lock",
+  "name": "Front Door Lock",
+  "category": "Device control",
+  "summary": "The front door drawn with its smart deadbolt: pressing the big key throws or withdraws the bolt with a mechanical motion, the status ring turns sage or terracotta, and a haptic-style shake confirms. Auto-lock toggle and the recent access log (who, how, when).",
+  "preview": [340, 320],
+  "props": {
+    "locked": {"type": "boolean", "desc": "Deadbolt state"},
+    "autoLock": {"type": "boolean", "desc": "Re-lock automatically"},
+    "log": {"type": "{t, who, what}[]", "desc": "Recent events, newest first"}
+  },
+  "events": {"change": "{locked}", "autolockchange": "{on}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-lock></hm-lock>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  class Lock extends BW.Widget {
+    static tag = 'hm-lock';
+    static defaults = { locked: true, autoLock: true, log: [] };
+    static styles = H.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:8px}
+.door{width:clamp(70px,26cqw,100px)}
+.door svg{width:100%;height:auto;overflow:visible}
+.key{display:flex;flex-direction:column;align-items:center;gap:8px}
+.big{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 0 0 6px var(--rc),0 14px 24px -12px rgba(90,70,50,.5);transition:box-shadow .4s,transform .2s cubic-bezier(.3,1.5,.5,1)}
+.big:active{transform:scale(.95)}
+.st{font:600 15px/1.2 var(--f)}
+.ar{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font:400 12.5px/1.2 var(--f);color:var(--ink2)}
+.log{margin-top:8px;display:flex;flex-direction:column;gap:5px;font:400 11.5px/1.25 var(--f);color:var(--ink2)}
+.log span b{color:var(--ink);font-weight:600}
+.log em{font-style:normal;color:var(--ink3);float:right}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Front door</span><span class="sp"></span><span class="m bt">battery 86%</span></div>
+        <div class="body"><div class="door"><svg viewBox="0 0 80 140" aria-hidden="true"></svg></div><div class="key"><button class="big" aria-label="Lock"></button><span class="st"></span></div></div>
+        <div class="ar"><span>Auto-lock after 2 min</span><button class="tog" role="switch" aria-label="Auto-lock"></button></div><div class="log"></div>`;
+      this.$('.door svg').innerHTML = `<rect x="2" y="2" width="76" height="136" rx="4" fill="#e9dfd2"/><rect x="8" y="8" width="64" height="128" rx="3" fill="#c99f78"/><rect x="14" y="16" width="52" height="46" rx="3" fill="#bb9168"/><rect x="14" y="70" width="52" height="58" rx="3" fill="#bb9168"/>
+        <rect x="52" y="74" width="16" height="24" rx="4" fill="#3d3a36"/><circle cx="60" cy="82" r="2.4" class="dled" fill="#7fb08a"/><rect x="55" y="88" width="10" height="5" rx="2" fill="#5b5f66"/>
+        <rect class="bolt" x="66" y="84" width="14" height="5" rx="2" fill="#c9ccd0" stroke="#8d9198" stroke-width=".6"/><rect x="76" y="80" width="4" height="13" fill="#d8cfc3"/>
+        <rect x="50" y="104" width="22" height="5" rx="2.5" fill="#d9d4cb"/>`;
+      this.$('.big').onclick = () => { const v = !this.props.locked; this.set({ locked: v }); this.emit('change', { locked: v }); };
+      this.$('.tog').onclick = () => { this.set({ autoLock: !this.props.autoLock }); this.emit('autolockchange', { on: this.props.autoLock }); };
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props;
+      this.style.setProperty('--rc', p.locked ? 'rgba(127,176,138,.55)' : 'rgba(224,116,90,.5)');
+      this.$('.big').innerHTML = H.icon(p.locked ? 'lock' : 'unlock', 34, 1.6); this.$('.big').setAttribute('aria-label', p.locked ? 'Unlock door' : 'Lock door'); this.$('.big').setAttribute('aria-pressed', String(p.locked));
+      this.$('.st').textContent = p.locked ? 'Locked' : 'Unlocked';
+      this.$('.tog').setAttribute('aria-checked', String(p.autoLock));
+      const bolt = this.$('.bolt'), led = this.$('.dled');
+      const x = p.locked ? 66 : 56;
+      if (this._l != null && this._l !== p.locked && !this.reducedMotion) {
+        bolt.animate([{ transform: `translateX(${(p.locked ? 56 : 66) - 66}px)` }, { transform: `translateX(${x - 66 + (p.locked ? 2 : -1)}px)`, offset: 0.7 }, { transform: `translateX(${x - 66}px)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+        this.$('.door').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-1.5px)' }, { transform: 'translateX(1.5px)' }, { transform: 'translateX(0)' }], { duration: 180, delay: 300 });
+      } else bolt.style.transform = `translateX(${x - 66}px)`;
+      led.setAttribute('fill', p.locked ? '#7fb08a' : '#e0745a');
+      this._l = p.locked;
+      const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
+      this.$('.log').innerHTML = p.log.slice(0, 3).map((l) => `<span><b>${l.what}</b> · ${l.who}<em>${ago(l.t)}</em></span>`).join('');
+    }
+  }
+  BW.define(Lock);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-energy",
+  "name": "Home Energy",
+  "category": "Time series",
+  "summary": "What the home is drawing right now (live watts, rising and falling as devices switch), today’s consumption and cost, and every hour so far as clay columns stacked by circuit — heating, lighting, kitchen, everything else. Hover an hour for its breakdown.",
+  "preview": [560, 300],
+  "props": {
+    "hourly": {"type": "({hvac, lights, kitchen, other}|null)[24]", "desc": "kWh per hour by circuit; null = future"},
+    "now": {"type": "number", "desc": "Live power, W"},
+    "hour": {"type": "number", "desc": "Current hour (fractional)"},
+    "tariff": {"type": "number", "desc": "Price per kWh"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"hourselect": "{hour, kwh}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<hm-energy></hm-energy>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  const K = [['hvac', 'Heating', '#f0b58f'], ['lights', 'Lighting', '#f2d27a'], ['kitchen', 'Kitchen', '#8fae96'], ['other', 'Other', '#b7acd9']];
+  class Energy extends BW.Widget {
+    static tag = 'hm-energy';
+    static defaults = { hourly: [], now: 0, hour: 12, tariff: 0.3, currency: 'EUR' };
+    static styles = H.CSS + `
+.top{display:flex;gap:22px;align-items:flex-end;margin-top:10px}
+.top .num{font-size:34px;line-height:1}
+.top small{display:block;font:400 11.5px/1.2 var(--f);color:var(--ink3);margin-top:2px}
+.lg{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;font:600 11px/1 var(--f);color:var(--ink2)}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ch{flex:1;min-height:0;position:relative;margin-top:12px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Energy</span><span class="sp"></span><span class="m">today</span></div>
+        <div class="top"><div><span class="num nw"></span><small>right now</small></div><div><span class="num kw"></span><small class="cs"></small></div><div class="lg">${K.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div></div>
+        <div class="ch"><svg role="img"></svg></div>`;
+      this.$('svg').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(), h = Math.floor(((e.clientX - r.left) / r.width) * 24); if (h !== this.hi) { this.hi = h; const x = this.props.hourly[h]; if (x) this.emit('hourselect', { hour: h, kwh: K.reduce((a, [k]) => a + x[k], 0) }); this.draw(); } });
+      this.$('svg').addEventListener('pointerleave', () => { this.hi = null; this.draw(); });
+      this.nowS = new BW.Spring(0, { k: 40, c: 12 });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, tot = p.hourly.reduce((a, x) => a + (x ? K.reduce((b, [k]) => b + x[k], 0) : 0), 0);
+      this.nowS.to(p.now); if (this.reducedMotion || !this._i) { this.nowS.set(p.now); this._i = true; }
+      this.$('.kw').innerHTML = `${tot.toFixed(1)}<span class="u">kWh</span>`;
+      this.$('.cs').textContent = `≈ ${new Intl.NumberFormat(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { style: 'currency', currency: p.currency }).format(tot * p.tariff)} so far`;
+      this.draw(); this.paintNow();
+    }
+    paintNow() { const w = this.nowS.x; this.$('.nw').innerHTML = w >= 1000 ? `${(w / 1000).toFixed(2)}<span class="u">kW</span>` : `${Math.round(w)}<span class="u">W</span>`; }
+    draw() {
+      const p = this.props, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
+      const mx = Math.max(1.6, ...p.hourly.map((x) => (x ? K.reduce((a, [k]) => a + x[k], 0) : 0))), bw = w / 24, base = h - 14;
+      let g = '';
+      p.hourly.forEach((x, i) => {
+        const bx = i * bw + bw * 0.16, ww = bw * 0.68;
+        if (!x) { g += `<rect x="${bx}" y="${base - 3}" width="${ww}" height="3" rx="1.5" fill="#e6ddd1"/>`; return; }
+        let y = base; const op = this.hi != null && this.hi !== i ? 0.4 : 1;
+        K.forEach(([k, , c], j) => { const hh = (x[k] / mx) * (base - 8); g += `<rect x="${bx}" y="${(y - hh).toFixed(1)}" width="${ww}" height="${Math.max(0, hh - 1).toFixed(1)}" rx="${Math.min(3, ww / 3)}" fill="${c}" opacity="${op}"/>`; y -= hh; });
+        if (i === Math.floor(p.hour)) g += `<circle cx="${bx + ww / 2}" cy="${y - 7}" r="3" fill="var(--ink)"/>`;
+      });
+      [0, 6, 12, 18].forEach((hh) => (g += `<text x="${hh * bw + 2}" y="${h}" style="font:600 9px var(--f);fill:var(--ink3)">${hh}:00</text>`));
+      if (this.hi != null && p.hourly[this.hi]) { const x = p.hourly[this.hi]; g += `<text x="${BW.clamp(this.hi * bw + bw / 2, 60, w - 60)}" y="10" text-anchor="middle" style="font:600 11px var(--f);fill:var(--ink)">${this.hi}:00 · ${K.reduce((a, [k]) => a + x[k], 0).toFixed(2)} kWh</text>`; }
+      svg.innerHTML = g; svg.setAttribute('aria-label', 'Energy use by hour and circuit');
+    }
+    tick(t, dt) { if (!this.nowS.settled) { this.nowS.step(dt); this.paintNow(); } }
+  }
+  BW.define(Energy);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-air",
+  "name": "Air Purifier",
+  "category": "Device control",
+  "summary": "The purifier drawn as a soft cylinder with perforated grille and a status ring coloured by air quality; around it, floating particles drift slowly — and when it runs they are drawn toward the intake at a pace set by the fan speed, thinning as PM2.5 falls. Power, three speeds and filter life.",
+  "preview": [340, 320],
+  "props": {
+    "on": {"type": "boolean", "desc": "Power"},
+    "speed": {"type": "1|2|3", "desc": "Fan speed"},
+    "pm25": {"type": "number", "desc": "PM2.5 µg/m³"},
+    "filter": {"type": "number", "desc": "Filter life 0–1"}
+  },
+  "events": {"change": "{on?} or {speed?}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<hm-air></hm-air>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  const q = (v) => (v < 12 ? ['Excellent', '#8fae96'] : v < 25 ? ['Good', '#a9c48a'] : v < 35 ? ['Fair', '#f2d27a'] : ['Poor', '#e0745a']);
+  class Air extends BW.Widget {
+    static tag = 'hm-air';
+    static defaults = { on: true, speed: 2, pm25: 15, filter: 0.7 };
+    static styles = H.CSS + `
+.body{flex:1;min-height:0;position:relative;margin-top:6px}
+.body canvas{position:absolute;inset:0;width:100%;height:100%}
+.dev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:86%;max-height:150px}
+.dev svg{height:100%;width:auto;overflow:visible}
+.rd{position:absolute;left:0;top:4px}
+.rd .num{font-size:30px;line-height:1}
+.rd small{display:block;font:600 12px/1.2 var(--f);margin-top:2px}
+.ctl{display:flex;gap:4px;align-items:center}
+.ctl .chip{height:30px;padding:0 11px;font-size:12px}
+.fl{margin-left:auto;font:400 11px/1.2 var(--f);color:var(--ink3);text-align:right}
+.fl i{display:block;width:60px;height:4px;border-radius:2px;background:#e6ddd1;margin-top:4px;overflow:hidden}
+.fl i em{display:block;height:100%;background:var(--sage)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Air purifier</span><span class="sp"></span><button class="tog" role="switch" aria-label="Purifier power"></button></div>
+        <div class="body"><canvas aria-hidden="true"></canvas><div class="dev"><svg viewBox="-34 -8 68 140" aria-hidden="true"></svg></div><div class="rd"><span class="num pm"></span><small class="ql"></small></div></div>
+        <div class="ctl">${[1, 2, 3].map((s) => `<button class="chip" data-s="${s}">${H.icon('fan', 14)}${s}</button>`).join('')}<span class="fl">Filter <span class="fv"></span><i><em></em></i></span></div>`;
+      this.$('.tog').onclick = () => { this.set({ on: !this.props.on }); this.emit('change', { on: this.props.on }); };
+      this.$$('.ctl .chip').forEach((b) => (b.onclick = () => { this.set({ speed: +b.dataset.s, on: true }); this.emit('change', { speed: +b.dataset.s, on: true }); }));
+      this.parts = [];
+      this.update();
+    }
+    update() {
+      const p = this.props, [ql, qc] = q(p.pm25);
+      this.$('.tog').setAttribute('aria-checked', String(p.on));
+      this.$$('.ctl .chip').forEach((b) => b.setAttribute('aria-pressed', String(p.on && +b.dataset.s === p.speed)));
+      this.$('.pm').innerHTML = `${p.pm25.toFixed(0)}<span class="u">µg/m³</span>`; this.$('.ql').textContent = `PM2.5 · ${ql}`; this.$('.ql').style.color = qc;
+      this.$('.fv').textContent = `${Math.round(p.filter * 100)}%`; this.$('.fl em').style.width = `${p.filter * 100}%`;
+      let grille = ''; for (let r = 0; r < 14; r++) for (let c = 0; c < 6; c++) grille += `<circle cx="${-15 + c * 6 + (r % 2) * 3}" cy="${44 + r * 5.5}" r="1.2" fill="#d9d2c7"/>`;
+      this.$('.dev svg').innerHTML = `<defs><linearGradient id="ab" x1="0" x2="1"><stop offset="0" stop-color="#e9e3da"/><stop offset=".35" stop-color="#fffdf9"/><stop offset="1" stop-color="#dcd4c8"/></linearGradient></defs>
+        <ellipse cx="0" cy="130" rx="30" ry="5" fill="#7a5a3c" opacity=".18"/><path d="M-26 8v114a26 8 0 0 0 52 0V8z" fill="url(#ab)"/><ellipse cx="0" cy="8" rx="26" ry="8" fill="#f7f3ed" stroke="#e2dace"/>
+        <ellipse cx="0" cy="8" rx="17" ry="5" fill="none" stroke="${p.on ? qc : '#d8cfc3'}" stroke-width="3" style="${p.on ? `filter:drop-shadow(0 0 4px ${qc})` : ''}"/>${grille}`;
+      this.setAttribute('aria-label', `Purifier ${p.on ? `on, speed ${p.speed}` : 'off'}; PM2.5 ${p.pm25.toFixed(0)}, ${ql}`);
+    }
+    tick(t, dt) {
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h), p = this.props, n = Math.round(10 + p.pm25 * 2.2);
+      while (this.parts.length < n) this.parts.push({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 1.8, ph: Math.random() * 6 });
+      this.parts.length = n;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h * 0.55, pull = p.on && !this.reducedMotion ? p.speed * 14 : 0;
+      this.parts.forEach((q) => {
+        const dx = cx - q.x, dy = cy - q.y, d = Math.hypot(dx, dy) || 1;
+        if (!this.reducedMotion) { q.x += (Math.sin(t * 0.6 + q.ph) * 6 + (dx / d) * pull) * dt; q.y += (Math.cos(t * 0.5 + q.ph) * 6 + (dy / d) * pull) * dt; }
+        if (d < 22 && pull) { const a = Math.random() * 6.28, R = Math.max(w, h) * 0.6; q.x = cx + Math.cos(a) * R; q.y = cy + Math.sin(a) * R; }
+        ctx.fillStyle = `rgba(150,128,105,${(0.25 + q.r * 0.12).toFixed(2)})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, BW.TAU); ctx.fill();
+      });
+    }
+  }
+  BW.define(Air);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "hm-rooms",
+  "name": "Room Environment",
+  "category": "Status & alerts",
+  "summary": "Every room at a glance: temperature, humidity, CO₂ (with a comfort colour and a ventilate prompt above 1000 ppm), noise and light level, each as a small calm gauge. The row for the selected room is lifted; tap any row to select it everywhere.",
+  "preview": [440, 300],
+  "props": {
+    "rooms": {"type": "{key, name, temp, hum, co2, noise, light:0–1}[]", "desc": "Room readings"},
+    "selected": {"type": "string", "desc": "Selected room"}
+  },
+  "events": {"roomselect": "{room}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<hm-rooms></hm-rooms>"
+}
+@meta*/
+(function () {
+  const H = window.HomeArt;
+  const co2c = (v) => (v < 800 ? '#8fae96' : v < 1000 ? '#f2d27a' : '#e0745a');
+  class Rooms extends BW.Widget {
+    static tag = 'hm-rooms';
+    static defaults = { rooms: [], selected: '' };
+    static styles = H.CSS + `
+.hdr,.r{display:grid;grid-template-columns:1.4fr .8fr .8fr 1fr .7fr;gap:8px;align-items:center}
+.hdr{font:600 10px/1 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:12px 10px 6px}
+.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}
+.r{width:100%;text-align:left;padding:8px 10px;border-radius:14px;transition:background .3s,box-shadow .3s}
+.r:hover{background:rgba(255,255,255,.6)}
+.r[aria-current=true]{background:#fff;box-shadow:0 6px 14px -8px rgba(90,70,50,.4)}
+.r b{font:600 13px/1.1 var(--f)}
+.r .v{font:400 14px/1 var(--f);font-variant-numeric:tabular-nums}
+.r .v small{font-size:10px;color:var(--ink3);margin-left:1px}
+.co{display:flex;align-items:center;gap:6px}
+.co i{width:8px;height:8px;border-radius:50%}
+.lt{height:6px;border-radius:3px;background:#e6ddd1;overflow:hidden}
+.lt em{display:block;height:100%;background:var(--butter);border-radius:3px}
+.tip{font:400 11.5px/1.3 var(--f);color:var(--warn);margin-top:4px;min-height:1.3em}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Rooms</span><span class="sp"></span><span class="m">live</span></div><div class="hdr"><span>Room</span><span>Temp</span><span>Humid.</span><span>CO₂</span><span>Light</span></div><div class="list"></div><div class="tip"></div>`;
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      this.$('.list').innerHTML = p.rooms.map((r) => `<button class="r" data-k="${r.key}" aria-current="${r.key === p.selected}"><b>${r.name}</b><span class="v">${r.temp.toFixed(1)}<small>°</small></span><span class="v">${r.hum}<small>%</small></span><span class="co v"><i style="background:${co2c(r.co2)}"></i>${r.co2}<small>ppm</small></span><span class="lt"><em style="width:${Math.round(r.light * 100)}%"></em></span></button>`).join('');
+      this.$$('.r').forEach((b) => (b.onclick = () => this.emit('roomselect', { room: b.dataset.k })));
+      const stale = p.rooms.filter((r) => r.co2 >= 1000);
+      this.$('.tip').textContent = stale.length ? `Ventilate ${stale.map((r) => r.name.toLowerCase()).join(' and ')} — CO₂ above 1000 ppm` : '';
+    }
+  }
+  BW.define(Rooms);
+})();
+
+</script><script>
+/*
+ * Collection 07 · Smart home — home model, simulation and scene orchestration.
+ *
+ * SIMULATED HOME. One state object stands in for a hub (Matter / Home
+ * Assistant / vendor cloud). Widgets send intents through `command()`; the
+ * model applies them, derives consequences (lights → watts, HVAC → room
+ * temperature, purifier → PM2.5, vacuum → coverage, scenes → everything),
+ * and every subscribed widget receives the new snapshot.
+ */
+(function () {
+  const { clamp, rng } = BW;
+  const R = rng(17);
+  const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+  const ROOMS = {
+    living: { name: 'Living room', area: [0, 7, 20, 9], light: { on: true, bri: 0.7, k: 2900 }, curtain: 0.85, temp: 21.4, hum: 44, co2: 640, noise: 34 },
+    kitchen: { name: 'Kitchen', area: [13, 0, 7, 7], light: { on: true, bri: 0.85, k: 4000 }, curtain: null, temp: 21.9, hum: 48, co2: 720, noise: 41 },
+    bedroom: { name: 'Bedroom', area: [0, 0, 8, 7], light: { on: false, bri: 0.4, k: 2400 }, curtain: 0.4, temp: 20.1, hum: 46, co2: 560, noise: 28 },
+    bath: { name: 'Bathroom', area: [8, 0, 5, 7], light: { on: false, bri: 0.9, k: 4500 }, curtain: null, temp: 22.3, hum: 62, co2: 520, noise: 30 },
+  };
+  const state = {
+    rooms: JSON.parse(JSON.stringify(ROOMS)), selected: 'living', scene: null,
+    thermo: { target: 21.5, mode: 'heat', hvac: 'idle', outside: 6 },
+    lock: { locked: true, autoLock: true, log: [{ t: Date.now() - 3600e3 * 2.2, who: 'Ana', what: 'Unlocked with code' }, { t: Date.now() - 3600e3 * 2.1, who: 'Auto-lock', what: 'Locked' }] },
+    security: { mode: 'home', sensors: [{ id: 'front', name: 'Front door', kind: 'door', open: false }, { id: 'balcony', name: 'Balcony window', kind: 'window', open: false }, { id: 'bedwin', name: 'Bedroom window', kind: 'window', open: true }, { id: 'hall', name: 'Hall motion', kind: 'motion', open: false }], events: [{ t: Date.now() - 3600e3 * 0.8, what: 'Parcel left at door', kind: 'cam' }, { t: Date.now() - 3600e3 * 3, what: 'Motion · hallway', kind: 'motion' }] },
+    purifier: { on: true, speed: 2, pm25: 18, filter: 0.68 },
+    vacuum: { state: 'docked', x: 1.2, y: 15.4, battery: 0.92, coverage: [], path: [], pi: 0, room: 'living' },
+    energy: { hourly: [], now: 0, today: 0 },
+  };
+  // vacuum coverage grid for the living room (1 unit cells)
+  const VG = { x0: 0, y0: 7, w: 20, h: 9 };
+  state.vacuum.coverage = new Array(VG.w * VG.h).fill(0);
+  const obstacles = [[2, 12, 6, 2.6], [3.5, 9.6, 3, 1.6], [3, 7.3, 4, 1], [14, 7.3, 5, 1.2], [18.3, 14.3, 1.4, 1.4], [8.6, 14.1, 0.8, 0.8], [0.3, 7.4, 1.2, 1.2]]; // sofa, coffee table, TV console, sideboard, purifier, floor lamp, plant (x,y,w,d)
+  const blocked = (x, y) => obstacles.some(([ox, oy, w, d]) => x > ox - 0.3 && x < ox + w + 0.3 && y > oy - 0.3 && y < oy + d + 0.3);
+  function planPath() { const p = []; for (let r = 0; r < VG.h; r++) { const y = VG.y0 + 0.5 + r; const xs = [...Array(VG.w)].map((_, i) => VG.x0 + 0.5 + i); (r % 2 ? xs.reverse() : xs).forEach((x) => { if (!blocked(x, y)) p.push([x, y]); }); } p.push([1.2, 15.4]); return p; }
+  // energy history today (kWh per hour by circuit)
+  for (let h = 0; h < 24; h++) { const past = h <= hour(); state.energy.hourly.push(past ? { hvac: +(0.25 + 0.6 * Math.max(0, Math.cos(((h - 7) / 24) * Math.PI * 2)) + R() * 0.1).toFixed(2), lights: +(h >= 17 || h <= 7 ? 0.12 + R() * 0.08 : 0.03).toFixed(2), kitchen: +((h === 8 || h === 19 || h === 13 ? 0.9 : 0.08) + R() * 0.05).toFixed(2), other: +(0.12 + R() * 0.06).toFixed(2) } : null); }
+
+  const watts = () => {
+    let w = 85; // standby baseline
+    for (const k in state.rooms) { const l = state.rooms[k].light; if (l.on) w += 4 + 18 * l.bri; }
+    if (state.thermo.hvac !== 'idle') w += 1450;
+    if (state.purifier.on) w += [0, 12, 24, 45][state.purifier.speed];
+    if (state.vacuum.state === 'cleaning') w += 0; else if (state.vacuum.battery < 0.99) w += 35;
+    return Math.round(w);
+  };
+  const night = () => { const h = hour(); return h < 6.5 || h > 19.5 ? 1 : h < 8 ? (8 - h) / 1.5 : h > 18 ? (h - 18) / 1.5 : 0; };
+
+  const SCENES = {
+    morning: { name: 'Morning', icon: 'sun', desc: 'Soft light, curtains open, heat to 21.5°', apply() { setL('bedroom', 1, 0.55, 3400); setL('kitchen', 1, 0.85, 4200); setL('living', 1, 0.5, 3600); setL('bath', 1, 0.8, 4500); cur('living', 1); cur('bedroom', 1); Object.assign(state.thermo, { target: 21.5, mode: 'heat' }); state.security.mode = 'off'; } },
+    away: { name: 'Away', icon: 'leave', desc: 'Lights off, eco 17°, lock, arm, clean', apply() { for (const k in state.rooms) setL(k, 0); cur('living', 0.35); cur('bedroom', 0.35); Object.assign(state.thermo, { target: 17, mode: 'auto' }); lock(true, 'Scene · Away'); state.security.mode = 'away'; startVac(); } },
+    movie: { name: 'Movie', icon: 'film', desc: 'Dim warm living room, curtains closed', apply() { setL('living', 1, 0.14, 2300); setL('kitchen', 0); setL('bath', 0); setL('bedroom', 0); cur('living', 0); state.purifier.speed = 1; } },
+    night: { name: 'Night', icon: 'moon', desc: 'Bedside glow, lock, arm perimeter, 19°', apply() { for (const k in state.rooms) setL(k, 0); setL('bedroom', 1, 0.08, 2200); cur('living', 0); cur('bedroom', 0); Object.assign(state.thermo, { target: 19, mode: 'heat' }); lock(true, 'Scene · Night'); state.security.mode = 'home'; } },
+  };
+  function setL(room, on, bri, k) { const l = state.rooms[room].light; l.on = !!on; if (bri != null) l.bri = bri; if (k) l.k = k; }
+  function cur(room, v) { if (state.rooms[room].curtain != null) state.rooms[room].curtain = v; }
+  function lock(v, who) { if (state.lock.locked === v) return; state.lock.locked = v; state.lock.log.unshift({ t: Date.now(), who, what: v ? 'Locked' : 'Unlocked' }); state.lock.log = state.lock.log.slice(0, 6); }
+  function startVac() { const v = state.vacuum; if (v.state === 'cleaning') return; v.path = planPath(); v.pi = 0; v.state = 'cleaning'; v.coverage.fill(0); }
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0, last = 0, acc = 0;
+    const snap = () => ({ ...JSON.parse(JSON.stringify({ rooms: state.rooms, selected: state.selected, scene: state.scene, thermo: state.thermo, lock: state.lock, security: state.security, purifier: state.purifier, energy: state.energy })),
+      vacuum: { state: state.vacuum.state, x: state.vacuum.x, y: state.vacuum.y, battery: state.vacuum.battery, coverage: state.vacuum.coverage.slice(), grid: VG, obstacles, done: state.vacuum.coverage.filter((c) => c).length / state.vacuum.coverage.length },
+      watts: watts(), night: night(), hour: hour(), scenes: Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, { name: v.name, icon: v.icon, desc: v.desc }])) });
+    const feed = {
+      state, on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() {
+        if (timer) return; last = performance.now();
+        timer = setInterval(() => {
+          const now = performance.now(), dt = (now - last) / 1000; last = now; acc += dt;
+          // HVAC
+          const th = state.thermo, avg = Object.values(state.rooms).reduce((a, r) => a + r.temp, 0) / 4;
+          const want = th.mode === 'off' ? 'idle' : th.mode === 'heat' ? (avg < th.target - 0.2 ? 'heating' : 'idle') : th.mode === 'cool' ? (avg > th.target + 0.2 ? 'cooling' : 'idle') : (avg < th.target - 0.4 ? 'heating' : avg > th.target + 0.4 ? 'cooling' : 'idle');
+          th.hvac = want;
+          for (const k in state.rooms) { const r = state.rooms[k]; const drift = (th.outside - r.temp) * 0.0006; const hv = th.hvac === 'heating' ? 0.012 : th.hvac === 'cooling' ? -0.012 : 0; r.temp = +(r.temp + (drift + hv) * dt * 4).toFixed(3); r.co2 = Math.round(clamp(r.co2 + (R() - 0.48) * 6, 420, 1400)); }
+          // purifier
+          const pu = state.purifier; pu.pm25 = +clamp(pu.pm25 + (pu.on ? -0.06 * pu.speed : 0.05) * dt * 4 + (R() - 0.5) * 0.2, 2, 60).toFixed(1);
+          // vacuum
+          const v = state.vacuum;
+          if (v.state === 'cleaning' || v.state === 'returning') {
+            const tgt = v.state === 'returning' ? [1.2, 15.4] : v.path[v.pi];
+            if (tgt) { const dx = tgt[0] - v.x, dy = tgt[1] - v.y, d = Math.hypot(dx, dy), sp = 1.6 * dt; if (d < sp) { v.x = tgt[0]; v.y = tgt[1]; if (v.state === 'returning') v.state = 'docked'; else { v.pi++; if (v.pi >= v.path.length) v.state = 'docked'; } } else { v.x += (dx / d) * sp; v.y += (dy / d) * sp; } }
+            const ci = Math.floor(v.x - VG.x0), cj = Math.floor(v.y - VG.y0); if (ci >= 0 && ci < VG.w && cj >= 0 && cj < VG.h) v.coverage[cj * VG.w + ci] = 1;
+            v.battery = Math.max(0.05, v.battery - dt * 0.002);
+          } else if (v.state === 'docked') v.battery = Math.min(1, v.battery + dt * 0.004);
+          // energy accumulates into the current hour bucket
+          const hh = Math.floor(hour()); state.energy.now = watts();
+          if (state.energy.hourly[hh]) state.energy.hourly[hh].lights = +(state.energy.hourly[hh].lights + 0).toFixed(3);
+          state.energy.today = +state.energy.hourly.reduce((a, b) => a + (b ? b.hvac + b.lights + b.kitchen + b.other : 0), 0).toFixed(2);
+          if (acc > 0.2) { acc = 0; feed.emit(); }
+        }, 100);
+      },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a = {}) {
+        switch (cmd) {
+          case 'select': state.selected = a.room; break;
+          case 'light': { const l = state.rooms[a.room].light; Object.assign(l, a.patch); state.scene = null; break; }
+          case 'curtain': state.rooms[a.room].curtain = clamp(a.value, 0, 1); state.scene = null; break;
+          case 'thermo': Object.assign(state.thermo, a); state.scene = null; break;
+          case 'lock': lock(a.locked, a.who || 'App'); break;
+          case 'autolock': state.lock.autoLock = a.on; break;
+          case 'security': state.security.mode = a.mode; break;
+          case 'purifier': Object.assign(state.purifier, a); break;
+          case 'vacuum': if (a.action === 'start') startVac(); else if (a.action === 'pause') state.vacuum.state = 'paused'; else if (a.action === 'resume') state.vacuum.state = 'cleaning'; else if (a.action === 'dock') state.vacuum.state = 'returning'; break;
+          case 'scene': SCENES[a.scene].apply(); state.scene = a.scene; break;
+        }
+        feed.emit();
+      },
+    };
+    return feed;
+  }
+
+  const sel = (s) => s.rooms[s.selected];
+  const wire = {
+    'hm-home': (el, f) => { f.on((s) => el.set({ rooms: s.rooms, selected: s.selected, night: s.night, vacuum: { x: s.vacuum.x, y: s.vacuum.y, state: s.vacuum.state }, locked: s.lock.locked, hvac: s.thermo.hvac, purifier: s.purifier.on ? s.purifier.speed : 0, scene: s.scene })); el.addEventListener('roomselect', (e) => f.command('select', { room: e.detail.room })); el.addEventListener('lighttoggle', (e) => f.command('light', { room: e.detail.room, patch: { on: e.detail.on } })); },
+    'hm-light': (el, f) => { f.on((s) => el.set({ room: s.selected, name: sel(s).name, light: sel(s).light, rooms: Object.fromEntries(Object.entries(s.rooms).map(([k, r]) => [k, r.name])) })); el.addEventListener('change', (e) => f.command('light', { room: e.detail.room, patch: e.detail.patch })); el.addEventListener('roomchange', (e) => f.command('select', { room: e.detail.room })); },
+    'hm-thermo': (el, f) => { f.on((s) => el.set({ ...s.thermo, current: +(Object.values(s.rooms).reduce((a, r) => a + r.temp, 0) / 4).toFixed(1), humidity: Math.round(Object.values(s.rooms).reduce((a, r) => a + r.hum, 0) / 4) })); el.addEventListener('change', (e) => f.command('thermo', e.detail)); },
+    'hm-curtains': (el, f) => { f.on((s) => el.set({ room: s.rooms.living.curtain != null && s.selected !== 'bedroom' ? 'living' : 'bedroom', open: (s.selected === 'bedroom' ? s.rooms.bedroom : s.rooms.living).curtain, name: s.selected === 'bedroom' ? 'Bedroom' : 'Living room', daylight: 1 - s.night })); el.addEventListener('change', (e) => f.command('curtain', { room: e.detail.room, value: e.detail.open })); },
+    'hm-lock': (el, f) => { f.on((s) => el.set({ ...s.lock })); el.addEventListener('change', (e) => f.command('lock', { locked: e.detail.locked, who: 'Ana (app)' })); el.addEventListener('autolockchange', (e) => f.command('autolock', { on: e.detail.on })); },
+    'hm-energy': (el, f) => f.on((s) => el.set({ hourly: s.energy.hourly, now: s.watts, hour: s.hour, tariff: 0.31 })),
+    'hm-air': (el, f) => { f.on((s) => el.set({ ...s.purifier })); el.addEventListener('change', (e) => f.command('purifier', e.detail)); },
+    'hm-vacuum': (el, f) => { f.on((s) => el.set({ ...s.vacuum })); el.addEventListener('action', (e) => f.command('vacuum', { action: e.detail.action })); },
+    'hm-security': (el, f) => { f.on((s) => el.set({ ...s.security, locked: s.lock.locked })); el.addEventListener('modechange', (e) => f.command('security', { mode: e.detail.mode })); },
+    'hm-scenes': (el, f) => { f.on((s) => el.set({ scenes: s.scenes, active: s.scene })); el.addEventListener('activate', (e) => f.command('scene', { scene: e.detail.scene })); },
+    'hm-rooms': (el, f) => { f.on((s) => el.set({ rooms: Object.entries(s.rooms).map(([k, r]) => ({ key: k, name: r.name, temp: +r.temp.toFixed(1), hum: r.hum, co2: r.co2, noise: r.noise, light: r.light.on ? r.light.bri : 0 })), selected: s.selected })); el.addEventListener('roomselect', (e) => f.command('select', { room: e.detail.room })); },
+  };
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 07 · Smart home — composition wiring.
+ * One home model: selecting a room anywhere retargets the light & curtain controls; every change shows up
+ * in the diorama; scenes change lights, curtains, climate, lock, alarm and the vacuum together. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

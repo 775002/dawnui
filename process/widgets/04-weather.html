@@ -1,0 +1,1983 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weather &amp; Atmosphere</title>
+
+<style>
+/* Collection 04 · Weather — tokens. Sky colours are computed live from solar elevation; these are the constants. */
+:root{
+  --wx-font:"Helvetica Neue",Helvetica,"Segoe UI",Arial,sans-serif;
+  --wx-radius:26px; --wx-accent:#ffd36b; --wx-page:#0c1222;
+  --play-bg:#1b2742; --play-fg:#eef2f8; --stage-bg:#0c1222; --art-bg:#1b2742;
+}
+
+/* Collection 04 · Weather — composition. The page is the sky after dark; each pane carries the live sky. */
+html{background:var(--wx-page)}
+body{margin:0;min-height:100vh;font-family:var(--wx-font);color:#eef2f8;background:radial-gradient(120% 80% at 50% -20%,#1d2a48 0,#0c1222 60%)}
+.wrap{max-width:1460px;margin:0 auto;padding:28px clamp(14px,2.8vw,44px) 56px}
+.bar{display:flex;align-items:baseline;gap:14px;margin:0 6px 20px;font:400 12px var(--wx-font);letter-spacing:.14em;text-transform:uppercase;color:rgba(238,242,248,.6)}
+.bar .sp{flex:1}
+.bar .sim{letter-spacing:.06em;text-transform:none;padding:5px 10px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:220px 310px 320px 330px;
+  grid-template-areas:
+   "sk sk sk sk sk hr hr hr hr hr hr hr"
+   "sk sk sk sk sk tp tp tp tp pp pp pp"
+   "rd rd rd rd wd wd wd su su su mo mo"
+   "uv uv uv uv aq aq aq aq ps ps ps ps"}
+.bento>*{min-width:0;min-height:0}
+wx-sky{grid-area:sk}wx-hourly{grid-area:hr}wx-temp{grid-area:tp}wx-precip{grid-area:pp}wx-radar{grid-area:rd}wx-wind{grid-area:wd}
+wx-sun{grid-area:su}wx-moon{grid-area:mo}wx-uv{grid-area:uv}wx-air{grid-area:aq}wx-pressure{grid-area:ps}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:560px 220px 300px 300px 340px 320px 320px;
+    grid-template-areas:"sk sk sk sk sk sk" "hr hr hr hr hr hr" "tp tp tp pp pp pp" "rd rd rd rd rd rd" "wd wd su su mo mo" "uv uv uv aq aq aq" "ps ps ps . . ."}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  wx-sky{height:580px}wx-hourly{height:210px}wx-temp{height:280px}wx-precip{height:300px}wx-radar{height:360px}wx-wind{height:320px}
+  wx-sun{height:300px}wx-moon{height:300px}wx-uv{height:320px}wx-air{height:330px}wx-pressure{height:340px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Weather &amp; Atmosphere" data-zh-document-title="天气">
+<div class="wrap">
+  <header class="bar"><span>Ilha Clara · forecast</span><span class="sp"></span><span class="sim" title="Forecast values are simulated; sun and moon positions are computed astronomically">Simulated forecast · real astronomy</span></header>
+  <main class="bento">
+    <wx-sky></wx-sky><wx-hourly></wx-hourly><wx-temp></wx-temp><wx-precip></wx-precip>
+    <wx-radar></wx-radar><wx-wind></wx-wind><wx-sun></wx-sun><wx-moon southern></wx-moon>
+    <wx-uv></wx-uv><wx-air></wx-air><wx-pressure></wx-pressure>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"forecast": "预报", "Simulated forecast · real astronomy": "模拟天气预报 · 天文数据实算", "Forecast values are simulated; sun and moon positions are computed astronomically": "天气数据为模拟值，日月位置按天文公式计算", "Atlantic coast": "大西洋沿岸", "Clear": "晴", "Partly cloudy": "局部多云", "Cloudy": "多云", "Fog": "雾", "Rain": "雨", "Showers": "阵雨", "Thunderstorm": "雷暴", "Snow": "雪", "H {0:n}° L {1:n}° · Feels {2:n}°": "最高 {0}° · 最低 {1}° · 体感 {2}°", "▶ Time-lapse": "▶ 延时播放", "❚❚ Pause": "❚❚ 暂停", "noon": "中午", "Forecast time": "预报时间", "Hourly": "逐小时预报", "Dry": "无降雨", "Rain likely {0}": "{0}可能下雨", "{0:n}% chance of rain": "降雨概率 {0}%", "{0}: {1:n} degrees, {2}, {3}": "{0}：{1} 度，{2}，{3}", "{0}: {1:n} degrees, {2}": "{0}：{1} 度，{2}", "Temperature": "气温", "air": "气温", "feels": "体感", "dew pt": "露点", "feels like": "体感温度", "dew point": "露点", "Temperature, {0:n} to {1:n} degrees over {2:n} hours": "未来 {2} 小时气温为 {0} 至 {1} 度", "next hour": "未来一小时", "No rain expected in the next hour.": "未来一小时预计无降雨。", "Rain easing, stopping in about {0:n} min.": "雨势渐弱，预计约 {0} 分钟后停止。", "Rain for the whole hour, heaviest around {0}.": "未来一小时持续降雨，{0}左右最强。", "Rain starting in {0:n} min, heaviest around {1}.": "约 {0} 分钟后开始降雨，{1}左右最强。", "light": "弱", "heavy": "强", "Chance of rain over {0:n} hours, highest {1:n}%": "未来 {0} 小时最高降雨概率 {1}%", "Radar": "天气雷达", "cells moving {0} · {1:n} km/h": "回波向{0}移动 · {1} 公里/时", "Radar {0}": "雷达时间 {0}", "Play or pause": "播放或暂停", "Radar frame": "雷达帧", "FORECAST": "预报", "Wind": "风", "Gusts": "阵风", "· from": "· 来自", "kn": "节", "Calm": "无风", "Light air": "软风", "Light breeze": "轻风", "Gentle breeze": "微风", "Moderate breeze": "和风", "Fresh breeze": "清风", "Strong breeze": "强风", "Near gale": "疾风", "Gale": "大风", "Severe gale": "烈风", "Storm": "狂风", "Violent storm": "暴风", "Wind {0:n} kilometres per hour from {1}, gusts {2:n}": "{1}风，时速 {0} 公里，阵风 {2} 公里", "N": "北", "NNE": "北东北", "NE": "东北", "ENE": "东东北", "E": "东", "ESE": "东东南", "SE": "东南", "SSE": "南东南", "S": "南", "SSW": "南西南", "SW": "西南", "WSW": "西西南", "W": "西", "WNW": "西西北", "NW": "西北", "NNW": "北西北", "Sun": "太阳", "Sunrise": "日出", "Sunset": "日落", "{0:n}h {1:n}m daylight · {2:n} min": "日照 {0} 小时 {1} 分钟 · {2} 分钟", "Sun elevation {0:n} degrees": "太阳高度角 {0} 度", "Moon": "月球", "{0:n}% lit · day {1:n}": "照亮 {0}% · 月龄 {1} 天", "New moon": "新月", "Waxing crescent": "蛾眉月", "First quarter": "上弦月", "Waxing gibbous": "盈凸月", "Full moon": "满月", "Waning gibbous": "亏凸月", "Last quarter": "下弦月", "Waning crescent": "残月", "{0}, {1:n} percent illuminated": "{0}，照亮 {1}%", "UV index": "紫外线指数", "UV index {0:n}, {1}": "紫外线指数 {0}，{1}", "No protection needed": "无需特别防护", "Protect": "防晒", "· peak": "· 峰值", "Low all day": "全天偏低", "Hat and SPF 30": "戴帽并使用 SPF 30 防晒", "Shade at midday · SPF 50+": "正午避开直晒 · SPF 50+", "burn in ~{0:n} min": "约 {0} 分钟可能晒伤", "Moderate": "中等", "Very high": "很高", "Extreme": "极高", "Air quality": "空气质量", "US AQI": "美国空气质量指数", "Air quality index {0:n}, {1}": "空气质量指数 {0}，{1}", "Good": "良好", "Unhealthy for some": "敏感人群不健康", "Unhealthy": "不健康", "Very unhealthy": "很不健康", "Hazardous": "危险", "Air is clean — enjoy the outdoors.": "空气清洁，适合户外活动。", "Unusually sensitive people should ease off long exertion.": "特别敏感人群宜减少长时间户外运动。", "Sensitive groups should reduce outdoor exertion.": "敏感人群宜减少户外运动。", "Everyone should reduce prolonged outdoor exertion.": "建议减少长时间户外运动。", "Stay indoors with filtered air.": "建议待在有空气过滤的室内。", "Avoid outdoor activity.": "避免户外活动。", "Pressure": "气压", "▶ steady": "▶ 平稳", "▼ falling": "▼ 下降", "▲ rising": "▲ 上升", "{0} {1:n} / {2:n} h": "{0} {1} / {2} 小时", "Pressure {0:n} hectopascals, {1}": "气压 {0} 百帕，{1}", "Stormy": "风暴", "Change": "多变", "Fair": "晴好", "Very dry": "非常干燥", "hPa": "百帕", "Humidity": "湿度", "Visibility": "能见度", "Ilha Clara": "克拉拉岛", "Porto Seco": "塞科港", "Vale Alto": "上谷", "Mirante": "观景台", "Barra": "巴拉", "· now": "· 现在", "{0:n}h {1:n}m daylight · {2} min": "日照 {0} 小时 {1} 分钟 · {2} 分钟"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 04 · Weather — astronomy, sky palette, condition glyphs, material kit.
+ *
+ * Sun position: low-precision solar ephemeris (≈0.01° for 1950–2050).
+ * Moon phase: synodic age from a known new moon. Sky colour: key frames by
+ * solar elevation (night → astronomical/nautical/civil twilight → golden hour
+ * → day), desaturated toward overcast grey by cloud cover. Every widget calls
+ * WxArt.applySky(this, elev, cloud) so the whole collection shares one sky
+ * without depending on each other.
+ */
+(function () {
+  const rad = Math.PI / 180;
+  function sun(date, lat, lon) {
+    const jd = date.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
+    const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * rad;
+    const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, eps = (23.439 - 0.0000004 * n) * rad;
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+    const H = ((gmst * 15 + lon) * rad - ra);
+    const la = lat * rad;
+    const elev = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / rad;
+    const az = (Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(H)) / rad + 360) % 360;
+    return { elev, az, dec: dec / rad };
+  }
+  /** Sunrise/sunset (and twilight) for the local calendar day of `date`. */
+  function sunTimes(date, lat, lon) {
+    const d0 = new Date(date); d0.setHours(0, 0, 0, 0);
+    const find = (thr, rising) => { let prev = sun(d0, lat, lon).elev; for (let m = 2; m <= 1440; m += 2) { const t = new Date(d0.getTime() + m * 60000), e = sun(t, lat, lon).elev; if (rising ? prev < thr && e >= thr : prev >= thr && e < thr) return new Date(t.getTime() - 60000 * 2 * ((e - thr) / (e - prev))); prev = e; } return null; };
+    let noon = d0, best = -99; for (let m = 600; m <= 900; m += 2) { const t = new Date(d0.getTime() + m * 60000), e = sun(t, lat, lon).elev; if (e > best) { best = e; noon = t; } }
+    return { rise: find(-0.833, true), set: find(-0.833, false), civilDawn: find(-6, true), civilDusk: find(-6, false), goldenAm: find(6, true), goldenPm: find(6, false), noon, noonElev: best };
+  }
+  function moon(date) {
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const syn = 29.530588853, age = (((jd - 2451550.1) / syn) % 1 + 1) % 1;
+    return { age, days: age * syn, illum: (1 - Math.cos(age * 2 * Math.PI)) / 2, nextFull: new Date(date.getTime() + (((0.5 - age + 1) % 1) * syn) * 86400000), nextNew: new Date(date.getTime() + ((1 - age) % 1 || 1) * syn * 86400000) };
+  }
+  const phaseName = (a) => ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'][Math.floor(((a + 1 / 16) % 1) * 8)];
+
+  /* ------------------------------------------------------------ sky palette */
+  const K = [
+    [-18, '#04060d', '#0a0f22'], [-12, '#070c24', '#151d3d'], [-7, '#141d47', '#33355e'], [-3.5, '#233371', '#8a5a6a'],
+    [-1, '#33498a', '#d07a5c'], [1.5, '#3f5f9e', '#eba573'], [5, '#4b78b8', '#f1c99a'], [10, '#4a84c6', '#d5e3ee'], [25, '#3f87d4', '#bfdcf3'], [60, '#2f7ad4', '#acd2f2'],
+  ];
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  function skyColors(elev, cloud = 0) {
+    elev = Math.max(-18, Math.min(60, elev));
+    let i = 0; while (i < K.length - 2 && K[i + 1][0] < elev) i++;
+    const t = (elev - K[i][0]) / (K[i + 1][0] - K[i][0]);
+    let z = mix(hex(K[i][1]), hex(K[i + 1][1]), t), h = mix(hex(K[i][2]), hex(K[i + 1][2]), t);
+    const day = Math.max(0, Math.min(1, (elev + 6) / 16));
+    const grey = mix([26, 28, 34], [150, 158, 168], day), greyH = mix([34, 36, 42], [186, 191, 198], day);
+    const c = Math.pow(cloud, 1.3) * 0.82;
+    z = mix(z, grey, c); h = mix(h, greyH, c);
+    const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    const L = lum(mix(z, h, 0.55));
+    return { zenith: toHex(z), horizon: toHex(h), lum: L, dark: L < 0.56, day };
+  }
+  function applySky(el, elev, cloud) {
+    const s = skyColors(elev ?? 30, cloud ?? 0);
+    el.style.setProperty('--sz', s.zenith); el.style.setProperty('--sh', s.horizon);
+    el.style.setProperty('--fg', s.dark ? '#ffffff' : '#132033');
+    el.style.setProperty('--fg2', s.dark ? 'rgba(255,255,255,.72)' : 'rgba(19,32,51,.68)');
+    el.style.setProperty('--fg3', s.dark ? 'rgba(255,255,255,.46)' : 'rgba(19,32,51,.45)');
+    el.style.setProperty('--line', s.dark ? 'rgba(255,255,255,.16)' : 'rgba(19,32,51,.14)');
+    el.style.setProperty('--well', s.dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.32)');
+    el.toggleAttribute('data-dark', s.dark);
+    return s;
+  }
+
+  /* --------------------------------------------------------- condition glyphs */
+  // Drawn at 48×48; parts carry classes the widgets may animate (drift, fall, flicker).
+  const cloudPath = (x, y, s) => `M${x + 9 * s} ${y + 22 * s}h${26 * s}a${7 * s} ${7 * s} 0 0 0 ${1 * s}-${13.9 * s}a${10 * s} ${10 * s} 0 0 0-${19 * s}-${3 * s}a${7.5 * s} ${7.5 * s} 0 0 0-${8 * s} ${16.9 * s}z`;
+  function glyph(cond, night = false) {
+    const sunG = `<g class="g-sun"><circle cx="17" cy="17" r="7.5" fill="#ffd36b"/><g stroke="#ffd36b" stroke-width="2.2" stroke-linecap="round">${[...Array(8)].map((_, i) => { const a = (i / 8) * Math.PI * 2; return `<line x1="${17 + Math.cos(a) * 11}" y1="${17 + Math.sin(a) * 11}" x2="${17 + Math.cos(a) * 14}" y2="${17 + Math.sin(a) * 14}"/>`; }).join('')}</g></g>`;
+    const moonG = `<g class="g-moon"><path d="M22 6a11 11 0 1 0 10 15A9 9 0 0 1 22 6z" fill="#e8ecf5"/></g>`;
+    const cl = (x, y, s, f = '#f3f6fa', o = 1) => `<path class="g-cloud" d="${cloudPath(x, y, s)}" fill="${f}" opacity="${o}"/>`;
+    const drops = (n, c = '#8fc3ff') => `<g class="g-rain" stroke="${c}" stroke-width="2" stroke-linecap="round">${[...Array(n)].map((_, i) => `<line x1="${16 + i * 7}" y1="${36 + (i % 2) * 3}" x2="${14 + i * 7}" y2="${41 + (i % 2) * 3}"/>`).join('')}</g>`;
+    const flakes = `<g class="g-snow" fill="#fff">${[0, 1, 2].map((i) => `<circle cx="${17 + i * 8}" cy="${38 + (i % 2) * 4}" r="1.8"/>`).join('')}</g>`;
+    const celestial = night ? moonG : sunG;
+    switch (cond) {
+      case 'clear': return night ? `<g transform="translate(6 6)">${moonG}</g>` : `<g transform="translate(7 7)">${sunG}</g>`;
+      case 'partly': return `${celestial}${cl(10, 12, 1.05)}`;
+      case 'cloudy': return `${cl(2, 6, .95, '#c9d2dc')}${cl(10, 13, 1.05)}`;
+      case 'rain': return `${cl(4, 4, 1.15, '#c3ccd6')}${drops(3)}`;
+      case 'showers': return `${celestial}${cl(9, 8, 1.05, '#dde3ea')}${drops(2)}`;
+      case 'storm': return `${cl(4, 4, 1.15, '#a9b3bf')}<path class="g-bolt" d="M25 30l-5 9h5l-3 7 8-10h-5l3-6z" fill="#ffd36b"/>`;
+      case 'snow': return `${cl(4, 4, 1.15, '#dfe6ee')}${flakes}`;
+      case 'fog': return `${cl(6, 4, 1, '#d6dde5')}<g stroke="#e6ebf1" stroke-width="2.4" stroke-linecap="round" class="g-fog"><line x1="8" y1="34" x2="40" y2="34"/><line x1="12" y1="40" x2="36" y2="40"/></g>`;
+      default: return cl(8, 10, 1.1);
+    }
+  }
+  const icon = (cond, night, size = 32) => `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${glyph(cond, night)}</svg>`;
+  const CONDNAME = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', rain: 'Rain', showers: 'Showers', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog' };
+
+  const CSS = `
+:host{--fg:#fff;--fg2:rgba(255,255,255,.72);--fg3:rgba(255,255,255,.46);--line:rgba(255,255,255,.16);--well:rgba(255,255,255,.07);--sz:#2f7ad4;--sh:#acd2f2;
+  --f:var(--wx-font,"Helvetica Neue",Helvetica,"Segoe UI",Arial,sans-serif);--r:var(--wx-radius,26px);--accent:var(--wx-accent,#ffd36b);
+  color:var(--fg);font:400 13px/1.35 var(--f);--bw-state-bg:color-mix(in srgb,var(--sz) 80%,transparent);--bw-state-fg:var(--fg);--bw-focus:var(--fg);--bw-state-font:var(--f)}
+.bw-surface{border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,var(--sz),var(--sh));transition:background 1.2s linear,color .6s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.06),0 24px 50px -30px rgba(5,10,30,.6)}
+.bw-surface::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:overlay;opacity:.35;
+  background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="140" height="140" filter="url(#n)" opacity=".25"/></svg>')}")}
+.hd{display:flex;align-items:center;gap:8px;flex:none}
+.hd .t{font:500 11px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--fg2)}
+.hd .sp{flex:1}
+.hd .m{font:400 12px/1 var(--f);color:var(--fg3)}
+.num{font-family:var(--f);font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.u{font-weight:300;font-size:.42em;color:var(--fg2);letter-spacing:0;margin-left:.08em}
+.well{background:var(--well);border-radius:calc(var(--r) - 10px);box-shadow:inset 0 0 0 1px var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;font:500 12px/1 var(--f);color:var(--fg);background:var(--well);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn[aria-pressed=true]{background:var(--fg);color:var(--sz)}
+`;
+
+  window.WxArt = { sun, sunTimes, moon, phaseName, skyColors, applySky, glyph, icon, CONDNAME, CSS, mix, hex, toHex };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-sky",
+  "name": "Living Sky",
+  "category": "Status & live conditions",
+  "summary": "Current conditions as a live sky: a WebGL sky whose colour follows the real solar elevation, two parallax layers of procedural cloud lit from the sun’s direction, stars at night, a coastal landscape with atmospheric perspective and a lighthouse whose beam sweeps after dark, rain streaks driven by wind, lightning in storms. Temperature, condition and high/low sit over it. Drag the 48-hour scrubber (or press play for a time-lapse) to see any hour.",
+  "preview": [560, 640],
+  "props": {
+    "hours": {"type": "Hour[]", "desc": "Hourly forecast {t, temp, feels, cloud, cond, mm, wind, dir, …} from local midnight"},
+    "cursor": {"type": "number", "desc": "Fractional hour index being shown"},
+    "now": {"type": "number", "desc": "Fractional index of the present moment"},
+    "location": {"type": "{name, region, lat, lon}", "desc": "Place; lat/lon drive the sun"}
+  },
+  "events": {"timechange": "{index, time} — user scrubbed or played"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<wx-sky></wx-sky>\n<script>sky.set({ hours, location:{name:'Ilha Clara', lat:-33.9, lon:18.4}, now:14.2, cursor:14.2 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS = `precision highp float;
+uniform vec2 uRes;uniform float uTime;uniform vec3 uZen,uHor;uniform vec2 uSun;uniform float uElev,uCloud,uNight,uRain,uFlash;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes;float asp=uRes.x/uRes.y;
+  vec3 col=mix(uHor,uZen,pow(clamp(uv.y,0.,1.),.62));
+  vec2 d=(uv-uSun)*vec2(asp,1.);float r=length(d);
+  float warm=clamp(1.-uElev/22.,0.,1.);
+  vec3 sunCol=mix(vec3(1.,.97,.9),vec3(1.,.58,.3),warm);
+  float vis=smoothstep(-5.,.5,uElev)*(1.-uCloud*.75);
+  col+=sunCol*(.22*exp(-r*2.6)+.55*exp(-r*13.))*vis;
+  col=mix(col,vec3(1.,.98,.94)*mix(1.,1.15,warm),smoothstep(.03,.024,r)*vis);
+  float star=step(.9982,hash(floor(gl_FragCoord.xy/1.6)));
+  col+=star*uNight*(1.-uCloud)*(.55+.45*sin(uTime*2.3+hash(floor(gl_FragCoord.xy/1.6))*40.))*smoothstep(.25,.7,uv.y);
+  vec2 p=vec2(uv.x*asp,uv.y);
+  float cov=mix(.12,.97,uCloud);
+  for(int L=0;L<2;L++){
+    float fl=float(L);
+    vec2 q=p*vec2(1.6+fl*.9,3.6+fl*2.2)+vec2(uTime*(.008+.006*fl),fl*3.);
+    float n=fbm(q+.6*fbm(q*.5));
+    float dens=smoothstep(1.-cov,1.-cov+.32,n)*(.3+.7*smoothstep(.22,.62,uv.y));
+    vec2 toS=normalize(uSun-uv+vec2(1e-4))*.035;
+    vec2 q2=q+toS*vec2(1.6+fl*.9,3.6+fl*2.2);
+    float n2=fbm(q2+.6*fbm(q2*.5));
+    float lit=clamp(.55+(n-n2)*4.,0.,1.);
+    vec3 shade=mix(vec3(.46,.5,.57),vec3(.28,.3,.36),uCloud);
+    vec3 cc=mix(shade,vec3(1.),lit);
+    cc=mix(cc,cc*sunCol*1.15+vec3(.05,0.,.04),warm*.65*smoothstep(-6.,2.,uElev));
+    cc=mix(cc,vec3(.05,.06,.09)+uZen*.35,uNight);
+    col=mix(col,cc,dens*(.92-fl*.22));
+  }
+  col=mix(col,uHor*.85,uRain*.3*(1.-uv.y));
+  col+=uFlash*vec3(.75,.8,1.)*(.6+.4*uv.y);
+  col+=(hash(gl_FragCoord.xy+uTime)-.5)*.012;
+  gl_FragColor=vec4(col,1.);
+}`;
+  class Sky extends BW.Widget {
+    static tag = 'wx-sky';
+    static defaults = { hours: [], cursor: 12, now: 12, location: { name: '', region: '', lat: 0, lon: 0 } };
+    static styles = A.CSS + `
+.bw-surface{padding:0;background:#0b1020}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;padding:20px 22px;pointer-events:none;color:#fff;text-shadow:0 1px 12px rgba(0,10,30,.25)}
+.loc{font:500 12px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.when{font:400 13px/1.3 var(--f);opacity:.75;margin-top:5px}
+.temp{font:100 clamp(72px,26cqw,128px)/.85 var(--f);letter-spacing:-.05em;margin-top:18px;font-variant-numeric:tabular-nums}
+.temp sup{font-size:.36em;font-weight:200;vertical-align:.95em;margin-left:.04em}
+.cond{font:300 22px/1.15 var(--f);margin-top:4px}
+.hilo{font:400 13px/1.3 var(--f);opacity:.8;margin-top:6px}
+.sp{flex:1}
+.scr{pointer-events:auto;position:relative;height:64px;margin:0 -6px;touch-action:none;cursor:ew-resize}
+.scr svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ctl{display:flex;align-items:center;gap:10px;margin-bottom:8px;pointer-events:auto}
+.ctl .btn{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ctl .btn[aria-pressed=true]{background:#fff;color:#1b2540}
+.ctl .ts{font:400 12px/1 var(--f);opacity:.85}
+`;
+    build() {
+      this.surface.innerHTML = `<canvas class="gl" aria-hidden="true"></canvas><canvas class="land" aria-hidden="true"></canvas>
+        <div class="ov"><div class="loc"></div><div class="when"></div><div class="temp num" aria-live="polite"></div><div class="cond"></div><div class="hilo"></div><div class="sp"></div>
+          <div class="ctl"><button class="btn play" aria-pressed="false">▶ Time-lapse</button><button class="btn nowb">Now</button><span class="ts"></span></div>
+          <div class="scr" role="slider" tabindex="0" aria-label="Forecast time"><svg></svg></div></div>`;
+      this.gl = this.initGL(this.$('.gl'));
+      this.drops = []; this.flash = 0; this.view = this.props.cursor;
+      const scr = this.$('.scr');
+      const go = (e) => { const r = scr.getBoundingClientRect(); this.userSet(BW.clamp((e.clientX - r.left - 6) / (r.width - 12)) * 47.99); };
+      BW.drag(scr, { start: (e) => { this.stopPlay(); go(e); }, move: go });
+      scr.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); this.userSet(BW.clamp(this.props.cursor + d, 0, 47.99)); } });
+      this.$('.play').onclick = () => (this.playing ? this.stopPlay() : this.startPlay());
+      this.$('.nowb').onclick = () => { this.stopPlay(); this.userSet(this.props.now); };
+      this.update(Object.keys(this.props));
+    }
+    userSet(i) { this.set({ cursor: i }); const t = this.timeAt(i); this.emit('timechange', { index: +i.toFixed(3), time: t.toISOString() }); }
+    startPlay() { this.playing = true; this.$('.play').setAttribute('aria-pressed', 'true'); this.$('.play').textContent = '❚❚ Pause'; }
+    stopPlay() { this.playing = false; this.$('.play').setAttribute('aria-pressed', 'false'); this.$('.play').textContent = '▶ Time-lapse'; }
+    timeAt(i) { const h0 = this.props.hours[0]; const base = h0 ? new Date(h0.t) : new Date(); return new Date(base.getTime() + i * 3600000); }
+    initGL(cv) {
+      const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+      if (!gl) return null;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const u = {}; ['uRes', 'uTime', 'uZen', 'uHor', 'uSun', 'uElev', 'uCloud', 'uNight', 'uRain', 'uFlash'].forEach((n) => (u[n] = gl.getUniformLocation(pr, n)));
+      this.listen(cv, 'webglcontextlost', (e) => { e.preventDefault(); this.gl = null; });
+      return { gl, u };
+    }
+    sample(i) {
+      const H = this.props.hours; if (!H.length) return null;
+      const a = H[Math.min(H.length - 1, Math.floor(i))], b = H[Math.min(H.length - 1, Math.floor(i) + 1)], k = i % 1;
+      const L = (key) => a[key] + (b[key] - a[key]) * k;
+      return { ...a, temp: L('temp'), feels: L('feels'), cloud: L('cloud'), mm: L('mm'), wind: L('wind') };
+    }
+    update(ch) {
+      const p = this.props, s = this.sample(p.cursor);
+      if (!s) return;
+      const t = this.timeAt(p.cursor), sun = A.sun(t, p.location.lat, p.location.lon);
+      this.$('.loc').textContent = p.location.name;
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      this.$('.when').textContent = `${t.toLocaleDateString(lang, { weekday: 'long' })} · ${t.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}${Math.abs(p.cursor - p.now) < 0.1 ? ' · now' : ''}`;
+      this.$('.temp').innerHTML = `${Math.round(s.temp)}<sup>°</sup>`;
+      this.$('.cond').textContent = A.CONDNAME[s.cond] || '';
+      const day = p.hours.slice(Math.floor(p.cursor / 24) * 24, Math.floor(p.cursor / 24) * 24 + 24);
+      if (day.length) this.$('.hilo').textContent = `H ${Math.round(Math.max(...day.map((h) => h.temp)))}°  L ${Math.round(Math.min(...day.map((h) => h.temp)))}°  ·  Feels ${Math.round(s.feels)}°`;
+      this.$('.ts').textContent = Math.abs(p.cursor - p.now) < 0.1 ? 'Live' : `${p.cursor > p.now ? '+' : '−'}${Math.round(Math.abs(p.cursor - p.now))} h`;
+      const sc = this.$('.scr'); sc.setAttribute('aria-valuenow', p.cursor.toFixed(1)); sc.setAttribute('aria-valuetext', t.toLocaleString(lang));
+      this.cur = { s, sun, t };
+      if (ch.includes('hours') || ch.includes('now')) this.drawScrubber();
+      this.placeHandle();
+      this.setAttribute('aria-label', `${p.location.name}: ${Math.round(s.temp)} degrees, ${A.CONDNAME[s.cond]}`);
+    }
+    resized() { this.drawScrubber(); this.placeHandle(); }
+    drawScrubber() {
+      const svg = this.$('.scr svg'), w = svg.clientWidth, h = svg.clientHeight, H = this.props.hours;
+      if (!w || !H.length) return;
+      const X = (i) => 6 + (i / 47.99) * (w - 12);
+      const lo = Math.min(...H.map((x) => x.temp)), hi = Math.max(...H.map((x) => x.temp));
+      const pts = H.map((x, i) => [X(i + 0.5), 30 - ((x.temp - lo) / (hi - lo)) * 22]);
+      let g = '';
+      H.forEach((x, i) => { if (x.mm > 0.2) g += `<rect x="${X(i)}" y="${44 - Math.min(10, x.mm)}" width="${X(1) - 6 - 1}" height="${Math.min(10, x.mm)}" rx="1" fill="rgba(160,205,255,.7)"/>`; });
+      g += `<path d="${BW.smoothPath(pts)}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="1.5"/>`;
+      g += `<line x1="6" x2="${w - 6}" y1="46" y2="46" stroke="rgba(255,255,255,.35)"/>`;
+      for (let i = 0; i <= 48; i += 3) g += `<line x1="${X(i)}" x2="${X(i)}" y1="46" y2="${i % 12 ? 49 : 52}" stroke="rgba(255,255,255,.5)"/>`;
+      [0, 12, 24, 36].forEach((i) => (g += `<text x="${X(i) + 2}" y="62" style="font:400 9.5px var(--f);fill:rgba(255,255,255,.7)">${i % 24 === 0 ? (i ? 'Tomorrow' : 'Today') : 'noon'}</text>`));
+      g += `<line class="nw" x1="${X(this.props.now)}" x2="${X(this.props.now)}" y1="4" y2="46" stroke="rgba(255,255,255,.5)" stroke-dasharray="2 2"/>`;
+      g += `<g class="hd"><line y1="0" y2="52" stroke="#fff" stroke-width="1.5"/><circle class="hc" r="6" fill="#fff" stroke="rgba(0,0,0,.15)"/></g>`;
+      svg.innerHTML = g; this.pts = pts; this.X = X;
+    }
+    placeHandle() {
+      const g = this.$('.scr .hd'); if (!g || !this.X) return;
+      const i = this.props.cursor, H = this.props.hours, lo = Math.min(...H.map((x) => x.temp)), hi = Math.max(...H.map((x) => x.temp));
+      const s = this.sample(i);
+      g.setAttribute('transform', `translate(${this.X(i).toFixed(1)} 0)`);
+      g.querySelector('.hc').setAttribute('cy', (30 - ((s.temp - lo) / (hi - lo)) * 22).toFixed(1));
+    }
+    tick(t, dt) {
+      if (this.playing) { let c = this.props.cursor + dt * 2.2; if (c >= 47.99) c = 0; this.userSet(c); }
+      const p = this.props, cur = this.cur; if (!cur) return;
+      const cv = this.$('.gl'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const s = cur.s, sun = cur.sun, sky = A.skyColors(sun.elev, s.cloud);
+      const night = BW.clamp((-sun.elev - 2) / 8);
+      const storm = s.cond === 'storm', rain = BW.clamp(s.mm / 6);
+      if (storm && !this.reducedMotion && Math.random() < dt * 0.35) this.flash = 1;
+      this.flash *= Math.pow(0.02, dt);
+      // sun position on screen: azimuth mapped across a ~230° field of view centred on the sun's daily mean (north in the south hemisphere)
+      const az = ((sun.az - (p.location.lat < 0 ? 0 : 180) + 540) % 360) - 180;
+      const sx = 0.5 + az / 230, sy = 0.32 + sun.elev / 70;
+      if (this.gl) {
+        const { gl, u } = this.gl, dpr = Math.min(1.5, devicePixelRatio || 1);
+        if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); gl.viewport(0, 0, cv.width, cv.height); }
+        const rgb = (hx) => A.hex(hx).map((v) => v / 255);
+        gl.uniform2f(u.uRes, cv.width, cv.height); gl.uniform1f(u.uTime, this.reducedMotion ? 0 : t);
+        gl.uniform3fv(u.uZen, rgb(sky.zenith)); gl.uniform3fv(u.uHor, rgb(sky.horizon)); gl.uniform2f(u.uSun, sx, sy);
+        gl.uniform1f(u.uElev, sun.elev); gl.uniform1f(u.uCloud, s.cloud); gl.uniform1f(u.uNight, night); gl.uniform1f(u.uRain, rain); gl.uniform1f(u.uFlash, this.flash * 0.6);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      } else { const c2 = this.fitCanvas(cv, w, h); const gr = c2.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, sky.zenith); gr.addColorStop(1, sky.horizon); c2.fillStyle = gr; c2.fillRect(0, 0, w, h); }
+      this.drawLand(t, dt, sky, sun, s, night, rain, sx, sy);
+    }
+    drawLand(t, dt, sky, sun, s, night, rain, sx, sy) {
+      const cv = this.$('.land'), w = cv.clientWidth, h = cv.clientHeight;
+      const ctx = this.fitCanvas(cv, w, h);
+      ctx.clearRect(0, 0, w, h);
+      const hz = A.hex(sky.horizon), zn = A.hex(sky.zenith);
+      const shade = (k, dark) => A.toHex(A.mix(hz, A.mix(zn, [8, 12, 22], dark), k));
+      const horizonY = h * 0.66;
+      // sea
+      const sea = ctx.createLinearGradient(0, horizonY, 0, h);
+      sea.addColorStop(0, shade(0.45, 0.4)); sea.addColorStop(1, shade(0.85, 0.7));
+      ctx.fillStyle = sea; ctx.fillRect(0, horizonY, w, h - horizonY);
+      // sun glitter path on water
+      if (sun.elev > -2 && s.cloud < 0.85) {
+        const gx = sx * w;
+        for (let i = 0; i < 70; i++) {
+          const yy = horizonY + Math.pow(i / 70, 1.6) * (h - horizonY), spread = 6 + (yy - horizonY) * 0.5;
+          const xx = gx + Math.sin(t * 1.3 + i * 7.1) * spread * BW.noise(i, t * 0.4);
+          ctx.fillStyle = `rgba(255,${sun.elev < 8 ? 190 : 245},${sun.elev < 8 ? 140 : 225},${(0.5 * (1 - s.cloud) * (1 - i / 80)).toFixed(3)})`;
+          ctx.fillRect(xx, yy, 4 + i * 0.12, 1.2);
+        }
+      }
+      // land: far ridge, mid headland with lighthouse, near dunes
+      const ridge = (y0, amp, f, seed, col, right) => {
+        ctx.beginPath(); ctx.moveTo(right ? w * 0.35 : 0, h);
+        for (let x = right ? w * 0.35 : 0; x <= w; x += 4) { const n = BW.noise(x * f, seed); const fall = right ? BW.ease.inOut(BW.clamp((x - w * 0.35) / (w * 0.3))) : 1; const top = y0 - (n * amp + amp * 0.5); ctx.lineTo(x, right ? BW.lerp(h, top, fall) : top); }
+        ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      };
+      ridge(horizonY + h * 0.08, h * 0.09, 0.006, 7, shade(0.7, 0.6), true);
+      // lighthouse on the headland
+      const lx = w * 0.82, ly = horizonY + h * 0.08 - (BW.noise(lx * 0.006, 7) * h * 0.09 + h * 0.045) - 2;
+      ctx.fillStyle = shade(0.82, 0.75);
+      ctx.beginPath(); ctx.moveTo(lx - 5, ly); ctx.lineTo(lx - 3.2, ly - 30); ctx.lineTo(lx + 3.2, ly - 30); ctx.lineTo(lx + 5, ly); ctx.closePath(); ctx.fill();
+      ctx.fillRect(lx - 4.5, ly - 35, 9, 5); ctx.beginPath(); ctx.moveTo(lx - 5, ly - 35); ctx.lineTo(lx, ly - 40); ctx.lineTo(lx + 5, ly - 35); ctx.fill();
+      if (night > 0.05 || s.cloud > 0.8) {
+        const a = this.reducedMotion ? 0.6 : t * 1.6, beam = Math.cos(a), k = Math.max(night, (s.cloud - 0.8) * 3);
+        ctx.save(); ctx.translate(lx, ly - 32.5);
+        const len = w * 0.9, dir = beam > 0 ? 1 : -1, open = Math.abs(beam);
+        const gr = ctx.createLinearGradient(0, 0, dir * len, 0); gr.addColorStop(0, `rgba(255,240,200,${(0.5 * k * open).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * len, -len * 0.05 * open - 4); ctx.lineTo(dir * len, len * 0.05 * open + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = `rgba(255,236,190,${(0.6 + 0.4 * open) * k})`; ctx.beginPath(); ctx.arc(0, 0, 3, 0, BW.TAU); ctx.fill(); ctx.restore();
+      }
+      ridge(h * 0.94, h * 0.07, 0.004, 13, shade(0.95, 0.85), false);
+      // precipitation: wind-slanted streaks
+      const want = this.reducedMotion ? 0 : Math.round(rain * 260);
+      while (this.drops.length < want) this.drops.push({ x: Math.random() * w * 1.3, y: Math.random() * h, v: 0.8 + Math.random() * 0.5 });
+      if (this.drops.length > want) this.drops.length = want;
+      const slant = Math.sin(((s.dir || 0) * Math.PI) / 180) * BW.clamp(s.wind / 40, 0, 1) * 0.45;
+      ctx.strokeStyle = night > 0.5 ? 'rgba(200,215,240,.35)' : 'rgba(235,242,255,.45)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      this.drops.forEach((d) => { d.y += 900 * d.v * dt; d.x += 900 * d.v * dt * slant; if (d.y > h) { d.y = -10; d.x = Math.random() * w * 1.3 - w * 0.15; } ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - slant * 14, d.y - 14); });
+      ctx.stroke();
+    }
+  }
+  BW.define(Sky);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-hourly",
+  "name": "Hourly Forecast",
+  "category": "Time series",
+  "summary": "A scrollable strip of the next 48 hours: time, a drawn condition glyph (sun and moon chosen by the real sun position, drifting clouds, falling rain, flickering bolts), temperature on a floating curve and rain chance. The hour under the shared cursor is lifted; tap any hour to move the cursor there. The panel itself takes the colour of the sky.",
+  "preview": [560, 220],
+  "props": {
+    "hours": {"type": "Hour[]", "desc": "{t, temp, cond, pp, night}"},
+    "cursor": {"type": "number", "desc": "Fractional hour index highlighted"},
+    "now": {"type": "number", "desc": "Index of the present"},
+    "elev": {"type": "number", "desc": "Ambient sky: solar elevation °"},
+    "cloud": {"type": "number", "desc": "Ambient sky: cloud cover 0–1"}
+  },
+  "events": {"hourselect": "{index, time}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<wx-hourly></wx-hourly>\n<script>h.set({ hours, cursor:14, now:14, elev:42, cloud:.3 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  class Hourly extends BW.Widget {
+    static tag = 'wx-hourly';
+    static defaults = { hours: [], cursor: 0, now: 0, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.strip{flex:1;min-height:0;margin:10px -20px 0;padding:0 20px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;position:relative}
+.strip::-webkit-scrollbar{display:none}
+.row{display:flex;height:100%;position:relative}
+.h{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0 6px;border-radius:18px;transition:background .3s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+.h:hover{background:rgba(255,255,255,.08)}
+.h.on{background:rgba(255,255,255,.18);transform:translateY(-2px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.h .tm{font:500 11.5px/1 var(--f);color:var(--fg2)}
+.h.now .tm{color:var(--fg);font-weight:600}
+.h .ic{height:34px}
+.h .tp{font:300 17px/1 var(--f);font-variant-numeric:tabular-nums;position:relative}
+.h .pp{font:500 10.5px/1 var(--f);color:#a9d3ff;min-height:11px}
+:host(:not([data-dark])) .h .pp{color:#1f5fa8}
+svg.cv{position:absolute;left:0;top:0;height:100%;pointer-events:none;overflow:visible}
+.g-cloud{animation:wx-drift 6s ease-in-out infinite alternate}
+:host(:not([data-dark])) .ic svg{filter:drop-shadow(0 1px 1.2px rgba(19,32,51,.45)) drop-shadow(0 0 4px rgba(19,32,51,.12))}
+.g-rain line{animation:wx-fall 1s linear infinite}
+.g-rain line:nth-child(2){animation-delay:-.33s}.g-rain line:nth-child(3){animation-delay:-.66s}
+.g-bolt{animation:wx-flick 3.2s steps(1) infinite}
+.g-snow circle{animation:wx-fall 2.4s linear infinite}
+@keyframes wx-drift{to{transform:translateX(2px)}}
+@keyframes wx-fall{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(4px);opacity:0}}
+@keyframes wx-flick{0%,86%,100%{opacity:1}88%,92%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.g-cloud,.g-rain line,.g-bolt,.g-snow circle{animation:none}}
+:host([motion=reduce]) *{animation:none!important}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Hourly</span><span class="sp"></span><span class="m sm"></span></div><div class="strip"><div class="row"><svg class="cv"></svg></div></div>`;
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      const row = this.$('.row');
+      if (ch.includes('hours')) {
+        row.querySelectorAll('.h').forEach((x) => x.remove());
+        const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+        p.hours.forEach((h, i) => {
+          const b = BW.h('button.h', { 'data-i': i });
+          const t = new Date(h.t);
+          b.innerHTML = `<span class="tm">${t.toLocaleTimeString(lang, { hour: 'numeric' })}</span><span class="ic">${A.icon(h.cond, h.night, 34)}</span><span class="tp num">${Math.round(h.temp)}°</span><span class="pp">${h.pp >= 20 ? h.pp + '%' : ''}</span>`;
+          b.setAttribute('aria-label', `${t.toLocaleTimeString(lang, { hour: 'numeric' })}: ${Math.round(h.temp)} degrees, ${A.CONDNAME[h.cond]}${h.pp >= 20 ? `, ${h.pp}% chance of rain` : ''}`);
+          b.onclick = () => this.emit('hourselect', { index: i + 0.5, time: h.t });
+          row.append(b);
+        });
+        const max = p.hours.reduce((a, b) => (b.pp > a.pp ? b : a), { pp: 0 });
+        this.$('.sm').textContent = max.pp >= 40 ? `Rain likely ${new Date(max.t).toLocaleTimeString(lang, { hour: 'numeric' })}` : 'Dry';
+        this.drawCurve();
+      }
+      const ci = Math.floor(p.cursor);
+      row.querySelectorAll('.h').forEach((b, i) => { b.classList.toggle('on', i === ci); b.classList.toggle('now', i === Math.floor(p.now)); if (i === Math.floor(p.now)) b.querySelector('.tm').textContent = 'Now'; });
+      if (ci !== this._ci) {
+        this._ci = ci;
+        const strip = this.$('.strip'), el = row.children[ci + 1];
+        if (el && (el.offsetLeft < strip.scrollLeft + 20 || el.offsetLeft > strip.scrollLeft + strip.clientWidth - 80)) strip.scrollLeft = el.offsetLeft - strip.clientWidth / 2 + 29;
+      }
+    }
+    resized() { this.drawCurve(); this._ci = null; this.update(['cursor']); }
+    drawCurve() {
+      const p = this.props, svg = this.$('svg.cv'), H = p.hours; if (!H.length) return;
+      const hh = this.$('.strip').clientHeight; if (!hh) return;
+      const w = H.length * 58; svg.setAttribute('width', w); svg.setAttribute('viewBox', `0 0 ${w} ${hh}`);
+      const lo = Math.min(...H.map((x) => x.temp)), hi = Math.max(...H.map((x) => x.temp));
+      const y0 = hh * 0.66, y1 = hh * 0.56;
+      const pts = H.map((x, i) => [i * 58 + 29, y0 - ((x.temp - lo) / (hi - lo || 1)) * (y0 - y1) - 18]);
+      svg.innerHTML = '';
+      this.$$('.h .tp').forEach((el, i) => (el.style.top = `${(pts[i][1] - (y0 - 18)).toFixed(1)}px`));
+    }
+  }
+  BW.define(Hourly);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-temp",
+  "name": "Temperature Curve",
+  "category": "Time series",
+  "summary": "Air temperature, feels-like and dew point across two days as fine curves over a thermal gradient fill, day/night bands from the real sun, daily highs and lows pinned. Drag across it to move the shared time cursor; readouts follow.",
+  "preview": [560, 260],
+  "props": {
+    "hours": {"type": "Hour[]", "desc": "{t, temp, feels, dew, night}"},
+    "cursor": {"type": "number", "desc": "Shared cursor (fractional hour index)"},
+    "now": {"type": "number", "desc": "Present index"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {"scrub": "{index} — drag on the chart"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<wx-temp></wx-temp>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const tc = (t) => (t < 10 ? '#8fc3ff' : t < 18 ? '#b8e0c9' : t < 24 ? '#ffd88a' : t < 29 ? '#ffae6b' : '#ff7a59');
+  class Temp extends BW.Widget {
+    static tag = 'wx-temp';
+    static defaults = { hours: [], cursor: 0, now: 0, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.rd{display:flex;gap:18px;align-items:baseline;margin-top:8px}
+.rd .num{font-size:40px;line-height:.9}
+.rd span{font:400 12px/1.3 var(--f);color:var(--fg2)}
+.rd b{font-weight:500;color:var(--fg)}
+.ch{flex:1;min-height:0;position:relative;margin-top:8px;touch-action:pan-y;cursor:ew-resize}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:400 9.5px var(--f);fill:var(--fg3)}
+.lg{display:flex;gap:12px;font:400 11px/1 var(--f);color:var(--fg2)}
+.lg i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:3px;margin-right:4px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Temperature</span><span class="sp"></span><span class="lg"><span><i style="border-color:#fff"></i>air</span><span><i style="border-color:rgba(255,255,255,.6);border-top-style:dashed"></i>feels</span><span><i style="border-color:#9fd0ff;border-top-style:dotted"></i>dew pt</span></span></div>
+        <div class="rd"><span class="num tv"></span><span><b class="fl"></b> feels like<br><b class="dw"></b> dew point</span></div><div class="ch"><svg role="img"></svg></div>`;
+      const ch = this.$('.ch');
+      const go = (e) => { const r = ch.getBoundingClientRect(); this.emit('scrub', { index: BW.clamp((e.clientX - r.left) / r.width) * 47.99 }); };
+      BW.drag(ch, { start: go, move: go });
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.draw(); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      const H = p.hours; if (!H.length) return;
+      const i = Math.min(H.length - 1, Math.floor(p.cursor)), a = H[i], b = H[Math.min(H.length - 1, i + 1)], k = p.cursor % 1;
+      const L = (key) => a[key] + (b[key] - a[key]) * k;
+      this.$('.tv').innerHTML = `${L('temp').toFixed(1)}<span class="u">°C</span>`;
+      this.$('.fl').textContent = `${Math.round(L('feels'))}°`; this.$('.dw').textContent = `${Math.round(L('dew'))}°`;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, H = p.hours, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !H.length) return;
+      const all = H.flatMap((x) => [x.temp, x.feels, x.dew]), lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
+      const X = (i) => (i / (H.length - 1)) * w, Y = (v) => (h - 16) * (1 - (v - lo) / (hi - lo)) + 2;
+      let g = '<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">';
+      [hi, (hi + lo) / 2, lo].forEach((v, j) => (g += `<stop offset="${j / 2}" stop-color="${tc(v)}" stop-opacity="${0.42 - j * 0.16}"/>`));
+      g += '</linearGradient></defs>';
+      let ns = null; H.forEach((x, i) => { if (x.night && ns == null) ns = i; if ((!x.night || i === H.length - 1) && ns != null) { g += `<rect x="${X(ns)}" y="0" width="${X(i) - X(ns)}" height="${h - 14}" fill="rgba(0,10,40,.14)"/>`; ns = null; } });
+      const pt = (key) => H.map((x, i) => [X(i), Y(x[key])]);
+      g += `<path d="${BW.smoothPath(pt('temp'))}L${w} ${h - 14}L0 ${h - 14}Z" fill="url(#tg)"/>`;
+      g += `<path d="${BW.smoothPath(pt('dew'))}" fill="none" stroke="#9fd0ff" stroke-width="1.3" stroke-dasharray="1 3" stroke-linecap="round"/>`;
+      g += `<path d="${BW.smoothPath(pt('feels'))}" fill="none" stroke="var(--fg2)" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+      g += `<path d="${BW.smoothPath(pt('temp'))}" fill="none" stroke="var(--fg)" stroke-width="2"/>`;
+      [0, 24].forEach((d0) => { const day = H.slice(d0, d0 + 24); if (!day.length) return; const mx = day.reduce((a, b) => (b.temp > a.temp ? b : a)), mn = day.reduce((a, b) => (b.temp < a.temp ? b : a)); [[mx, -8], [mn, 14]].forEach(([x, dy]) => { const ii = H.indexOf(x); g += `<circle cx="${X(ii)}" cy="${Y(x.temp)}" r="2.5" fill="var(--fg)"/><text class="ax" x="${BW.clamp(X(ii), 10, w - 10)}" y="${Y(x.temp) + dy}" text-anchor="middle" style="fill:var(--fg);font-weight:500">${Math.round(x.temp)}°</text>`; }); });
+      [0, 6, 12, 18, 24, 30, 36, 42].forEach((i) => (g += `<text class="ax" x="${X(i) + 2}" y="${h}">${i % 24 === 0 ? (i ? 'Tomorrow' : 'Today') : `${i % 24}h`}</text>`));
+      g += `<line x1="${X(p.now)}" x2="${X(p.now)}" y1="0" y2="${h - 14}" stroke="var(--fg3)" stroke-dasharray="2 3"/>`;
+      const ci = p.cursor, ii = Math.min(H.length - 1, Math.floor(ci)), tt = H[ii].temp + ((H[Math.min(H.length - 1, ii + 1)].temp - H[ii].temp) * (ci % 1));
+      g += `<line x1="${X(ci)}" x2="${X(ci)}" y1="0" y2="${h - 14}" stroke="var(--fg)" stroke-width="1.2"/><circle cx="${X(ci)}" cy="${Y(tt)}" r="5" fill="var(--sz)" stroke="var(--fg)" stroke-width="2"/>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Temperature, ${Math.round(Math.min(...H.map((x) => x.temp)))} to ${Math.round(Math.max(...H.map((x) => x.temp)))} degrees over 48 hours`);
+    }
+  }
+  BW.define(Temp);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-precip",
+  "name": "Precipitation",
+  "category": "Time series",
+  "summary": "Two horizons of rain: a minute-by-minute nowcast for the next hour with a plain sentence (“Rain starting in 12 min, heaviest at 16:40”), and the chance of rain for the next 24 hours as columns filled to the probability with the expected amount printed above wet hours.",
+  "preview": [440, 300],
+  "props": {
+    "nowcast": {"type": "number[60]", "desc": "mm/h for each of the next 60 minutes"},
+    "hours": {"type": "Hour[]", "desc": "{t, pp, mm}"},
+    "cursor": {"type": "number", "desc": "Shared cursor"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<wx-precip></wx-precip>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  class Precip extends BW.Widget {
+    static tag = 'wx-precip';
+    static defaults = { nowcast: [], hours: [], cursor: 0, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.say{font:300 19px/1.2 var(--f);margin-top:10px;min-height:2.4em}
+.nc{height:64px;position:relative;margin-top:6px;padding:8px 10px}
+.nc svg,.hr svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hr{flex:1;min-height:0;position:relative;margin-top:14px}
+.ax{font:400 9px var(--f);fill:var(--fg3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Rain</span><span class="sp"></span><span class="m">next hour · 24 h</span></div><div class="say" aria-live="polite"></div>
+        <div class="nc well"><svg aria-hidden="true"></svg></div><div class="hr"><svg role="img"></svg></div>`;
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.draw(); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      const n = p.nowcast, lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      const wet = n.map((v) => v > 0.15), first = wet.indexOf(true), peak = n.reduce((bi, v, i) => (v > n[bi] ? i : bi), 0);
+      const base = p.hours[0] ? new Date(new Date(p.hours[0].t).getTime() + p.cursor * 3600000) : new Date();
+      const at = (m) => new Date(base.getTime() + m * 60000).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+      let say;
+      if (first === -1) say = 'No rain expected in the next hour.';
+      else if (first === 0) { const stop = wet.indexOf(false); say = stop === -1 ? `Rain for the whole hour, heaviest around ${at(peak)}.` : `Rain easing, stopping in about ${stop} min.`; }
+      else say = `Rain starting in ${first} min, heaviest around ${at(peak)}.`;
+      this.$('.say').textContent = say;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, n = p.nowcast;
+      const s1 = this.$('.nc svg'), w1 = s1.clientWidth, h1 = s1.clientHeight;
+      if (w1 && n.length) {
+        const mx = Math.max(4, ...n), X = (i) => (i / 59) * w1, Y = (v) => h1 - 10 - (v / mx) * (h1 - 16);
+        const pts = n.map((v, i) => [X(i), Y(v)]);
+        let g = `<path d="${BW.smoothPath(pts, 0.6)}L${w1} ${h1 - 10}L0 ${h1 - 10}Z" fill="rgba(150,200,255,.45)"/><path d="${BW.smoothPath(pts, 0.6)}" fill="none" stroke="#bfe0ff" stroke-width="1.6"/>`;
+        [['now', 0], ['20′', 20], ['40′', 40], ['60′', 59]].forEach(([l, m]) => (g += `<text class="ax" x="${X(m)}" y="${h1 + 1}" text-anchor="${m ? (m === 59 ? 'end' : 'middle') : 'start'}">${l}</text>`));
+        [['light', 0.5], ['heavy', 4]].forEach(([l, v]) => { if (v <= mx) g += `<line x1="0" x2="${w1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 3"/><text class="ax" x="${w1}" y="${Y(v) - 2}" text-anchor="end">${l}</text>`; });
+        s1.innerHTML = g;
+      }
+      const s2 = this.$('.hr svg'), w = s2.clientWidth, h = s2.clientHeight, H = p.hours.slice(Math.floor(p.cursor), Math.floor(p.cursor) + 24);
+      if (!w || !H.length) return;
+      const bw = w / 24, top = 14, base = h - 14, lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      let g = '';
+      H.forEach((x, i) => {
+        const bh = ((base - top) * x.pp) / 100, xx = i * bw + bw * 0.18, ww = bw * 0.64;
+        g += `<rect x="${xx}" y="${top}" width="${ww}" height="${base - top}" rx="${ww / 2}" fill="var(--well)"/>`;
+        if (bh > 0.5) g += `<rect x="${xx}" y="${base - bh}" width="${ww}" height="${bh}" rx="${ww / 2}" fill="${x.pp >= 60 ? '#8fc3ff' : 'rgba(170,210,255,.6)'}"/>`;
+        if (x.mm >= 0.5) g += `<text class="ax" x="${xx + ww / 2}" y="${base - bh - 4}" text-anchor="middle" style="fill:var(--fg);font-weight:500">${x.mm.toFixed(x.mm < 10 ? 1 : 0)}</text>`;
+        if (i % 6 === 0) g += `<text class="ax" x="${xx}" y="${h}">${new Date(x.t).toLocaleTimeString(lang, { hour: 'numeric' })}</text>`;
+      });
+      s2.innerHTML = g;
+      const mx = H.reduce((a, b) => (b.pp > a.pp ? b : a));
+      s2.setAttribute('aria-label', `Chance of rain over 24 hours, highest ${mx.pp}%`);
+    }
+  }
+  BW.define(Precip);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-radar",
+  "name": "Rain Radar",
+  "category": "Spatial & maps",
+  "summary": "A 120 km radar view around you: coastline, towns and range rings beneath reflectivity rendered in the conventional radar ramp, softened to sit in the sky. Loops the last hour of observations into the next hour of nowcast (marked as forecast); pause and scrub frame by frame. Cells advect with the wind.",
+  "preview": [440, 340],
+  "props": {
+    "intensity": {"type": "number", "desc": "Rain rate near you, mm/h — scales the field"},
+    "windDir": {"type": "number", "desc": "Wind FROM direction, degrees (cell motion)"},
+    "windSpeed": {"type": "number", "desc": "km/h"},
+    "time": {"type": "ISO string", "desc": "Reference ‘now’"},
+    "playing": {"type": "boolean", "desc": "Loop playback"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {"framechange": "{offsetMinutes, forecast}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<wx-radar></wx-radar>\n<script>r.set({ intensity:6, windDir:230, windSpeed:30, time:new Date().toISOString() })<\/script>\n<!-- production: replace the procedural field with your provider's tiles in drawField() -->"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const RAMP = [[0.15, [120, 200, 255, 0.35]], [0.8, [90, 200, 140, 0.65]], [2.5, [240, 215, 90, 0.75]], [6, [245, 150, 70, 0.85]], [12, [230, 70, 70, 0.9]], [30, [200, 90, 220, 0.95]]];
+  class Radar extends BW.Widget {
+    static tag = 'wx-radar';
+    static defaults = { intensity: 0, windDir: 270, windSpeed: 20, time: '', playing: true, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.map{flex:1;min-height:0;position:relative;margin-top:10px;border-radius:18px;overflow:hidden;background:#1a2433;box-shadow:inset 0 0 0 1px var(--line)}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ctl input{flex:1;accent-color:#fff}
+.ctl .ft{font:500 12px/1 var(--f);min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+.ctl .ft.fc{color:#ffd36b}
+.lg{position:absolute;left:10px;bottom:10px;display:flex;gap:1px;align-items:center;font:500 9px/1 var(--f);color:rgba(255,255,255,.75)}
+.lg i{width:12px;height:6px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Radar</span><span class="sp"></span><span class="m mv"></span></div>
+        <div class="map"><canvas class="base" aria-hidden="true"></canvas><canvas class="rx" role="img"></canvas><div class="lg">light&nbsp;${RAMP.map(([, c]) => `<i style="background:rgba(${c.slice(0, 3)},${c[3]})"></i>`).join('')}&nbsp;heavy</div></div>
+        <div class="ctl"><button class="btn pl" aria-label="Play or pause">❚❚</button><input type="range" min="-6" max="6" step="1" value="0" aria-label="Radar frame"><span class="ft"></span></div>`;
+      this.frame = -6; this.acc = 0; this.field = document.createElement('canvas'); this.field.width = 96; this.field.height = 72;
+      this.$('.pl').onclick = () => this.set({ playing: !this.props.playing });
+      this.$('input').addEventListener('input', (e) => { this.set({ playing: false }); this.frame = +e.target.value; this.drawField(); });
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.drawBase(); this.drawField(); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      this.$('.pl').textContent = p.playing ? '❚❚' : '▶'; this.$('.pl').setAttribute('aria-pressed', String(p.playing));
+      const card = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((p.windDir + 180) % 360) / 45) % 8];
+      this.$('.mv').textContent = `cells moving ${card} · ${Math.round(p.windSpeed)} km/h`;
+      if (ch.includes('intensity') || ch.includes('windDir')) this.drawField();
+    }
+    drawBase() {
+      const cv = this.$('.base'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h);
+      ctx.fillStyle = '#263247'; ctx.fillRect(0, 0, w, h);
+      // sea to the west of a noisy coastline
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let y = 0; y <= h; y += 4) ctx.lineTo(w * 0.38 + BW.noise.fbm(y * 0.012, 5) * w * 0.22, y);
+      ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = '#18202e'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.07)';
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); for (let x = 0; x <= w; x += 6) ctx.lineTo(x, h * (0.2 + i * 0.17) + BW.noise(x * 0.01, i * 3) * 30); ctx.stroke(); }
+      const cx = w / 2, cy = h / 2, km = Math.min(w, h) / 120;
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.setLineDash([2, 4]);
+      [20, 40, 60].forEach((r) => { ctx.beginPath(); ctx.arc(cx, cy, r * km, 0, BW.TAU); ctx.stroke(); });
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '500 9px Helvetica Neue,Arial';
+      [[-22, -30, 'Porto Seco'], [28, 12, 'Vale Alto'], [8, 36, 'Mirante'], [-36, 22, 'Barra']].forEach(([x, y, n]) => { ctx.beginPath(); ctx.arc(cx + x * km, cy + y * km, 2, 0, BW.TAU); ctx.fill(); ctx.fillText(n, cx + x * km + 4, cy + y * km - 3); });
+      ctx.fillText('20 km', cx + 20 * km + 3, cy - 2);
+    }
+    drawField() {
+      const p = this.props, f = this.field, c = f.getContext('2d'), W = f.width, H = f.height;
+      const img = c.createImageData(W, H), d = img.data;
+      const to = ((p.windDir + 180) * Math.PI) / 180, kmPerMin = p.windSpeed / 60;
+      const ox = Math.sin(to) * kmPerMin * this.frame * 10 / 120 * 4, oy = -Math.cos(to) * kmPerMin * this.frame * 10 / 120 * 4;
+      const base = Math.max(0.4, p.intensity);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const u = x / W * 4 - ox, v = y / H * 3 - oy;
+        let n = BW.noise.fbm(u * 1.3, v * 1.3, 0.5, 4) + 0.18;
+        n = Math.max(0, n) * (0.35 + 0.65 * BW.noise(u * 0.4 + 7, v * 0.4));
+        const mm = n * n * base * 9;
+        const i = (y * W + x) * 4;
+        let col = null; for (const [thr, cc] of RAMP) if (mm >= thr) col = cc;
+        if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = col[3] * 255 * BW.clamp((mm - 0.15) / 0.4); }
+      }
+      c.putImageData(img, 0, 0);
+      const cv = this.$('.rx'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h); ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(f, 0, 0, w, h);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, 4.5, 0, BW.TAU); ctx.stroke(); ctx.fill();
+      const fc = this.frame > 0, ft = this.$('.ft');
+      ft.textContent = this.frame === 0 ? 'Now' : `${this.frame > 0 ? '+' : '−'}${Math.abs(this.frame) * 10} min${fc ? ' fcst' : ''}`;
+      ft.classList.toggle('fc', fc); this.$('input').value = this.frame;
+      cv.setAttribute('aria-label', `Radar ${ft.textContent}`);
+      if (fc) { ctx.fillStyle = 'rgba(255,211,107,.9)'; ctx.font = '600 9px Helvetica Neue,Arial'; ctx.fillText(window.WidgetText?.display('FORECAST') ?? 'FORECAST', 10, 16); }
+    }
+    tick(t, dt) {
+      if (!this.props.playing || this.reducedMotion) return;
+      this.acc += dt;
+      if (this.acc > (this.frame === 6 ? 1.4 : 0.42)) { this.acc = 0; this.frame = this.frame >= 6 ? -6 : this.frame + 1; this.drawField(); this.emit('framechange', { offsetMinutes: this.frame * 10, forecast: this.frame > 0 }); }
+    }
+  }
+  BW.define(Radar);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-wind",
+  "name": "Wind",
+  "category": "Gauges & meters",
+  "summary": "A compass card with wind streamlines flowing through it in the true direction at a pace proportional to speed (particles with trails, deflected softly by the card), a direction arrow that turns on a damped spring, speed and gusts, and the Beaufort description. Toggle km/h, m/s or knots.",
+  "preview": [300, 320],
+  "props": {
+    "speed": {"type": "number", "desc": "Mean wind km/h"},
+    "gust": {"type": "number", "desc": "Gusts km/h"},
+    "dir": {"type": "number", "desc": "Direction the wind comes FROM, degrees"},
+    "unit": {"type": "'kmh'|'ms'|'kn'", "desc": "Display unit"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {"unitchange": "{unit}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<wx-wind></wx-wind>\n<script>w.set({ speed:24, gust:41, dir:210 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const BF = [[1, 'Calm'], [6, 'Light air'], [12, 'Light breeze'], [20, 'Gentle breeze'], [29, 'Moderate breeze'], [39, 'Fresh breeze'], [50, 'Strong breeze'], [62, 'Near gale'], [75, 'Gale'], [89, 'Severe gale'], [103, 'Storm'], [999, 'Violent storm']];
+  const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  class Wind extends BW.Widget {
+    static tag = 'wx-wind';
+    static defaults = { speed: 0, gust: 0, dir: 0, unit: 'kmh', elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.rose{flex:1;min-height:0;position:relative;margin-top:6px}
+.rose canvas,.rose svg{position:absolute;inset:0;width:100%;height:100%}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.ctr .num{font-size:34px;line-height:.9}
+.ctr small{display:block;font:400 11px/1.2 var(--f);color:var(--fg2)}
+.ft{display:flex;justify-content:space-between;align-items:center;font:400 12px/1.3 var(--f);color:var(--fg2);margin-top:6px}
+.ft b{font-weight:500;color:var(--fg)}
+.us{display:flex;gap:2px}
+.us .btn{height:24px;padding:0 8px;font-size:11px;border-radius:12px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Wind</span><span class="sp"></span><span class="m bf"></span></div>
+        <div class="rose"><canvas aria-hidden="true"></canvas><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg><div class="ctr"><div class="num sv"></div><small class="un"></small></div></div>
+        <div class="ft"><span>Gusts <b class="gv"></b> · from <b class="dv"></b></span><span class="us">${['kmh', 'ms', 'kn'].map((u) => `<button class="btn" data-u="${u}">${{ kmh: 'km/h', ms: 'm/s', kn: 'kn' }[u]}</button>`).join('')}</span></div>`;
+      let g = `<circle r="70" fill="none" stroke="var(--line)" stroke-width="1"/><circle r="52" fill="var(--well)" stroke="var(--line)"/>`;
+      for (let a = 0; a < 360; a += 10) { const r = (a - 90) * Math.PI / 180, mj = a % 90 === 0; g += `<line x1="${Math.cos(r) * (mj ? 62 : 66)}" y1="${Math.sin(r) * (mj ? 62 : 66)}" x2="${Math.cos(r) * 70}" y2="${Math.sin(r) * 70}" stroke="var(--fg${mj ? '' : '3'})" stroke-width="${mj ? 1.5 : .8}"/>`; }
+      ['N', 'E', 'S', 'W'].forEach((l, i) => { const r = (i * 90 - 90) * Math.PI / 180; g += `<text x="${Math.cos(r) * 82}" y="${Math.sin(r) * 82 + 3.5}" text-anchor="middle" style="font:500 10px var(--f);fill:var(--fg${l === 'N' ? '' : '2'})">${l}</text>`; });
+      g += `<g class="arw"><path d="M0 -54L6 -69H-6Z" fill="var(--accent)"/><path d="M0 70V58" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><circle cy="74" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/></g>`;
+      this.$('svg').innerHTML = g;
+      this.$$('.us .btn').forEach((b) => b.addEventListener('click', () => { this.set({ unit: b.dataset.u }); this.emit('unitchange', { unit: b.dataset.u }); }));
+      this.sp = new BW.Spring(0, { k: 40, c: 9 }); this.parts = [];
+      this.update(Object.keys(this.props));
+    }
+    conv(v) { return this.props.unit === 'ms' ? v / 3.6 : this.props.unit === 'kn' ? v / 1.852 : v; }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      this.$('.sv').textContent = Math.round(this.conv(p.speed));
+      this.$('.un').textContent = { kmh: 'km/h', ms: 'm/s', kn: 'knots' }[p.unit];
+      this.$('.gv').textContent = `${Math.round(this.conv(p.gust))}`;
+      this.$('.dv').textContent = `${CARD[Math.round(p.dir / 22.5) % 16]}`;
+      const bf = BF.findIndex(([v]) => p.speed < v);
+      this.$('.bf').textContent = `${BF[bf][1]} · F${bf}`;
+      this.$$('.us .btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.u === p.unit)));
+      // shortest rotation to new direction
+      let d = p.dir - (this._dir ?? p.dir); d = ((d + 540) % 360) - 180; this._dir = (this._dir ?? p.dir) + d;
+      this.sp.to(this._dir); if (this.reducedMotion) this.sp.set(this._dir);
+      this.setAttribute('aria-label', `Wind ${Math.round(p.speed)} kilometres per hour from ${CARD[Math.round(p.dir / 22.5) % 16]}, gusts ${Math.round(p.gust)}`);
+    }
+    tick(t, dt) {
+      this.sp.step(dt);
+      this.$('.arw').setAttribute('transform', `rotate(${this.sp.x.toFixed(2)})`);
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h), p = this.props;
+      const to = ((this.sp.x + 180) * Math.PI) / 180; // blowing toward
+      const vx = Math.sin(to), vy = -Math.cos(to);
+      const n = Math.round(30 + Math.min(1, p.speed / 50) * 50);
+      while (this.parts.length < n) this.parts.push({ x: Math.random() * w, y: Math.random() * h, life: Math.random() });
+      this.parts.length = n;
+      ctx.clearRect(0, 0, w, h);
+      const sc = Math.min(w, h) / 200, R = 52 * sc, cx = w / 2, cy = h / 2;
+      const speed = this.reducedMotion ? 0 : (10 + p.speed * 2.2) * sc;
+      ctx.lineCap = 'round';
+      this.parts.forEach((q) => {
+        let dx = vx, dy = vy;
+        const rx = q.x - cx, ry = q.y - cy, d = Math.hypot(rx, ry);
+        if (d < R * 1.35) { const f = (R * 1.35 - d) / (R * 1.35); dx += (rx / d) * f * 0.9; dy += (ry / d) * f * 0.9; }
+        const gust = 1 + 0.3 * Math.sin(t * 2 + q.life * 6) * Math.min(1, (p.gust - p.speed) / 30);
+        q.x += dx * speed * dt * gust; q.y += dy * speed * dt * gust; q.life += dt * 0.4;
+        if (q.x < -10 || q.x > w + 10 || q.y < -10 || q.y > h + 10 || q.life > 1.4) { q.life = 0; const s = Math.random() * 2 - 1; q.x = cx - vx * w * 0.6 + -vy * s * w * 0.6; q.y = cy - vy * h * 0.6 + vx * s * h * 0.6; }
+        const a = Math.sin(Math.min(1, q.life / 1.4) * Math.PI) * 0.55, len = 8 + p.speed * 0.35;
+        ctx.strokeStyle = `rgba(${this.hasAttribute('data-dark') ? '255,255,255' : '19,32,51'},${a.toFixed(3)})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - dx * len * sc, q.y - dy * len * sc); ctx.stroke();
+      });
+    }
+  }
+  BW.define(Wind);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-sun",
+  "name": "Sun Path",
+  "category": "Astronomy",
+  "summary": "The sun’s actual elevation through the day plotted as a curve over the horizon (computed from latitude, longitude and date — not a semicircle), with blue-hour and golden-hour stretches tinted along it, the sun glowing at the cursor time and its below-horizon path dashed. Sunrise, sunset, day length and the change from yesterday below.",
+  "preview": [300, 300],
+  "props": {
+    "time": {"type": "ISO string", "desc": "Time to show the sun at"},
+    "lat": {"type": "number", "desc": "Latitude"},
+    "lon": {"type": "number", "desc": "Longitude"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {},
+  "states": ["loading", "error"],
+  "usage": "<wx-sun></wx-sun>\n<script>s.set({ time:new Date().toISOString(), lat:-33.9, lon:18.4 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  class SunPath extends BW.Widget {
+    static tag = 'wx-sun';
+    static defaults = { time: '', lat: 0, lon: 0, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.ch{flex:1;min-height:0;position:relative;margin-top:8px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px}
+.rs b{display:block;font:200 22px/1 var(--f);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rs span{font:400 11px/1.3 var(--f);color:var(--fg2)}
+.ax{font:400 9px var(--f);fill:var(--fg3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Sun</span><span class="sp"></span><span class="m dl"></span></div><div class="ch"><svg role="img"></svg></div>
+        <div class="rs"><div><b class="ri"></b><span>Sunrise</span></div><div><b class="se"></b><span>Sunset</span></div></div>`;
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.draw(); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      if (!p.time) return;
+      const t = new Date(p.time), dayKey = t.toDateString();
+      if (dayKey !== this._day || ch.includes('lat') || ch.includes('lon')) {
+        this._day = dayKey;
+        this.st = A.sunTimes(t, p.lat, p.lon);
+        const y = new Date(t.getTime() - 86400000), sty = A.sunTimes(y, p.lat, p.lon);
+        const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, f = (d) => (d ? d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : '—');
+        this.$('.ri').textContent = f(this.st.rise); this.$('.se').textContent = f(this.st.set);
+        const len = this.st.rise && this.st.set ? (this.st.set - this.st.rise) / 60000 : 0, leny = sty.rise && sty.set ? (sty.set - sty.rise) / 60000 : 0;
+        const dd = Math.round(len - leny);
+        this.$('.dl').textContent = `${Math.floor(len / 60)}h ${BW.pad(Math.round(len % 60))}m daylight · ${dd >= 0 ? '+' : '−'}${Math.abs(dd)} min`;
+        const d0 = new Date(t); d0.setHours(0, 0, 0, 0); this.d0 = d0;
+        this.curve = []; for (let m = 0; m <= 1440; m += 10) this.curve.push([m, A.sun(new Date(d0.getTime() + m * 60000), p.lat, p.lon).elev]);
+      }
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !this.curve) return;
+      const mx = Math.max(...this.curve.map((c) => c[1])), mn = Math.min(...this.curve.map((c) => c[1]));
+      const hy = h * (mx / (mx - mn * 0.55)) * 0.92;
+      const X = (m) => (m / 1440) * w, Y = (e) => hy - (e / mx) * (hy - 8);
+      const seg = (fn) => this.curve.filter((c) => fn(c[1])).map((c) => [X(c[0]), Y(c[1])]);
+      let g = `<rect x="0" y="${hy}" width="${w}" height="${h - hy}" fill="rgba(0,10,30,.12)"/><line x1="0" x2="${w}" y1="${hy}" y2="${hy}" stroke="var(--fg2)" stroke-width="1"/>`;
+      g += `<path d="${BW.smoothPath(this.curve.map((c) => [X(c[0]), Y(c[1])]))}" fill="none" stroke="var(--fg3)" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+      const day = seg((e) => e >= -0.83);
+      if (day.length > 1) g += `<path d="${day.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--fg)" stroke-width="1.8"/>`;
+      // golden hour (sun 6° → -0.8°) and blue hour (-4° → -6°) tints along the path
+      for (const [a, b, c] of [[-0.83, 6, '#ffbf66'], [-6, -4, '#7aa2ff']]) {
+        let run = [];
+        const flush = () => { if (run.length > 1) g += `<path d="${run.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>`; run = []; };
+        this.curve.forEach((cc) => { if (cc[1] >= a && cc[1] <= b) run.push([X(cc[0]), Y(cc[1])]); else flush(); }); flush();
+      }
+      [6, 12, 18].forEach((hh) => (g += `<text class="ax" x="${X(hh * 60)}" y="${h - 1}" text-anchor="middle">${hh}:00</text>`));
+      const t = new Date(p.time), m = (t - this.d0) / 60000, e = A.sun(t, p.lat, p.lon).elev;
+      g += `<circle cx="${X(m)}" cy="${Y(e)}" r="12" fill="${e > -0.8 ? 'rgba(255,211,107,.3)' : 'rgba(200,215,255,.18)'}"/><circle cx="${X(m)}" cy="${Y(e)}" r="5.5" fill="${e > -0.8 ? '#ffd36b' : 'var(--fg3)'}" stroke="#fff" stroke-width="1.5"/>`;
+      g += `<text class="ax" x="${BW.clamp(X(m), 20, w - 20)}" y="${Math.max(10, Y(e) - 16)}" text-anchor="middle" style="fill:var(--fg)">${e.toFixed(0)}°</text>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Sun elevation ${e.toFixed(0)} degrees`);
+    }
+  }
+  BW.define(SunPath);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-moon",
+  "name": "Moon Phase",
+  "category": "Astronomy",
+  "summary": "The moon as it actually looks tonight: the lit limb and an elliptical terminator computed from its synodic age, procedural maria and craters on the disc, faint earthshine on the dark side, and the illumination, age and dates of the next full and new moons.",
+  "preview": [300, 300],
+  "props": {
+    "time": {"type": "ISO string", "desc": "Moment to render"},
+    "southern": {"type": "boolean", "desc": "Southern-hemisphere orientation (lit side mirrored)"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {},
+  "states": ["loading", "error"],
+  "usage": "<wx-moon southern></wx-moon>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  class Moon extends BW.Widget {
+    static tag = 'wx-moon';
+    static defaults = { time: '', southern: true, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr;place-items:center;position:relative}
+.body svg{width:min(100%,150px);height:auto;max-height:100%;overflow:visible}
+.inf{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.inf b{display:block;font:200 20px/1 var(--f);letter-spacing:-.02em}
+.inf span{font:400 11px/1.3 var(--f);color:var(--fg2)}
+.ph{font:300 17px/1.2 var(--f);margin-top:8px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Moon</span><span class="sp"></span><span class="m il"></span></div><div class="ph"></div>
+        <div class="body"><svg viewBox="-60 -60 120 120" role="img"></svg></div>
+        <div class="inf"><div><b class="nf"></b><span>Full moon</span></div><div><b class="nn"></b><span>New moon</span></div></div>`;
+      // static surface: maria and craters (procedural, seeded)
+      const r = BW.rng(4); let tex = '';
+      [[-14, -12, 15], [8, -16, 11], [12, 4, 13], [-6, 14, 10], [-20, 8, 7]].forEach(([x, y, s]) => (tex += `<path d="${blob(x, y, s)}" fill="#8f97a6" opacity=".38"/>`));
+      for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 40, s = 1 + r() * 3.6; tex += `<circle cx="${(Math.cos(a) * d).toFixed(1)}" cy="${(Math.sin(a) * d).toFixed(1)}" r="${s.toFixed(1)}" fill="none" stroke="#7d8594" stroke-width=".6" opacity=".32"/><circle cx="${(Math.cos(a) * d - s * 0.25).toFixed(1)}" cy="${(Math.sin(a) * d - s * 0.25).toFixed(1)}" r="${(s * 0.6).toFixed(1)}" fill="#fff" opacity=".06"/>`; }
+      this.tex = tex;
+      function blob(cx, cy, s) { let d = ''; for (let i = 0; i <= 8; i++) { const a = (i / 8) * 6.283, k = s * (0.8 + 0.35 * BW.noise(cx + Math.cos(a), cy + Math.sin(a))); d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * k).toFixed(1)} ${(cy + Math.sin(a) * k * 0.8).toFixed(1)}`; } return d + 'Z'; }
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      if (!p.time) return;
+      const t = new Date(p.time), m = A.moon(t);
+      const key = Math.round(m.age * 200);
+      if (key === this._k && !ch.includes('southern')) return;
+      this._k = key;
+      const R = 48, waxing = m.age < 0.5;
+      const k = Math.cos(m.age * 2 * Math.PI); // +1 new … −1 full
+      const rx = Math.abs(k) * R;
+      // lit region: limb half on lit side + terminator half-ellipse
+      let right = waxing; if (p.southern) right = !right;
+      const s1 = right ? 1 : 0;
+      const termSweep = (k > 0) === right ? 0 : 1; // crescent bulges toward the lit limb, gibbous away from it
+      const lit = `M0 ${-R}A${R} ${R} 0 0 ${s1} 0 ${R}A${rx.toFixed(2)} ${R} 0 0 ${termSweep} 0 ${-R}Z`;
+      const svg = this.$('svg');
+      svg.innerHTML = `<defs><radialGradient id="mg" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#fbfaf4"/><stop offset=".8" stop-color="#dcdcd4"/><stop offset="1" stop-color="#b9bbb6"/></radialGradient>
+          <clipPath id="mc"><circle r="${R}"/></clipPath><clipPath id="ml"><path d="${lit}"/></clipPath><radialGradient id="mh" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+        <circle r="${R * 1.5}" fill="url(#mh)" opacity="${(m.illum * 0.9).toFixed(2)}"/>
+        <circle r="${R}" fill="#1d2433" opacity=".9"/><g clip-path="url(#mc)" opacity=".18">${this.tex}</g>
+        <g clip-path="url(#ml)"><circle r="${R}" fill="url(#mg)"/><g clip-path="url(#mc)">${this.tex}</g></g>
+        <circle r="${R}" fill="none" stroke="rgba(255,255,255,.18)"/>`;
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, f = (d) => d.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+      this.$('.ph').textContent = A.phaseName(m.age);
+      this.$('.il').textContent = `${Math.round(m.illum * 100)}% lit · day ${m.days.toFixed(1)}`;
+      this.$('.nf').textContent = f(m.nextFull); this.$('.nn').textContent = f(m.nextNew);
+      svg.setAttribute('aria-label', `${A.phaseName(m.age)}, ${Math.round(m.illum * 100)} percent illuminated`);
+    }
+  }
+  BW.define(Moon);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-uv",
+  "name": "UV Index",
+  "category": "Gauges & meters",
+  "summary": "UV now in large numerals on the WHO scale (low → extreme), the day’s UV curve with the protection window (UV ≥ 3) shaded and its start/end times, the cursor riding the curve, and a time-to-burn estimate for fair skin.",
+  "preview": [300, 320],
+  "props": {
+    "uv": {"type": "number", "desc": "UV index at the cursor"},
+    "series": {"type": "number[24]", "desc": "Hourly UV for the day"},
+    "cursor": {"type": "number", "desc": "Hour of day"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {},
+  "states": ["loading", "empty", "error"],
+  "usage": "<wx-uv></wx-uv>\n<script>u.set({ uv:9.4, series:[…24], cursor:13 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const SC = [[3, 'Low', '#7fd6a0'], [6, 'Moderate', '#f3d26b'], [8, 'High', '#f4a35e'], [11, 'Very high', '#ee6b5c'], [99, 'Extreme', '#b06bd1']];
+  class UV extends BW.Widget {
+    static tag = 'wx-uv';
+    static defaults = { uv: 0, series: [], cursor: 12, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:12px;margin-top:8px}
+.top .num{font-size:52px;line-height:.85}
+.top .c{font:500 14px/1.2 var(--f)}
+:host(:not([data-dark])) .cn{filter:brightness(.62) saturate(1.4)}
+.top .c small{display:block;font:400 11.5px/1.3 var(--f);color:var(--fg2)}
+.bar{height:6px;border-radius:3px;margin-top:10px;position:relative;background:linear-gradient(90deg,#7fd6a0 0 25%,#f3d26b 25% 50%,#f4a35e 50% 66%,#ee6b5c 66% 91%,#b06bd1 91%)}
+.bar i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 2px var(--sz);transition:left .6s cubic-bezier(.3,1.3,.5,1)}
+.ch{flex:1;min-height:0;position:relative;margin-top:12px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:400 9px var(--f);fill:var(--fg3)}
+.win{font:400 12px/1.3 var(--f);color:var(--fg2);margin-top:4px}
+.win b{color:var(--fg);font-weight:500}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">UV index</span><span class="sp"></span><span class="m bt"></span></div>
+        <div class="top"><span class="num uvv"></span><span class="c"><span class="cn"></span><small class="ad"></small></span></div><div class="bar"><i></i></div>
+        <div class="ch"><svg role="img"></svg></div><div class="win"></div>`;
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.draw(); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      const c = SC.find(([v]) => p.uv < v);
+      this.$('.uvv').textContent = p.uv < 0.5 ? '0' : p.uv.toFixed(0);
+      this.$('.cn').textContent = c[1]; this.$('.cn').style.color = c[2];
+      this.$('.ad').textContent = p.uv < 3 ? 'No protection needed' : p.uv < 6 ? 'Hat and SPF 30' : 'Shade at midday · SPF 50+';
+      this.$('.bar i').style.left = `${BW.clamp(p.uv / 12) * 100}%`;
+      this.$('.bt').textContent = p.uv >= 1 ? `burn in ~${Math.round(200 / (p.uv * 3))} min` : '';
+      const s = p.series, on = s.map((v) => v >= 3), a = on.indexOf(true), b = on.lastIndexOf(true);
+      const fmt = (hh) => { const d = new Date(); d.setHours(Math.floor(hh), Math.round((hh % 1) * 60)); return d.toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' }); };
+      this.$('.win').innerHTML = a >= 0 ? `Protect <b>${fmt(a - 0.5 + (3 - s[a - 1]) / (s[a] - s[a - 1] || 1))} – ${fmt(b + 0.5 - (3 - s[b + 1]) / (s[b] - s[b + 1] || 1))}</b> · peak <b>${Math.max(...s).toFixed(0)}</b>` : 'Low all day';
+      this.draw();
+      this.setAttribute('aria-label', `UV index ${p.uv.toFixed(0)}, ${c[1]}`);
+    }
+    draw() {
+      const p = this.props, s = p.series, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !s.length) return;
+      const top = Math.max(11, ...s), X = (i) => ((i + 0.5) / 24) * w, Y = (v) => h - 12 - (v / top) * (h - 18);
+      const pts = s.map((v, i) => [X(i), Y(v)]);
+      let g = `<defs><linearGradient id="ug" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fd6a0" stop-opacity=".2"/><stop offset=".5" stop-color="#f4a35e" stop-opacity=".45"/><stop offset="1" stop-color="#b06bd1" stop-opacity=".6"/></linearGradient></defs>`;
+      g += `<line x1="0" x2="${w}" y1="${Y(3)}" y2="${Y(3)}" stroke="var(--line)" stroke-dasharray="2 3"/><text class="ax" x="${w}" y="${Y(3) - 3}" text-anchor="end">3</text>`;
+      g += `<path d="${BW.smoothPath(pts)}L${X(23)} ${h - 12}L${X(0)} ${h - 12}Z" fill="url(#ug)"/><path d="${BW.smoothPath(pts)}" fill="none" stroke="var(--fg)" stroke-width="1.6"/>`;
+      [6, 12, 18].forEach((hh) => (g += `<text class="ax" x="${X(hh)}" y="${h}" text-anchor="middle">${hh}h</text>`));
+      const c = p.cursor, i = Math.min(23, Math.floor(c - 0.5 < 0 ? 0 : c - 0.5)), k = (c - 0.5) - i, v = s[i] + ((s[Math.min(23, i + 1)] - s[i]) * BW.clamp(k));
+      g += `<circle cx="${(c / 24) * w}" cy="${Y(v)}" r="4.5" fill="var(--sz)" stroke="var(--fg)" stroke-width="2"/>`;
+      svg.innerHTML = g;
+    }
+  }
+  BW.define(UV);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-air",
+  "name": "Air Quality",
+  "category": "Gauges & meters",
+  "summary": "Air Quality Index on a six-band arc (good → hazardous, standard AQI colours, softened to sit in the sky) with a needle that settles on a spring, a one-line health note and the pollutants that drive it — PM2.5, PM10, ozone, NO₂ — each against its guideline.",
+  "preview": [300, 320],
+  "props": {
+    "aqi": {"type": "number", "desc": "US AQI 0–500"},
+    "pollutants": {"type": "{pm25, pm10, o3, no2}", "desc": "µg/m³ (o3 in ppb)"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {"pollutantselect": "{key, value}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<wx-air></wx-air>\n<script>a.set({ aqi:42, pollutants:{pm25:9.2, pm10:17, o3:38, no2:14} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const BANDS = [[50, 'Good', '#7fd6a0', 'Air is clean — enjoy the outdoors.'], [100, 'Moderate', '#f3d26b', 'Unusually sensitive people should ease off long exertion.'], [150, 'Unhealthy for some', '#f4a35e', 'Sensitive groups should reduce outdoor exertion.'], [200, 'Unhealthy', '#ee6b5c', 'Everyone should reduce prolonged outdoor exertion.'], [300, 'Very unhealthy', '#b06bd1', 'Avoid outdoor activity.'], [500, 'Hazardous', '#8a3d56', 'Stay indoors with filtered air.']];
+  const LIM = { pm25: [15, 'PM2.5'], pm10: [45, 'PM10'], o3: [70, 'O₃'], no2: [25, 'NO₂'] };
+  class Air extends BW.Widget {
+    static tag = 'wx-air';
+    static defaults = { aqi: 0, pollutants: { pm25: 0, pm10: 0, o3: 0, no2: 0 }, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.g{position:relative;height:clamp(120px,50cqh,170px);margin-top:4px}
+.g svg{position:absolute;left:0;right:0;top:0;bottom:44px;width:100%;height:calc(100% - 44px);overflow:visible}
+.g .v{position:absolute;left:0;right:0;bottom:0;text-align:center}
+.g .num{font-size:38px;line-height:.9}
+.g small{display:block;font:500 12px/1.2 var(--f);margin-top:2px}
+:host(:not([data-dark])) .g small{filter:brightness(.62) saturate(1.4)}
+.note{font:400 12px/1.35 var(--f);color:var(--fg2);text-align:center;margin:6px 0 8px;min-height:2.6em}
+.ps{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:auto}
+.p{text-align:left;font:400 11px/1 var(--f);color:var(--fg2)}
+.p b{font-weight:500;color:var(--fg);float:right;font-variant-numeric:tabular-nums}
+.p i{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.p i em{display:block;height:100%;border-radius:2px;transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Air quality</span><span class="sp"></span><span class="m">US AQI</span></div>
+        <div class="g"><svg viewBox="-100 -100 200 108" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><div class="v"><div class="num av"></div><small class="cat"></small></div></div>
+        <div class="note"></div><div class="ps">${Object.entries(LIM).map(([k, [, l]]) => `<button class="p" data-k="${k}">${l}<b></b><i><em></em></i></button>`).join('')}</div>`;
+      let g = ''; let a0 = Math.PI;
+      const span = Math.PI / BANDS.length;
+      BANDS.forEach(([, , c], i) => { const s = Math.PI + i * span + 0.02, e = Math.PI + (i + 1) * span - 0.02; g += `<path d="${BW.arc(0, 0, 88, s, e)}" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/>`; });
+      g += `<g class="nd"><path d="M0 -3.5L70 0L0 3.5Z" fill="var(--fg)"/><circle r="6" fill="var(--fg)"/><circle r="2.5" fill="var(--sz)"/></g>`;
+      this.$('svg').innerHTML = g; void a0;
+      this.$$('.p').forEach((b) => b.addEventListener('click', () => this.emit('pollutantselect', { key: b.dataset.k, value: this.props.pollutants[b.dataset.k] })));
+      this.sp = new BW.Spring(0, { k: 50, c: 8 });
+      this.update(Object.keys(this.props));
+    }
+    pos(aqi) { // piecewise: each band gets equal angle
+      let lo = 0; for (let i = 0; i < BANDS.length; i++) { const hi = BANDS[i][0]; if (aqi <= hi) return (i + (aqi - lo) / (hi - lo)) / BANDS.length; lo = hi; } return 1;
+    }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      const b = BANDS.find(([v]) => p.aqi <= v) || BANDS[BANDS.length - 1];
+      this.$('.av').textContent = Math.round(p.aqi); this.$('.cat').textContent = b[1]; this.$('.cat').style.color = b[2];
+      this.$('.note').textContent = b[3];
+      Object.entries(LIM).forEach(([k, [lim]]) => { const el = this.$(`.p[data-k=${k}]`), v = p.pollutants[k] ?? 0; el.querySelector('b').textContent = v; const em = el.querySelector('em'); em.style.transform = `scaleX(${BW.clamp(v / lim).toFixed(3)})`; em.style.background = v > lim ? '#f4a35e' : '#7fd6a0'; });
+      this.sp.to(this.pos(p.aqi)); if (this.reducedMotion) this.sp.set(this.pos(p.aqi));
+      this.setAttribute('aria-label', `Air quality index ${Math.round(p.aqi)}, ${b[1]}`);
+    }
+    tick(t, dt) { if (this.sp.settled && this._painted) return; this.sp.step(dt); this._painted = true; this.$('.nd').setAttribute('transform', `rotate(${(180 + BW.clamp(this.sp.x, -0.02, 1.02) * 180).toFixed(2)})`); }
+  }
+  BW.define(Air);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "wx-pressure",
+  "name": "Barometer & Atmosphere",
+  "category": "Gauges & meters",
+  "summary": "An aneroid barometer reinterpreted in line: 960–1060 hPa dial with the traditional Stormy · Rain · Change · Fair · Very dry legend, the live needle and a brass set-hand left where the pressure was three hours ago, so the trend reads at a glance. Humidity, dew point and visibility sit beneath.",
+  "preview": [300, 320],
+  "props": {
+    "pressure": {"type": "number", "desc": "Sea-level pressure hPa"},
+    "trend": {"type": "number", "desc": "Change over the last 3 h, hPa"},
+    "humidity": {"type": "number", "desc": "%"},
+    "dew": {"type": "number", "desc": "Dew point °C"},
+    "visibility": {"type": "number", "desc": "km"},
+    "elev": {"type": "number", "desc": "Ambient sky elevation"},
+    "cloud": {"type": "number", "desc": "Ambient cloud cover"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<wx-pressure></wx-pressure>\n<script>b.set({ pressure:1008.4, trend:-3.2, humidity:78, dew:17, visibility:12 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.WxArt;
+  const LO = 960, HI = 1060, A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
+  const ang = (v) => A0 + ((BW.clamp(v, LO, HI) - LO) / (HI - LO)) * SW;
+  class Pressure extends BW.Widget {
+    static tag = 'wx-pressure';
+    static defaults = { pressure: 1013, trend: 0, humidity: 50, dew: 10, visibility: 20, elev: 30, cloud: 0 };
+    static styles = A.CSS + `
+.dial{flex:1;min-height:0;position:relative;margin-top:2px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.rd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.rd b{display:block;font:200 20px/1 var(--f);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rd span{font:400 10.5px/1.3 var(--f);color:var(--fg2)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Pressure</span><span class="sp"></span><span class="m tr"></span></div>
+        <div class="dial"><svg viewBox="-100 -100 200 200" role="img"></svg></div>
+        <div class="rd"><div><b class="hu"></b><span>Humidity</span></div><div><b class="dw"></b><span>Dew point</span></div><div><b class="vi"></b><span>Visibility</span></div></div>`;
+      let g = `<circle r="92" fill="var(--well)" stroke="var(--line)"/><circle r="64" fill="none" stroke="var(--line)"/>`;
+      for (let v = LO; v <= HI; v += 2) { const a = ang(v), mj = v % 10 === 0; const [x0, y0] = BW.polar(0, 0, 86, a), [x1, y1] = BW.polar(0, 0, mj ? 76 : 81, a); g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--fg${mj ? '' : '3'})" stroke-width="${mj ? 1.2 : .6}"/>`; if (v % 20 === 0) { const [lx, ly] = BW.polar(0, 0, 68, a); g += `<text x="${lx}" y="${ly + 3}" text-anchor="middle" style="font:300 8px var(--f);fill:var(--fg2)">${v}</text>`; } }
+      [[975, 'Stormy'], [992, 'Rain'], [1010, 'Change'], [1028, 'Fair'], [1045, 'Very dry']].forEach(([v, l]) => {
+        const a = ang(v), id = 'pw' + v, r = 48, s = a - 0.32, e = a + 0.32;
+        const [sx, sy] = BW.polar(0, 0, r, s), [ex, ey] = BW.polar(0, 0, r, e);
+        g += `<path id="${id}" d="M${sx} ${sy}A${r} ${r} 0 0 1 ${ex} ${ey}" fill="none"/><text style="font:italic 300 8.5px var(--f);fill:var(--fg2);letter-spacing:.04em"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${l}</textPath></text>`;
+      });
+      g += `<g class="set"><path d="M0 0L0 -82" stroke="#d8b46a" stroke-width="1.4" stroke-linecap="round"/><circle cy="-82" r="2.6" fill="#d8b46a"/></g>`;
+      g += `<g class="nd"><path d="M-1.6 16L0 -84L1.6 16Z" fill="var(--fg)"/><circle r="7" fill="var(--fg)"/><circle r="3" fill="var(--sz)"/></g>`;
+      g += `<text class="pv" y="34" text-anchor="middle" style="font:200 17px var(--f);fill:var(--fg)"></text><text y="45" text-anchor="middle" style="font:400 7px var(--f);fill:var(--fg2);letter-spacing:.12em">HPA</text>`;
+      this.$('svg').innerHTML = g;
+      this.sp = new BW.Spring(LO, { k: 26, c: 7 });
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('elev') || ch.includes('cloud')) A.applySky(this, p.elev, p.cloud);
+      this.sp.to(p.pressure); if (this.reducedMotion || !this._init) { this.sp.set(p.pressure); this._init = true; this.paint(); }
+      this.$('.set').setAttribute('transform', `rotate(${((ang(p.pressure - p.trend) + Math.PI / 2) * 180 / Math.PI).toFixed(2)})`);
+      this.$('.pv').textContent = p.pressure.toFixed(1);
+      this.$('.tr').textContent = `${p.trend > 0.5 ? '▲ rising' : p.trend < -0.5 ? '▼ falling' : '▶ steady'} ${p.trend > 0 ? '+' : ''}${p.trend.toFixed(1)} / 3 h`;
+      this.$('.hu').textContent = `${Math.round(p.humidity)}%`; this.$('.dw').textContent = `${Math.round(p.dew)}°`; this.$('.vi').textContent = `${Math.round(p.visibility)} km`;
+      this.setAttribute('aria-label', `Pressure ${p.pressure.toFixed(0)} hectopascals, ${this.$('.tr').textContent}`);
+    }
+    paint() { this.$('.nd').setAttribute('transform', `rotate(${((ang(this.sp.x) + Math.PI / 2) * 180 / Math.PI).toFixed(2)})`); }
+    tick(t, dt) { if (!this.sp.settled) { this.sp.step(dt); this.paint(); } }
+  }
+  BW.define(Pressure);
+})();
+
+</script><script>
+/*
+ * Collection 04 · Weather — demonstration forecast.
+ *
+ * SIMULATED. A 48-hour hourly forecast for a fictional coastal town at 33.9°S
+ * (southern summer): clear hot morning with extreme UV, cumulus building at
+ * midday, an afternoon thunderstorm with gusts and a pressure dip, clearing by
+ * evening. The town's longitude follows the viewer's time zone, so sun and
+ * moon times are astronomically computed yet fall at sensible local clock times.
+ *
+ * Integration: map your provider's hourly forecast onto `hours` (shape below).
+ */
+(function () {
+  const { rng, noise, clamp } = BW;
+  const R = rng(11);
+  const lat = -33.9, lon = -new Date().getTimezoneOffset() / 4; // tz-centred meridian
+  const loc = { name: 'Ilha Clara', region: 'Atlantic coast', lat, lon };
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const hours = [];
+  for (let i = 0; i < 48; i++) {
+    const t = new Date(day0.getTime() + i * 3600000), h = i % 24, d2 = i >= 24;
+    const s = WxArt.sun(t, lat, lon);
+    const storm = !d2 ? Math.exp(-((h - 16.2) ** 2) / 4.5) : 0.25 * Math.exp(-((h - 17) ** 2) / 3);
+    const build = !d2 ? clamp((h - 10) / 4, 0, 1) * (h < 20 ? 1 : 0.3) : clamp((h - 12) / 4, 0, 0.6) * (h < 19 ? 1 : 0.2);
+    const cloud = clamp(0.05 + build * 0.55 + storm * 0.5 + noise(i * 0.3, 2) * 0.08, 0, 1);
+    const diurnal = 19 + 9.5 * Math.max(0, Math.sin(((h - 7.5) / 13) * Math.PI)) - (d2 ? 1.5 : 0);
+    const temp = diurnal - storm * 7.5 + noise(i * 0.2, 4) * 0.6;
+    const hum = clamp(58 - (temp - 19) * 2.2 + storm * 32 + noise(i * 0.3, 6) * 4, 30, 98);
+    const dew = temp - (100 - hum) / 5;
+    const wind = 12 + 10 * Math.max(0, Math.sin(((h - 11) / 10) * Math.PI)) + storm * 34 + noise(i * 0.25, 8) * 3;
+    const dir = (165 + h * 4 + storm * 70 + noise(i * 0.1, 9) * 20 + 360) % 360; // degrees FROM
+    const pp = clamp(Math.round((storm * 95 + build * 12 + R() * 4) / 5) * 5, 0, 100);
+    const mm = +(storm > 0.25 ? storm * 9 * (0.7 + R() * 0.5) : storm > 0.12 ? 0.3 : 0).toFixed(1);
+    const night = WxArt.sun(new Date(t.getTime() + 1800000), lat, lon).elev < -0.8; // judged at mid-hour
+    const cond = storm > 0.6 ? 'storm' : storm > 0.25 ? 'rain' : storm > 0.12 ? 'showers' : cloud > 0.62 ? 'cloudy' : cloud > 0.28 ? 'partly' : 'clear';
+    const uv = +Math.max(0, 12.8 * Math.sin(Math.max(0, s.elev) * Math.PI / 180) ** 1.6 * (1 - cloud * 0.65)).toFixed(1);
+    const pres = +(1014 - storm * 9 - (d2 ? 0 : clamp((h - 6) / 10, 0, 1) * 3) + (h > 18 && !d2 ? (h - 18) * 1.1 : 0) + (d2 ? 4 : 0) + noise(i * 0.2, 12) * 0.6).toFixed(1);
+    const aqi = Math.round(clamp(30 + 34 * Math.max(0, Math.sin(((h - 9) / 10) * Math.PI)) * (1 - storm) + noise(i * 0.3, 14) * 6, 12, 120));
+    const vis = +clamp(24 - storm * 18 - (hum > 90 ? 6 : 0), 2, 30).toFixed(0);
+    hours.push({ t: t.toISOString(), temp: +temp.toFixed(1), feels: +(temp + (hum > 60 && temp > 24 ? (hum - 60) * 0.08 : 0) - wind * 0.04).toFixed(1), dew: +dew.toFixed(1), hum: Math.round(hum), pres, wind: Math.round(wind), gust: Math.round(wind * (1.35 + storm * 0.5)), dir: Math.round(dir), cloud: +cloud.toFixed(2), pp, mm, cond, uv, aqi, vis, night });
+  }
+  const pollutants = (aqi) => ({ pm25: +(aqi * 0.22).toFixed(1), pm10: +(aqi * 0.41).toFixed(0), o3: Math.round(aqi * 0.9), no2: Math.round(aqi * 0.33) });
+  // minute nowcast for the coming hour, from the hour under the cursor and the next
+  function nowcast(f) {
+    const i = Math.floor(f), a = hours[i] || hours[0], b = hours[i + 1] || a, out = [];
+    for (let m = 0; m < 60; m++) { const k = (f % 1) + m / 60; const mm = k < 1 ? a.mm + (b.mm - a.mm) * k : b.mm; out.push(+Math.max(0, mm * (0.6 + 0.8 * noise(m * 0.15 + f, 3))).toFixed(2)); }
+    return out;
+  }
+
+  function createFeed() {
+    const subs = new Set();
+    const now = new Date(); const nowIdx = now.getHours() + now.getMinutes() / 60;
+    let cursor = nowIdx, timer = 0;
+    const feed = {
+      hours, loc, nowIdx,
+      on(fn) { subs.add(fn); fn(feed.snap()); return () => subs.delete(fn); },
+      snap() {
+        const i = Math.min(47, Math.floor(cursor)), k = cursor - i, a = hours[i], b = hours[Math.min(47, i + 1)];
+        const lerp = (key) => +(a[key] + (b[key] - a[key]) * k).toFixed(2);
+        const t = new Date(day0.getTime() + cursor * 3600000);
+        const s = WxArt.sun(t, lat, lon);
+        return { cursor, nowIdx, time: t.toISOString(), elev: +s.elev.toFixed(2), az: +s.az.toFixed(1), cloud: lerp('cloud'), cur: { ...a, temp: lerp('temp'), feels: lerp('feels'), wind: lerp('wind'), gust: lerp('gust'), pres: lerp('pres'), hum: lerp('hum'), uv: lerp('uv'), aqi: Math.round(lerp('aqi')), vis: lerp('vis'), dew: lerp('dew'), dir: a.dir }, nowcast: nowcast(cursor) };
+      },
+      emit() { const s = feed.snap(); subs.forEach((f) => f(s)); },
+      setCursor(v) { cursor = clamp(v, 0, 47.99); feed.emit(); },
+      start() { if (timer) return; timer = setInterval(() => { const n = new Date(); const ni = n.getHours() + n.getMinutes() / 60; if (Math.abs(cursor - feed.nowIdx) < 0.02) cursor = ni; feed.nowIdx = ni; feed.emit(); }, 30000); },
+      stop() { clearInterval(timer); timer = 0; },
+    };
+    return feed;
+  }
+
+  const ambient = (s) => ({ elev: s.elev, cloud: s.cloud });
+  const wire = {
+    'wx-sky': (el, f) => { el.set({ hours, location: loc, now: f.nowIdx }); f.on((s) => el.set({ cursor: s.cursor, now: s.nowIdx })); el.addEventListener('timechange', (e) => f.setCursor(e.detail.index)); },
+    'wx-hourly': (el, f) => { el.set({ hours: hours.slice(0, 48) }); f.on((s) => el.set({ ...ambient(s), cursor: s.cursor, now: s.nowIdx })); el.addEventListener('hourselect', (e) => f.setCursor(e.detail.index)); },
+    'wx-temp': (el, f) => { el.set({ hours }); f.on((s) => el.set({ ...ambient(s), cursor: s.cursor, now: s.nowIdx })); el.addEventListener('scrub', (e) => e.detail && f.setCursor(e.detail.index)); },
+    'wx-precip': (el, f) => { el.set({ hours }); f.on((s) => el.set({ ...ambient(s), cursor: s.cursor, nowcast: s.nowcast })); },
+    'wx-wind': (el, f) => f.on((s) => el.set({ ...ambient(s), speed: s.cur.wind, gust: s.cur.gust, dir: s.cur.dir })),
+    'wx-sun': (el, f) => f.on((s) => el.set({ ...ambient(s), time: s.time, lat, lon })),
+    'wx-moon': (el, f) => f.on((s) => el.set({ ...ambient(s), time: s.time })),
+    'wx-air': (el, f) => f.on((s) => el.set({ ...ambient(s), aqi: s.cur.aqi, pollutants: pollutants(s.cur.aqi) })),
+    'wx-uv': (el, f) => { el.set({ series: hours.slice(0, 24).map((h) => h.uv) }); f.on((s) => el.set({ ...ambient(s), uv: s.cur.uv, cursor: s.cursor % 24 })); },
+    'wx-radar': (el, f) => f.on((s) => el.set({ ...ambient(s), intensity: hours[Math.floor(s.cursor)].mm, windDir: s.cur.dir, windSpeed: s.cur.wind, time: s.time })),
+    'wx-pressure': (el, f) => f.on((s) => { const i = Math.floor(s.cursor); el.set({ ...ambient(s), pressure: s.cur.pres, trend: +(s.cur.pres - hours[Math.max(0, i - 3)].pres).toFixed(1), humidity: s.cur.hum, dew: s.cur.dew, visibility: s.cur.vis }); }),
+  };
+  window.DEMO = { createFeed, wire, hours, loc };
+})();
+
+</script><script>
+/* Collection 04 · Weather — composition wiring.
+ * One shared time cursor: scrub the sky, tap an hour or drag the temperature curve and every widget —
+ * including the colour of every pane, derived from the sun's elevation at that moment — follows. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

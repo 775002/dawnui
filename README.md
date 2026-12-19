@@ -4,8 +4,8 @@
 </h1>
 
 <p align="center">
-  <b>205 个组件 · 6 个应用界面 · 2 个创意网站</b><br>
-  205 components · 6 app interfaces · 2 creative websites
+  <b>243 个组件 · 8 个应用界面 · 2 个创意网站</b><br>
+  243 components · 8 app interfaces · 2 creative websites
 </p>
 
 <p align="center">
@@ -26,20 +26,22 @@
 
 ### [组件 · Components](https://dawnuix.vercel.app/components/)
 
-205 个组件分为弹性、瞬间、机制、仪器、精简、构件六个合集。按 10 种类型筛选，或用「问 MOSS」搜索。131 个可以动手操作，74 个自动演示。
+243 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnuix.vercel.app/components/?set=10)七个合集。按 11 种类型筛选，或用「问 MOSS」搜索。169 个可以动手操作，74 个自动演示。
+
+[3D 模型](https://dawnuix.vercel.app/components/?type=models)收录在「06 构件」。点一下 Codex 教授让他挥手，或拆开 MOSS 查看内部结构。可下载 GLB，也可复制完整 HTML 保留交互。
 
 <p align="center">
   <a href="https://dawnuix.vercel.app/components/"><img src="docs/readme/components.png" width="880" alt="组件库的流体玻璃精选作品、筛选栏和组件网格 · Component library with featured glass cards"></a>
 </p>
 
-**带走一个组件**　打开组件详情，点击「复制完整文件」，保存为 `.html` 即可单独运行。组件使用原生 HTML、CSS 和 JavaScript，无需安装框架。
+**带走一个组件**　打开组件详情，点击「复制完整文件」，保存为 `.html` 即可单独运行。「维度」的 36 个组件已将 React 运行库内置到导出文件中，无需安装。
 
 ### [应用 · Applications](https://dawnuix.vercel.app/apps/)
 
-打开智能家居调节灯光，或进入创作者平台查看作品。六个应用还包括 AI 工作台、医疗监测、订阅分析和个人财务，均支持中英切换。应用使用演示数据。
+在[折线速递](https://dawnuix.vercel.app/apps/#delivery)追踪包裹，或在[航空旅行](https://dawnuix.vercel.app/apps/#air)切换航班、挑选座位。八个应用均支持中英切换。运单和航班使用演示数据。
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="六个可交互应用界面，包括 AI 工作台、智能家居和创作者平台 · Six interactive app interfaces"></a>
+  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="八个可交互应用界面，包含折线速递和航空旅行 · Eight interactive app interfaces"></a>
 </p>
 
 ### [创意 · Creative](https://dawnuix.vercel.app/creative/)
@@ -65,6 +67,7 @@ python3 -m http.server 5178
 | --- | --- |
 | `components/` | 组件搜索、筛选与单文件导出 · Search, filter and export components |
 | `apps/` · `creative/` | 应用和创意网站入口 · App and creative galleries |
+| `process/` | 页脚的「过程灵感」收录摄影实验室、动效试作与三套图鉴 · In Progress includes Camera Lab (WebGL 2), motion studies and three collections |
 | `web/` | 交互页面、预览图与资源 · Interactive pages, thumbnails and assets |
 | `works/` · `author/` | 视频、文章与作者介绍 · Videos, articles and author profile |
 | `lib/` · `site/` | 组件源码、共用样式、目录与作品数据 · Component source, styles and catalogues |
@@ -77,8 +80,8 @@ DawnUI 采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。个人学习�
 
 Try dragging the record on the home page, then open THIRTY-THREE to see how the same gesture works at the scale of a full website.
 
-- **[Components](https://dawnuix.vercel.app/components/)** — 205 interactions in six sets. Filter by type or search with Ask MOSS. Try 131 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page with plain CSS and JavaScript.
-- **[Applications](https://dawnuix.vercel.app/apps/)** — Explore an AI workspace, smart home, creator studio, health monitor, subscription dashboard and personal finance app. All six use demo data and support English and Chinese.
+- **[Components](https://dawnuix.vercel.app/components/)** — 243 interactions in seven sets, including 36 [Dimensions](https://dawnuix.vercel.app/components/?set=10) cards. Filter by type or search with Ask MOSS. Try 169 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page. Dimensions exports include the React runtime. The [3D models](https://dawnuix.vercel.app/components/?type=models) in Blocks support GLB downloads and offline interaction.
+- **[Applications](https://dawnuix.vercel.app/apps/)** — Track a parcel in [Fold Express](https://dawnuix.vercel.app/apps/#delivery) or choose a seat in [Dawn Air](https://dawnuix.vercel.app/apps/#air). All eight demos support English and Chinese. Shipments and flights use demo data.
 - **[Creative](https://dawnuix.vercel.app/creative/)** — Spin the vinyl and browse album art at THIRTY-THREE. Inspect the fabric and take apart a 3D sling bag at VANTA.
 
 To run the site locally, follow the [setup steps](#本地运行) above. The static site includes the bundled libraries for the creative demos.

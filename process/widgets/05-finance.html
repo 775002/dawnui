@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finance &amp; Personal Assets</title>
+
+<style>
+/* Collection 05 · Finance — security-printing tokens. */
+:root{
+  --fn-ink:#123d33; --fn-ink-2:#2f5a4e; --fn-ink-3:#7c8f86;
+  --fn-paper:#f4f0e5; --fn-paper-2:#ebe5d6; --fn-page:#e4ddcb;
+  --fn-verm:#c3432a; --fn-gold:#b28a3e; --fn-up:#1f7a55;
+  --fn-f-num:Didot,"Bodoni 72","Bodoni Moda",Georgia,serif;
+  --fn-f-label:Copperplate,"Copperplate Gothic Light","Cormorant SC",serif;
+  --fn-f:"Gill Sans","Gill Sans MT","Segoe UI",system-ui,sans-serif;
+  --fn-f-tab:"Iowan Old Style",Charter,Georgia,serif;
+  --fn-radius:8px;
+  --play-bg:#e4ddcb; --play-fg:#123d33; --art-bg:#f4f0e5;
+}
+
+/* Collection 05 · Finance — a sheet of security paper; widgets are the printed notes on it. */
+html{background:var(--fn-page)}
+body{margin:0;min-height:100vh;color:var(--fn-ink);font-family:var(--fn-f);background:var(--fn-page)}
+.sheet{max-width:1460px;margin:0 auto;padding:28px clamp(14px,2.8vw,44px) 56px;position:relative}
+.band{height:46px;margin:0 0 22px;position:relative;display:flex;align-items:center;gap:16px}
+.band svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.band span{position:relative;background:var(--fn-page);padding:0 10px;font:400 13px/1 var(--fn-f-label);letter-spacing:.18em}
+.band .sp{flex:1;background:none}
+.band .sim{font:400 11px/1 var(--fn-f);letter-spacing:.04em;border:1px solid var(--fn-ink);padding:5px 8px}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:280px 300px 330px 300px 290px;
+  grid-template-areas:
+   "nw nw nw nw nw pf pf pf pf pf pf pf"
+   "cd cd cd cd cd pf pf pf pf pf pf pf"
+   "al al al al wl wl wl wl tx tx tx tx"
+   "bu bu bu bu fx fx fx fx tx tx tx tx"
+   "cf cf cf cf cf cf gl gl gl pm pm pm"}
+.bento>*{min-width:0;min-height:0}
+fn-networth{grid-area:nw}fn-portfolio{grid-area:pf}fn-card{grid-area:cd}fn-allocation{grid-area:al}fn-watchlist{grid-area:wl}fn-transactions{grid-area:tx}
+fn-budget{grid-area:bu}fn-fx{grid-area:fx}fn-cashflow{grid-area:cf}fn-goal{grid-area:gl}fn-payment{grid-area:pm}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:280px 300px 520px 330px 600px 300px 280px 300px;
+    grid-template-areas:"nw nw nw cd cd cd" "nw nw nw cd cd cd" "pf pf pf pf pf pf" "al al al wl wl wl" "tx tx tx bu bu bu" "fx fx fx gl gl gl" "cf cf cf cf cf cf" "pm pm pm . . ."}
+  .bento{grid-template-rows:300px 0 520px 330px 600px 300px 280px 300px}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  fn-networth{height:290px}fn-portfolio{height:520px}fn-card{height:440px}fn-allocation{height:420px}fn-watchlist{height:360px}fn-transactions{height:560px}
+  fn-budget{height:340px}fn-fx{height:320px}fn-cashflow{height:300px}fn-goal{height:320px}fn-payment{height:320px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Finance &amp; Personal Assets" data-zh-document-title="金融资产">
+<div class="sheet">
+  <header class="band"><svg id="band" aria-hidden="true"></svg><span>Private ledger</span><span class="sp"></span><span class="sim" title="All balances, prices and companies on this page are fictional and simulated">Simulated accounts · fictional instruments</span></header>
+  <main class="bento">
+    <fn-networth></fn-networth><fn-portfolio></fn-portfolio><fn-card></fn-card>
+    <fn-allocation></fn-allocation><fn-watchlist></fn-watchlist><fn-transactions></fn-transactions>
+    <fn-budget></fn-budget><fn-fx from="EUR" to="USD" amount="250"></fn-fx>
+    <fn-cashflow></fn-cashflow><fn-goal></fn-goal><fn-payment></fn-payment>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Private ledger": "私人账本", "Simulated accounts · fictional instruments": "模拟账户 · 虚构资产", "All balances, prices and companies on this page are fictional and simulated": "本页账户余额、价格和公司均为虚构模拟", "Net worth": "净资产", "Net worth {0}": "净资产 {0}", "Net worth hidden": "净资产已隐藏", "Hide": "隐藏", "Show": "显示", "past year": "过去一年", "Assets": "资产", "Liabilities": "负债", "Portfolio": "投资组合", "as of {0}": "截至 {0}", "over {0}": "近 {0}", "1Y": "一年", "1M": "一月", "3M": "三月", "YTD": "年初至今", "Benchmark": "基准", "Max drawdown": "最大回撤", "Volatility": "波动率", "{0:n} pts": "{0} 点", "vs benchmark": "相对基准", "· bench {0}": "· 基准 {0}", "Portfolio over {0}, from {1} to {2}": "投资组合近 {0} 由 {1} 变为 {2}", "Everyday card": "日常消费卡", "Active": "使用中", "VALID THRU": "有效期至", "FROZEN": "已冻结", "Issued by Verdant Mutual · Not transferable · If found, return to any branch": "Verdant Mutual 发行 · 不可转让 · 拾获请交还任一网点", "AUTHORISED SIGNATURE": "持卡人签名", "spent of {0} monthly limit": "已用额度 · 月限额 {0}", "Freeze": "冻结", "Unfreeze": "解冻", "Flip": "翻面", "Hold to show details": "按住显示详情", "Details visible · hiding in {0:n}s": "详情将在 {0} 秒后隐藏", "{0} card ending {1:n}, frozen": "{0} 卡，尾号 {1}，已冻结", "{0} card ending {1:n}": "{0} 卡，尾号 {1}", "Frozen — payments declined": "已冻结，付款将被拒绝", "Allocation": "资产配置", "actual · target": "实际 · 目标", "Total invested": "投资总额", "Global equities": "全球股票", "Bonds": "债券", "Real estate": "房地产", "Cash": "现金", "Gold": "黄金", "Private": "私募资产", "{0} {1:n} percent": "{0}占比 {1}%", "{0} is {1:n} pts under target — add ≈ {2} to rebalance.": "{0}低于目标 {1} 个百分点，建议增加约 {2}。", "{0} is {1:n} pts over target — trim ≈ {2} to rebalance.": "{0}高于目标 {1} 个百分点，建议减少约 {2}。", "Watchlist": "自选行情", "Move": "涨跌幅", "{0}, {1:n}, up {2:n} percent": "{0}，{1}，上涨 {2}%", "{0}, {1:n}, down {2:n} percent": "{0}，{1}，下跌 {2}%", "Transactions": "交易明细", "{0} out this month": "本月支出 {0}", "Dining": "餐饮", "Groceries": "食品杂货", "Health": "医疗健康", "Housing": "住房", "Income": "收入", "Leisure": "休闲", "Shopping": "购物", "Transport": "交通", "Utilities": "公共账单", "PENDING": "待入账", "Salary": "工资", "Search transactions": "搜索交易", "Search payee or amount": "搜索收款方或金额", "Category": "类别", "No transactions match “{0}”.": "未找到与“{0:raw}”匹配的交易。", "Budget": "预算", "{0:n} days left": "本月还有 {0} 天", "left of {0}": "剩余额度 · 预算 {0}", "{0}/day": "每天 {0}", "ahead of pace": "超出预算进度", "{0}: {1:n} percent spent, ahead of pace": "{0}已用 {1}%，超出预算进度", "{0}: {1:n} percent spent": "{0}已用 {1}%", "Exchange": "货币兑换", "mid-market": "市场中间价", "You send": "兑换金额", "They receive": "到账金额", "{0:n} days": "{0} 天", "From currency": "原币种", "To currency": "目标币种", "Amount": "金额", "Swap currencies": "互换币种", "Cash flow": "现金流", "{0:n} months": "{0} 个月", "Spending": "支出", "Savings rate": "储蓄率", "Monthly income and spending": "月度收入与支出", "Savings goal": "储蓄目标", "Sailing season": "航海季", "of {0}": "目标 {0}", "At {0}/month:": "按每月存入 {0}：", "after target date": "晚于目标日期", "· on track": "· 进度正常", "{0}: {1:n} percent saved": "{0}：已存 {1}%", "Goal reached — well saved.": "已达成储蓄目标。", "Send money": "转账", "instant SEPA": "SEPA 即时转账", "SLIDE TO SEND →": "滑动发送 →", "Slide to send": "滑动发送", "Payee": "收款人", "Arrived {0}": "{0}已到账", "to {0}": "转给 {0}", "not sent": "未发送", "in progress": "处理中", "Initiated": "已发起", "Received": "已收到", "Verified": "已验证", "Sent": "已发送", "Edit & retry": "修改并重试", "Exceeds daily limit of €5,000 — verify in app": "超出每日 €5,000 限额，请在应用内验证", "New transfer": "发起新转账", "Usually arrives in seconds": "通常几秒内到账", "Submitting…": "正在提交…", "Aster Grid": "紫菀电网", "Copperline Mining": "铜脉矿业", "Halcyon Bio": "海晏生物", "Meridian World ETF": "子午线全球 ETF", "Northwind Rail": "北风铁路", "Volta Systems": "伏特系统", "Northlight Books": "北光书店", "Vela Cinema": "维拉影院", "Tidewater Rent": "潮水租赁", "Fennel & Co.": "茴香商行", "Atlas Transit": "阿特拉斯公交", "Pine & Tonic": "松木餐吧", "Kestrel Pharmacy": "红隼药房", "Lumen Electric": "流明电力", "Orbit Mobile": "轨道通信", "Harbour Market": "港湾市场", "Cinder Café": "余烬咖啡馆", "Harbour Lettings": "港湾租赁", "Harbour": "港湾", "Card balance": "卡片余额", "Mortgage": "按揭贷款", "Interbank": "跨行", "Ref {0}": "参考号 {0}", "Over 1Y": "近一年", "{0:n}Y": "{0} 年", "{0:n}M": "{0} 个月"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 05 · Finance — security-printing toolkit.
+ *
+ * Guilloché is generated mathematically, as on a rose engine: rosettes are
+ * epitrochoid/hypotrochoid families, borders are phase-shifted sine bands.
+ * Fills use engraved line hatching (SVG patterns at varying angle and pitch)
+ * so categories differ by line texture as much as by ink — legible even in
+ * one colour. Everything renders as plain SVG strings.
+ */
+(function () {
+  const INK = '#123d33', INK2 = '#2f5a4e', VERM = '#c3432a', PAPER = '#f4f0e5', GOLD = '#b28a3e';
+
+  /** Rose-engine rosette: n curves of an epitrochoid rotated around the centre. */
+  function rosette(cx, cy, R, { lobes = 18, depth = 0.18, curves = 14, phase = 0, steps = 360, stroke = INK, width = 0.35, opacity = 0.6 } = {}) {
+    let g = `<g fill="none" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}">`;
+    for (let c = 0; c < curves; c++) {
+      const off = phase + (c / curves) * (Math.PI * 2 / lobes);
+      let d = '';
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const r = R * (1 - depth + depth * Math.cos(lobes * t + off) * 0.5 + depth * 0.5 * Math.cos((lobes * 2 + 1) * t - off * 2) * 0.35);
+        d += `${i ? 'L' : 'M'}${(cx + Math.cos(t) * r).toFixed(2)} ${(cy + Math.sin(t) * r).toFixed(2)}`;
+      }
+      g += `<path d="${d}Z"/>`;
+    }
+    return g + '</g>';
+  }
+  /** Interlaced wave band for frames and backgrounds. */
+  function waveBand(x0, y0, w, h, { lines = 9, cycles = 6, stroke = INK, width = 0.35, opacity = 0.5, phase = 0 } = {}) {
+    let g = `<g fill="none" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}">`;
+    for (let l = 0; l < lines; l++) {
+      const ph = phase + (l / lines) * Math.PI * 2;
+      let d = '';
+      for (let i = 0; i <= 160; i++) { const x = x0 + (i / 160) * w, y = y0 + h / 2 + Math.sin((i / 160) * cycles * Math.PI * 2 + ph) * h * 0.45 * Math.cos((i / 160) * Math.PI * 2 + l * 0.2); d += `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`; }
+      g += `<path d="${d}"/>`;
+    }
+    return g + '</g>';
+  }
+  /** Engraved hatch patterns, keyed by name, for category fills. */
+  const HATCH = {
+    h: [0, 2.2], d: [45, 2.4], b: [-45, 2.4], v: [90, 2.6], x: [30, 2.0], f: [0, 1.4], c: [60, 3.0], dense: [-30, 1.6],
+  };
+  function hatchDefs(prefix, color = INK, width = 0.55) {
+    return Object.entries(HATCH).map(([k, [ang, gap]]) => `<pattern id="${prefix}${k}" width="${gap}" height="${gap}" patternUnits="userSpaceOnUse" patternTransform="rotate(${ang})"><line x1="0" y1="0" x2="0" y2="${gap}" stroke="${color}" stroke-width="${width}"/></pattern>`).join('') +
+      `<pattern id="${prefix}xx" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V3M0 0H3" stroke="${color}" stroke-width="${width}"/></pattern>`;
+  }
+  /** Engraved monogram seal for merchants/counterparties. */
+  function seal(text, size = 34, ink = INK) {
+    const n = (text.charCodeAt(0) * 7 + (text.charCodeAt(1) || 3)) % 9 + 10;
+    return `<svg data-i18n-ignore viewBox="-20 -20 40 40" width="${size}" height="${size}" aria-hidden="true"><circle r="19" fill="${PAPER}" stroke="${ink}" stroke-width=".8"/>${rosette(0, 0, 17, { lobes: n, depth: 0.22, curves: 5, steps: 220, stroke: ink, width: 0.3, opacity: 0.55 })}<circle r="10.5" fill="${PAPER}" stroke="${ink}" stroke-width=".6"/><text y="4.2" text-anchor="middle" style="font:600 11px var(--f-label,Copperplate,serif);fill:${ink};letter-spacing:.5px">${text.slice(0, 2).toUpperCase()}</text></svg>`;
+  }
+
+  const fmtMoney = (v, cur = 'EUR', dp = 2, lang) => new Intl.NumberFormat(lang || window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { style: 'currency', currency: cur, minimumFractionDigits: dp, maximumFractionDigits: dp }).format(v);
+
+  const CSS = `
+:host{--ink:var(--fn-ink,${INK});--ink2:var(--fn-ink-2,${INK2});--ink3:var(--fn-ink-3,#7c8f86);--paper:var(--fn-paper,${PAPER});--paper2:var(--fn-paper-2,#ebe5d6);--verm:var(--fn-verm,${VERM});--gold:var(--fn-gold,${GOLD});--up:var(--fn-up,#1f7a55);
+  --f-num:var(--fn-f-num,Didot,"Bodoni 72","Bodoni Moda",Georgia,serif);--f-label:var(--fn-f-label,Copperplate,"Copperplate Gothic Light","Cormorant SC",serif);--f:var(--fn-f,"Gill Sans","Gill Sans MT","Segoe UI",system-ui,sans-serif);--f-tab:var(--fn-f-tab,"Iowan Old Style",Charter,Georgia,serif);
+  color:var(--ink);font:400 13px/1.35 var(--f);--bw-state-bg:color-mix(in srgb,var(--paper) 90%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--verm);--bw-state-font:var(--f);--bw-state-radius:4px}
+.bw-surface{border-radius:var(--fn-radius,8px);padding:18px 20px;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--ink),inset 0 0 0 4px var(--paper),inset 0 0 0 4.6px color-mix(in srgb,var(--ink) 45%,transparent),0 1px 0 rgba(255,255,255,.6),0 18px 34px -24px rgba(18,61,51,.55)}
+.bw-surface::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;border-radius:inherit;
+  background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .1 0 0 0 0 .2 0 0 0 0 .15 0 0 0 .4 0"/></filter><rect width="200" height="200" filter="url(#n)" opacity=".22"/></svg>')}")}
+.hd{display:flex;align-items:baseline;gap:8px;flex:none;position:relative}
+.hd .t{font:400 12px/1 var(--f-label);letter-spacing:.12em;text-transform:uppercase}
+.hd .sp{flex:1}
+.hd .m{font:400 12px/1 var(--f);color:var(--ink3)}
+.num{font-family:var(--f-num);font-variant-numeric:lining-nums;letter-spacing:-.01em}
+.tab{font-family:var(--f-tab);font-variant-numeric:tabular-nums lining-nums}
+.up{color:var(--up)}.dn{color:var(--verm)}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg button{font:400 10.5px/1 var(--f-label);letter-spacing:.08em;padding:5px 8px 4px;color:var(--ink);transition:background .2s,color .2s}
+.seg button+button{border-left:1px solid color-mix(in srgb,var(--ink) 40%,transparent)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:3px;border:1px solid var(--ink);font:400 11.5px/1 var(--f-label);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);transition:background .2s,color .2s,transform .1s}
+.btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--ink2)}
+.rule{height:0;border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent);margin:8px 0}
+`;
+  window.FinArt = { INK, INK2, VERM, PAPER, GOLD, rosette, waveBand, hatchDefs, HATCH, seal, fmtMoney, CSS };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-networth",
+  "name": "Net Worth",
+  "category": "Status & overview",
+  "summary": "Net worth set like the denomination on a banknote: Didot numerals over a slowly turning rose-engine medallion, the year’s path engraved beneath, and assets against liabilities as a single proportioned bar. Toggle privacy to mask figures.",
+  "preview": [560, 280],
+  "props": {
+    "assets": {"type": "number", "desc": "Total assets"},
+    "liabilities": {"type": "number", "desc": "Total liabilities"},
+    "history": {"type": "number[]", "desc": "Net worth, oldest first (e.g. trading days for a year)"},
+    "currency": {"type": "string", "desc": "ISO currency"},
+    "masked": {"type": "boolean", "desc": "Hide figures"}
+  },
+  "events": {"maskchange": "{masked}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<fn-networth></fn-networth>\n<script>n.set({ assets:386420, liabilities:183540, history:[…], currency:'EUR' })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class NetWorth extends BW.Widget {
+    static tag = 'fn-networth';
+    static defaults = { assets: 0, liabilities: 0, history: [], currency: 'EUR', masked: false };
+    static styles = A.CSS + `
+.med{position:absolute;right:-60px;top:-50px;width:300px;height:300px;pointer-events:none;opacity:.9}
+.v{position:relative;margin-top:12px}
+.v .num{font-size:clamp(40px,10cqw,58px);line-height:1}
+.v .ch{font:400 13px/1.3 var(--f);margin-top:4px}
+.sp1{position:relative;flex:1;min-height:0;margin-top:8px}
+.sp1 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.al{position:relative;margin-top:10px}
+.al .row{display:flex;justify-content:space-between;font:400 11.5px/1 var(--f);color:var(--ink2);margin-bottom:5px}
+.al .row b{font:400 13px var(--f-tab);color:var(--ink)}
+.al .bar{display:flex;height:9px;border:1px solid var(--ink)}
+.al .bar i{display:block;height:100%}
+.mask{position:absolute;right:20px;top:16px;font:400 10px/1 var(--f-label);letter-spacing:.1em;text-decoration:underline;text-underline-offset:3px;z-index:2}
+`;
+    build() {
+      this.surface.innerHTML = `<svg class="med" viewBox="-150 -150 300 300" aria-hidden="true"><g class="rot">${A.rosette(0, 0, 140, { lobes: 24, depth: 0.14, curves: 20, steps: 400, opacity: 0.18 })}${A.rosette(0, 0, 96, { lobes: 15, depth: 0.25, curves: 12, steps: 320, opacity: 0.16, phase: 1 })}</g></svg>
+        <div class="hd"><span class="t">Net worth</span></div><button class="mask"></button>
+        <div class="v"><div class="num vv"></div><div class="ch"></div></div><div class="sp1"><svg aria-hidden="true"></svg></div>
+        <div class="al"><div class="row"><span>Assets <b class="as"></b></span><span>Liabilities <b class="li"></b></span></div><div class="bar"><i class="ba"></i><i class="bl"></i></div></div>`;
+      this.$('.mask').onclick = () => { this.set({ masked: !this.props.masked }); this.emit('maskchange', { masked: this.props.masked }); };
+      this.update(Object.keys(this.props));
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, net = p.assets - p.liabilities, m = (v, dp = 0) => (p.masked ? '•••••' : A.fmtMoney(v, p.currency, dp));
+      this.$('.vv').textContent = m(net);
+      const h = p.history, d = h.length > 1 ? h[h.length - 1] - h[0] : 0, pct = h.length > 1 ? d / h[0] : 0;
+      this.$('.ch').innerHTML = h.length ? `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${p.masked ? '•••' : A.fmtMoney(Math.abs(d), p.currency, 0)} · ${(pct * 100).toFixed(1)}%</span> <span style="color:var(--ink3)">past year</span>` : '';
+      this.$('.as').textContent = m(p.assets); this.$('.li').textContent = m(p.liabilities);
+      const fa = p.assets / (p.assets + p.liabilities || 1);
+      this.$('.ba').style.cssText = `flex:${fa};background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3"><path d="M0 3L3 0" stroke="#123d33" stroke-width="1"/></svg>')}")`;
+      this.$('.bl').style.cssText = `flex:${1 - fa};background:var(--verm);opacity:.75`;
+      this.$('.mask').textContent = p.masked ? 'Show' : 'Hide';
+      this.setAttribute('aria-label', p.masked ? 'Net worth hidden' : `Net worth ${A.fmtMoney(net, p.currency, 0)}`);
+      this.draw();
+    }
+    draw() {
+      const h = this.props.history, svg = this.$('.sp1 svg'), w = svg.clientWidth, H = svg.clientHeight;
+      if (!w || h.length < 2) return;
+      const lo = Math.min(...h), hi = Math.max(...h), X = (i) => (i / (h.length - 1)) * w, Y = (v) => H - 2 - ((v - lo) / (hi - lo)) * (H - 6);
+      const step = Math.max(1, Math.floor(h.length / 120)), pts = h.filter((_, i) => i % step === 0 || i === h.length - 1).map((v, i, a) => [X((i / (a.length - 1)) * (h.length - 1)), Y(v)]);
+      let g = `<defs><pattern id="nwh" width="3" height="3" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="3" y2="0" stroke="var(--ink)" stroke-width=".5"/></pattern></defs>`;
+      g += `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}L${w} ${H}L0 ${H}Z" fill="url(#nwh)" opacity=".5"/>`;
+      g += `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.3"/>`;
+      const l = pts[pts.length - 1]; g += `<circle cx="${l[0]}" cy="${l[1]}" r="3.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.4"/>`;
+      svg.innerHTML = g;
+    }
+    tick(t) { if (!this.reducedMotion) this.$('.rot').setAttribute('transform', `rotate(${((t * 1.5) % 360).toFixed(2)})`); }
+  }
+  BW.define(NetWorth);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-portfolio",
+  "name": "Portfolio Performance",
+  "category": "Time series",
+  "summary": "Portfolio value over 1W–5Y engraved as a line with a horizontal-hatch fill, drawdowns from the running high shaded in vermilion line-work, and an optional benchmark. Drag a crosshair to read any day; the headline switches to that day’s value and return for the period. The range change animates the line morphing between scales.",
+  "preview": [760, 600],
+  "props": {
+    "history": {"type": "{t:'YYYY-MM-DD', v, b?}[]", "desc": "Daily values (b = benchmark, optional)"},
+    "range": {"type": "'1W'|'1M'|'6M'|'1Y'|'5Y'", "desc": "Visible range"},
+    "benchmark": {"type": "boolean", "desc": "Show benchmark line"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"rangechange": "{range}", "scrub": "{t, v} or null"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<fn-portfolio range=\"1Y\"></fn-portfolio>\n<script>p.set({ history:[{t:'2026-01-02', v:351200, b:349800}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  const DAYS = { '1W': 5, '1M': 21, '6M': 126, '1Y': 252, '5Y': 1300 };
+  class Portfolio extends BW.Widget {
+    static tag = 'fn-portfolio';
+    static defaults = { history: [], range: '1Y', benchmark: true, currency: 'EUR' };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:16px;margin-top:12px;flex-wrap:wrap}
+.top .num{font-size:clamp(34px,6cqw,48px);line-height:1}
+.top .ret{font:400 14px/1.3 var(--f)}
+.top .ret small{display:block;color:var(--ink3);font-size:11.5px}
+.ctl{display:flex;gap:10px;align-items:center;margin-left:auto}
+.bm{font:400 11px/1 var(--f-label);letter-spacing:.08em;display:inline-flex;align-items:center;gap:6px}
+.bm i{width:18px;border-top:1.5px dashed var(--ink2)}
+.bm[aria-pressed=false]{opacity:.45}
+.ch{flex:1;min-height:0;position:relative;margin-top:14px;cursor:crosshair;touch-action:pan-y}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:400 10px var(--f-tab);fill:var(--ink3);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:400 11px/1.3 var(--f);padding:5px 8px;border-radius:2px;white-space:nowrap;pointer-events:none;opacity:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding-top:10px;margin-top:10px}
+.stats b{display:block;font:400 17px/1.1 var(--f-tab)}
+.stats span{font:400 10.5px/1 var(--f-label);letter-spacing:.08em;color:var(--ink3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Portfolio</span><span class="sp"></span><span class="m dt"></span></div>
+        <div class="top"><span class="num vv"></span><span class="ret"></span><span class="ctl"><button class="bm" aria-pressed="true"><i></i>Benchmark</button><span class="seg">${Object.keys(DAYS).map((k) => `<button data-r="${k}">${k}</button>`).join('')}</span></span></div>
+        <div class="ch"><svg role="img"></svg><div class="tip"></div></div>
+        <div class="stats"><div><b class="s1"></b><span>High</span></div><div><b class="s2"></b><span>Max drawdown</span></div><div><b class="s3"></b><span>Volatility</span></div><div><b class="s4"></b><span>vs benchmark</span></div></div>`;
+      this.$$('.seg button').forEach((b) => b.addEventListener('click', () => { this.morphFrom = this.lastPts; this.mk = 0; this.set({ range: b.dataset.r }); this.emit('rangechange', { range: b.dataset.r }); }));
+      this.$('.bm').onclick = () => this.set({ benchmark: !this.props.benchmark });
+      const ch = this.$('.ch');
+      ch.addEventListener('pointermove', (e) => this.scrub(e)); ch.addEventListener('pointerdown', (e) => this.scrub(e));
+      ch.addEventListener('pointerleave', () => { this.hi = null; this.$('.tip').style.opacity = 0; this.head(); this.draw(); this.emit('scrub', null); });
+      this.mk = 1;
+      this.update(Object.keys(this.props));
+    }
+    slice() { const h = this.props.history; return h.slice(-Math.min(h.length, DAYS[this.props.range] + 1)); }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props;
+      this.$$('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === p.range)));
+      this.$('.bm').setAttribute('aria-pressed', String(p.benchmark));
+      const s = this.slice(); if (s.length < 2) return;
+      const vs = s.map((x) => x.v); let peak = vs[0], mdd = 0; vs.forEach((v) => { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); });
+      const rets = vs.slice(1).map((v, i) => Math.log(v / vs[i])), mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+      const vol = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / rets.length) * Math.sqrt(252);
+      const r = vs[vs.length - 1] / vs[0] - 1, rb = s[0].b ? s[s.length - 1].b / s[0].b - 1 : 0;
+      this.$('.s1').textContent = A.fmtMoney(Math.max(...vs), p.currency, 0);
+      this.$('.s2').innerHTML = `<span class="dn">${(mdd * 100).toFixed(1)}%</span>`;
+      this.$('.s3').textContent = `${(vol * 100).toFixed(1)}%`;
+      this.$('.s4').innerHTML = `<span class="${r - rb >= 0 ? 'up' : 'dn'}">${r - rb >= 0 ? '+' : ''}${((r - rb) * 100).toFixed(1)} pts</span>`;
+      this.head(); this.draw();
+    }
+    head() {
+      const s = this.slice(), p = this.props; if (s.length < 2) return;
+      const pt = this.hi != null ? s[this.hi] : s[s.length - 1], r = pt.v / s[0].v - 1, d = pt.v - s[0].v;
+      this.$('.vv').textContent = A.fmtMoney(pt.v, p.currency, 0);
+      this.$('.ret').innerHTML = `<span class="${r >= 0 ? 'up' : 'dn'}">${r >= 0 ? '▲' : '▼'} ${A.fmtMoney(Math.abs(d), p.currency, 0)} (${(r * 100).toFixed(2)}%)</span><small>${this.hi != null ? new Date(pt.t).toLocaleDateString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : `over ${p.range}`}</small>`;
+      this.$('.dt').textContent = `as of ${new Date(s[s.length - 1].t).toLocaleDateString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { day: 'numeric', month: 'short' })}`;
+    }
+    scrub(e) {
+      const s = this.slice(), r = this.$('.ch').getBoundingClientRect();
+      const i = Math.round(BW.clamp((e.clientX - r.left) / r.width) * (s.length - 1));
+      this.hi = i; this.head(); this.draw();
+      const tip = this.$('.tip'); tip.textContent = `${A.fmtMoney(s[i].v, this.props.currency, 0)}${this.props.benchmark && s[i].b ? ` · bench ${A.fmtMoney(s[i].b, this.props.currency, 0)}` : ''}`;
+      tip.style.left = `${BW.clamp((i / (s.length - 1)) * r.width, 80, r.width - 80)}px`; tip.style.opacity = 1;
+      this.emit('scrub', { t: s[i].t, v: s[i].v });
+    }
+    draw() {
+      const p = this.props, s = this.slice(), svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || s.length < 2) return;
+      const vals = s.flatMap((x) => (p.benchmark && x.b ? [x.v, x.b] : [x.v])), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.08;
+      const X = (i) => (i / (s.length - 1)) * w, Y = (v) => h - 16 - ((v - lo + pad) / (hi - lo + 2 * pad)) * (h - 24);
+      const N = Math.min(s.length, 240), idx = [...Array(N)].map((_, k) => Math.round((k / (N - 1)) * (s.length - 1)));
+      let pts = idx.map((i) => [X(i), Y(s[i].v)]);
+      if (this.morphFrom && this.mk < 1) { const from = this.morphFrom, k = BW.ease.inOut(this.mk); pts = pts.map((q, j) => { const f = from[Math.round((j / (pts.length - 1)) * (from.length - 1))]; return [q[0], f[1] + (q[1] - f[1]) * k]; }); } else this.lastPts = pts;
+      const line = (P) => P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('');
+      let g = `<defs><pattern id="pfh" width="4" height="3" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="4" y2="0" stroke="var(--ink)" stroke-width=".55"/></pattern><pattern id="pfd" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--verm)" stroke-width=".7"/></pattern></defs>`;
+      for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4, y = Y(v); g += `<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="color-mix(in srgb,var(--ink) 12%,transparent)"/><text class="ax" x="${w}" y="${y - 3}" text-anchor="end">${A.fmtMoney(v, p.currency, 0)}</text>`; }
+      g += `<path d="${line(pts)}L${w} ${h - 16}L0 ${h - 16}Z" fill="url(#pfh)" opacity=".55"/>`;
+      // drawdown from running peak, engraved in vermilion
+      let peak = -1, dd = '';
+      idx.forEach((i, j) => { peak = Math.max(peak, s[i].v); if (s[i].v < peak * 0.985) { const x = pts[j][0]; dd += `M${x.toFixed(1)} ${Y(peak).toFixed(1)}V${pts[j][1].toFixed(1)}`; } });
+      if (dd && (!this.morphFrom || this.mk >= 1)) g += `<path d="${dd}" stroke="var(--verm)" stroke-width="${Math.max(0.6, w / N * 0.6)}" opacity=".45"/>`;
+      if (p.benchmark && s[0].b) g += `<path d="${line(idx.map((i) => [X(i), Y(s[i].b)]))}" fill="none" stroke="var(--ink2)" stroke-width="1.1" stroke-dasharray="4 3" opacity=".8"/>`;
+      g += `<path d="${line(pts)}" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>`;
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      [0, 0.25, 0.5, 0.75, 1].forEach((f) => { const i = Math.round(f * (s.length - 1)); g += `<text class="ax" x="${X(i)}" y="${h - 2}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}">${new Date(s[i].t).toLocaleDateString(lang, p.range === '5Y' ? { year: 'numeric' } : { day: 'numeric', month: 'short' })}</text>`; });
+      if (this.hi != null) { const x = X(this.hi), y = Y(s[this.hi].v); g += `<line x1="${x}" x2="${x}" y1="0" y2="${h - 16}" stroke="var(--ink)" stroke-width=".8"/><line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="2 2"/><circle cx="${x}" cy="${y}" r="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>`; }
+      else { const l = pts[pts.length - 1]; g += `<circle cx="${l[0]}" cy="${l[1]}" r="3.5" fill="var(--ink)"/>`; }
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Portfolio over ${p.range}, from ${A.fmtMoney(s[0].v, p.currency, 0)} to ${A.fmtMoney(s[s.length - 1].v, p.currency, 0)}`);
+    }
+    tick(t, dt) { if (this.mk < 1) { this.mk = this.reducedMotion ? 1 : Math.min(1, this.mk + dt * 2.4); this.draw(); } }
+  }
+  BW.define(Portfolio);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-card",
+  "name": "Payment Card",
+  "category": "Device control",
+  "summary": "A metal card rendered as an object: deep-green face with gold rose-engine guilloché, a drawn EMV chip, embossed numerals catching the light, and a specular sheen that slides as the card tilts toward the pointer on a spring. Flip to the back (stripe, signature panel, masked security code). Freeze it and frost crystallises across the face; hold “Show details” to reveal the number for five seconds. Spending against the monthly limit sits alongside.",
+  "preview": [580, 300],
+  "props": {
+    "card": {"type": "{brand, holder, number, full, last4, expiry, limit, spent, frozen}", "desc": "Card data — `full` is only displayed while revealed"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"freezechange": "{frozen}", "reveal": "{} — details shown (log for audit)", "flip": "{side}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<fn-card></fn-card>\n<script>c.set({ card:{ brand:'Verdant', holder:'Ana R. Moreau', number:'5306 •••• •••• 4417', full:'…', expiry:'09/29', limit:6000, spent:1240 } })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Card extends BW.Widget {
+    static tag = 'fn-card';
+    static defaults = { card: { brand: 'Card', holder: '', number: '•••• •••• •••• ••••', full: '', last4: '', expiry: '', limit: 1, spent: 0, frozen: false }, currency: 'EUR' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(150px,1fr);gap:20px;align-items:center;margin-top:10px}
+.stage{perspective:900px;display:flex;align-items:center;justify-content:center;min-width:0;height:100%}
+.card{position:relative;width:100%;max-width:330px;aspect-ratio:85.6/54;transform-style:preserve-3d;cursor:grab;touch-action:none}
+.face{position:absolute;inset:0;border-radius:4.8%/7.6%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 0 0 1px rgba(0,0,0,.25),0 18px 28px -14px rgba(10,30,24,.6),0 4px 8px -4px rgba(10,30,24,.5)}
+.face svg{position:absolute;inset:0;width:100%;height:100%}
+.back{transform:rotateY(180deg)}
+.sheen{position:absolute;inset:-20%;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 47%,rgba(255,255,255,.1) 55%,transparent 70%)}
+.frost{position:absolute;inset:0;opacity:0;transition:opacity .9s;pointer-events:none;backdrop-filter:saturate(.3) blur(1.2px);-webkit-backdrop-filter:saturate(.3) blur(1.2px)}
+.frost svg{opacity:.9}
+:host([data-frozen]) .frost{opacity:1}
+.emb{font:500 15px/1 "OCR A Std","Andale Mono",Menlo,monospace;letter-spacing:.12em;fill:#e7dcc0;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:.6}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lim .tab{font-size:22px}
+.lim small{display:block;font:400 11.5px/1.3 var(--f);color:var(--ink3);margin-top:2px}
+.bar{height:8px;border:1px solid var(--ink);border-radius:1px;position:relative;overflow:hidden;margin-top:8px}
+.bar i{position:absolute;inset:0;transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts .btn{padding:0 8px}
+.acts .btn.wide{grid-column:1/-1}
+.tm{font:400 11px/1.3 var(--f);color:var(--ink3);min-height:1.3em}
+@container (max-width:470px){.body{grid-template-columns:1fr;grid-template-rows:auto auto}.stage{height:auto}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Everyday card</span><span class="sp"></span><span class="m st"></span></div>
+        <div class="body"><div class="stage"><div class="card" tabindex="0" role="img"><div class="face front"><svg viewBox="0 0 856 540"></svg><div class="frost"></div><div class="sheen"></div></div><div class="face back"><svg viewBox="0 0 856 540"></svg><div class="sheen"></div></div></div></div>
+          <div class="side"><div class="lim"><span class="tab sp1"></span><small class="sl"></small><div class="bar"><i></i></div></div>
+            <div class="acts"><button class="btn fz" aria-pressed="false">Freeze</button><button class="btn fl">Flip</button><button class="btn wide rv">Hold to show details</button></div><div class="tm" aria-live="polite"></div></div></div>`;
+      this.tx = new BW.Spring(0, { k: 120, c: 14 }); this.ty = new BW.Spring(0, { k: 120, c: 14 }); this.fy = new BW.Spring(0, { k: 90, c: 15 });
+      const card = this.$('.card');
+      card.addEventListener('pointermove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; if (!this.reducedMotion) { this.tx.to(-y * 18); this.ty.to(x * 22); } });
+      card.addEventListener('pointerleave', () => { this.tx.to(0); this.ty.to(0); });
+      card.addEventListener('dblclick', () => this.flip());
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.flip(); } });
+      this.$('.fl').onclick = () => this.flip();
+      this.$('.fz').onclick = () => { const fr = !this.props.card.frozen; this.set({ card: { ...this.props.card, frozen: fr } }); this.emit('freezechange', { frozen: fr }); };
+      const rv = this.$('.rv');
+      let hold = 0;
+      const down = () => { if (this.props.card.frozen) return; rv.style.background = 'color-mix(in srgb,var(--ink) 12%,transparent)'; hold = setTimeout(() => this.reveal(), 450); };
+      const up = () => { clearTimeout(hold); rv.style.background = ''; };
+      rv.addEventListener('pointerdown', down); rv.addEventListener('pointerup', up); rv.addEventListener('pointerleave', up);
+      rv.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.reveal(); });
+      this.side = 'front';
+      this.update(['card']);
+    }
+    flip() { this.side = this.side === 'front' ? 'back' : 'front'; this.fy.to(this.side === 'back' ? 180 : 0); if (this.reducedMotion) this.fy.set(this.fy.target); this.emit('flip', { side: this.side }); }
+    reveal() {
+      this.revealed = true; this.drawFront(); this.emit('reveal', {});
+      let n = 5; const tm = this.$('.tm'); tm.textContent = `Details visible · hiding in ${n}s`;
+      clearInterval(this._ri); this._ri = setInterval(() => { n--; tm.textContent = n > 0 ? `Details visible · hiding in ${n}s` : ''; if (n <= 0) { clearInterval(this._ri); this.revealed = false; this.drawFront(); } }, 1000);
+    }
+    unmounted() { clearInterval(this._ri); }
+    drawFront() {
+      const c = this.props.card, gold = '#c9a75c';
+      let g = `<defs><linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5444"/><stop offset=".55" stop-color="#123d33"/><stop offset="1" stop-color="#0b2a22"/></linearGradient>
+        <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dca0"/><stop offset=".45" stop-color="#c9a75c"/><stop offset="1" stop-color="#8f7034"/></linearGradient>
+        <linearGradient id="brs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+        <rect width="856" height="540" fill="url(#cb)"/>`;
+      g += A.rosette(650, 250, 230, { lobes: 26, depth: 0.16, curves: 22, stroke: gold, width: 0.9, opacity: 0.28, steps: 420 });
+      g += A.rosette(650, 250, 150, { lobes: 17, depth: 0.22, curves: 14, stroke: gold, width: 0.8, opacity: 0.22, steps: 360, phase: 0.6 });
+      g += A.waveBand(0, 430, 856, 70, { lines: 12, cycles: 5, stroke: gold, width: 0.8, opacity: 0.25 });
+      g += `<rect width="856" height="540" fill="url(#brs)"/>`;
+      g += `<text x="56" y="92" style="font:400 40px Copperplate,serif;letter-spacing:6px;fill:${gold}">${c.brand.toUpperCase()}</text>`;
+      g += `<g transform="translate(56 170)"><rect width="104" height="80" rx="14" fill="url(#chip)" stroke="#7c612c" stroke-width="1.4"/><path d="M0 27H36M0 53H36M68 27H104M68 53H104M36 0V80M68 0V80M36 40H68" stroke="#7c612c" stroke-width="1.6" fill="none"/><rect x="36" y="20" width="32" height="40" rx="6" fill="none" stroke="#7c612c" stroke-width="1.4"/></g>`;
+      g += `<g transform="translate(196 210)" fill="none" stroke="${gold}" stroke-width="5" stroke-linecap="round" opacity=".85">${[0, 1, 2].map((i) => `<path d="M${i * 15} -${18 + i * 9}a${30 + i * 14} ${30 + i * 14} 0 0 1 0 ${36 + i * 18}"/>`).join('')}</g>`;
+      const num = this.revealed && c.full ? c.full : c.number;
+      g += `<text class="emb" x="56" y="340" style="font-size:52px">${num}</text>`;
+      g += `<text class="emb" x="56" y="420" style="font-size:26px">${c.holder.toUpperCase()}</text>`;
+      g += `<text x="560" y="398" style="font:400 15px Copperplate,serif;fill:${gold};letter-spacing:2px">VALID THRU</text><text class="emb" x="560" y="430" style="font-size:28px">${c.expiry}</text>`;
+      g += `<g transform="translate(760 450)">${A.rosette(0, 0, 40, { lobes: 12, depth: 0.3, curves: 8, stroke: gold, width: 1.2, opacity: 0.9, steps: 240 })}<circle r="16" fill="${gold}"/><text y="6" text-anchor="middle" style="font:700 16px Copperplate,serif;fill:#123d33">IB</text></g>`;
+      this.$('.front svg').innerHTML = g;
+      this.$('.card').setAttribute('aria-label', `${c.brand} card ending ${c.last4}${c.frozen ? ', frozen' : ''}`);
+    }
+    drawBack() {
+      const gold = '#c9a75c';
+      let g = `<rect width="856" height="540" fill="#123d33"/>${A.waveBand(0, 300, 856, 160, { lines: 16, cycles: 4, stroke: gold, width: .7, opacity: .18 })}<rect y="62" width="856" height="96" fill="#0a0c0b"/>`;
+      g += `<rect x="56" y="200" width="520" height="70" fill="#efe7d3"/>`;
+      for (let x = 56; x < 576; x += 10) g += `<path d="M${x} 200l10 70" stroke="#d9cdb0" stroke-width="3"/>`;
+      g += `<rect x="590" y="200" width="120" height="70" fill="#fff"/><text x="650" y="246" text-anchor="middle" style="font:italic 600 30px Menlo,monospace;fill:#222">${this.revealed ? '284' : '•••'}</text>`;
+      g += `<text x="56" y="330" style="font:400 15px Gill Sans,sans-serif;fill:${gold};opacity:.85">Issued by Verdant Mutual · Not transferable · If found, return to any branch</text>`;
+      g += `<text x="56" y="470" style="font:400 22px Copperplate,serif;fill:${gold};letter-spacing:4px">AUTHORISED SIGNATURE</text>`;
+      this.$('.back svg').innerHTML = g;
+    }
+    update(ch) {
+      const c = this.props.card;
+      this.drawFront(); this.drawBack();
+      this.toggleAttribute('data-frozen', !!c.frozen);
+      if (!this._frost) {
+        const r = BW.rng(8); let f = '<svg viewBox="0 0 856 540"><rect width="856" height="540" fill="rgba(225,240,245,.32)"/>';
+        for (let i = 0; i < 26; i++) { const x = r() * 856, y = r() * 540, s = 18 + r() * 60, a = r() * 60; f += `<g transform="translate(${x} ${y}) rotate(${a})" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="${0.35 + r() * 0.5}">${[0, 60, 120].map((d) => `<line x1="${-s}" y1="0" x2="${s}" y2="0" transform="rotate(${d})"/><line x1="${s * 0.6}" y1="0" x2="${s * 0.8}" y2="${s * 0.18}" transform="rotate(${d})"/><line x1="${s * 0.6}" y1="0" x2="${s * 0.8}" y2="${-s * 0.18}" transform="rotate(${d})"/>`).join('')}</g>`; }
+        f += '<text x="428" y="290" text-anchor="middle" style="font:400 44px Copperplate,serif;letter-spacing:10px;fill:#fff">FROZEN</text></svg>';
+        this.$('.frost').innerHTML = f; this._frost = true;
+      }
+      const fz = this.$('.fz'); fz.setAttribute('aria-pressed', String(!!c.frozen)); fz.textContent = c.frozen ? 'Unfreeze' : 'Freeze'; fz.classList.toggle('solid', !!c.frozen);
+      this.$('.rv').disabled = !!c.frozen;
+      this.$('.st').textContent = c.frozen ? 'Frozen — payments declined' : 'Active';
+      this.$('.sp1').textContent = A.fmtMoney(c.spent, this.props.currency, 0);
+      this.$('.sl').textContent = `spent of ${A.fmtMoney(c.limit, this.props.currency, 0)} monthly limit`;
+      const k = BW.clamp(c.spent / c.limit), bar = this.$('.bar i');
+      bar.style.transform = `scaleX(${k.toFixed(3)})`; bar.style.background = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><path d="M0 4L4 0" stroke="#123d33" stroke-width="1.2"/></svg>')}")`;
+    }
+    tick(t, dt) {
+      this.tx.step(dt); this.ty.step(dt); this.fy.step(dt);
+      const card = this.$('.card');
+      card.style.transform = `rotateX(${this.tx.x.toFixed(2)}deg) rotateY(${(this.ty.x + this.fy.x).toFixed(2)}deg)`;
+      const off = (this.ty.x / 22) * 40 + (this.tx.x / 18) * 20;
+      this.$$('.sheen').forEach((s) => (s.style.transform = `translateX(${off.toFixed(1)}%)`));
+    }
+  }
+  BW.define(Card);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-allocation",
+  "name": "Asset Allocation",
+  "category": "Comparison",
+  "summary": "Allocation as an engraved rosette: each slice is distinguished by its line texture (diagonal, horizontal, crosshatch, vertical…) as much as by ink, so it reads in monochrome and print. Hover or focus a slice to lift it and read value, weight and drift from target; a rebalance note names the biggest deviation.",
+  "preview": [440, 320],
+  "props": {
+    "slices": {"type": "{key, name, value, target, hatch?}[]", "desc": "Holdings by class; target as weight 0–1"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"sliceselect": "{key, value, weight, target}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fn-allocation></fn-allocation>\n<script>a.set({ slices:[{key:'eq', name:'Global equities', value:168400, target:.42}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Allocation extends BW.Widget {
+    static tag = 'fn-allocation';
+    static defaults = { slices: [], currency: 'EUR' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center;margin-top:8px}
+.ring{position:relative;height:100%;min-height:0}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.sl{cursor:pointer;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:46%}
+.ctr .num{font-size:clamp(14px,4.6cqw,20px);line-height:1.1}
+.ctr small{display:block;font:400 10px/1.2 var(--f-label);letter-spacing:.08em;color:var(--ink3);margin-top:3px}
+.lg{display:flex;flex-direction:column;gap:5px}
+.lg button{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;font:400 12px/1.2 var(--f);padding:2px 0}
+.lg button svg{width:20px;height:12px;border:1px solid var(--ink)}
+.lg b{font:400 12.5px var(--f-tab)}
+.lg em{font-style:normal;font-size:10.5px;color:var(--ink3);margin-left:4px}
+.lg button[aria-current=true] span{text-decoration:underline;text-underline-offset:2px}
+.ring{min-height:150px}
+@container (max-width:420px){.body{grid-template-columns:1fr;grid-template-rows:minmax(150px,1fr) auto}}
+.note{font:italic 400 12px/1.35 var(--f-tab);color:var(--ink2);margin-top:8px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Allocation</span><span class="sp"></span><span class="m">actual · target</span></div>
+        <div class="body"><div class="ring"><svg viewBox="-110 -110 220 220" role="img"></svg><div class="ctr"><div class="num cv"></div><small class="cl"></small></div></div><div><div class="lg"></div><div class="note"></div></div></div>`;
+      this.update();
+    }
+    update() {
+      const p = this.props, tot = p.slices.reduce((a, b) => a + b.value, 0);
+      const hatches = Object.keys(A.HATCH).concat(['xx']);
+      let g = `<defs>${A.hatchDefs('al')}</defs>`;
+      g += A.rosette(0, 0, 104, { lobes: 30, depth: 0.05, curves: 6, steps: 360, opacity: 0.3, width: 0.4 });
+      let a = -Math.PI / 2;
+      p.slices.forEach((s, i) => {
+        const span = (s.value / tot) * BW.TAU, a1 = a + span, mid = a + span / 2;
+        const r0 = 52, r1 = 92, [x0, y0] = BW.polar(0, 0, r1, a), [x1, y1] = BW.polar(0, 0, r1, a1), [x2, y2] = BW.polar(0, 0, r0, a1), [x3, y3] = BW.polar(0, 0, r0, a), lg = span > Math.PI ? 1 : 0;
+        const hk = s.hatch || hatches[i % hatches.length];
+        g += `<g class="sl" data-k="${s.key}" tabindex="0" role="button" aria-label="${s.name} ${(s.value / tot * 100).toFixed(1)} percent" data-mx="${Math.cos(mid).toFixed(3)}" data-my="${Math.sin(mid).toFixed(3)}">
+          <path d="M${x0} ${y0}A${r1} ${r1} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${lg} 0 ${x3} ${y3}Z" fill="var(--paper)"/>
+          <path d="M${x0} ${y0}A${r1} ${r1} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${lg} 0 ${x3} ${y3}Z" fill="url(#al${hk})" stroke="var(--ink)" stroke-width=".9"/>`;
+        // target tick on the outer edge
+        const ta = -Math.PI / 2 + p.slices.slice(0, i).reduce((q, x) => q + x.target, 0) * BW.TAU;
+        const [tx0, ty0] = BW.polar(0, 0, 94, ta), [tx1, ty1] = BW.polar(0, 0, 100, ta);
+        g += `<line x1="${tx0}" y1="${ty0}" x2="${tx1}" y2="${ty1}" stroke="var(--verm)" stroke-width="1.4"/></g>`;
+        a = a1;
+      });
+      g += `<circle r="50" fill="var(--paper)" stroke="var(--ink)" stroke-width=".6"/>`;
+      this.$('svg').innerHTML = g;
+      this.$('.lg').innerHTML = p.slices.map((s, i) => `<button data-k="${s.key}"><svg viewBox="0 0 20 12"><defs>${A.hatchDefs('lg' + i)}</defs><rect width="20" height="12" fill="url(#lg${i}${s.hatch || hatches[i % hatches.length]})"/></svg><span>${s.name}</span><b>${((s.value / tot) * 100).toFixed(0)}%<em>/${Math.round(s.target * 100)}</em></b></button>`).join('');
+      const pick = (k) => this.pick(k);
+      this.$$('.sl').forEach((el) => { el.addEventListener('pointerenter', () => pick(el.dataset.k)); el.addEventListener('focus', () => pick(el.dataset.k)); el.addEventListener('click', () => pick(el.dataset.k, true)); });
+      this.$$('.lg button').forEach((b) => { b.addEventListener('pointerenter', () => pick(b.dataset.k)); b.addEventListener('click', () => pick(b.dataset.k, true)); });
+      this.$('.ring').addEventListener('pointerleave', () => this.pick(null));
+      const dev = p.slices.map((s) => ({ s, d: s.value / tot - s.target })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
+      this.$('.note').textContent = dev ? `${dev.s.name} is ${Math.abs(dev.d * 100).toFixed(1)} pts ${dev.d > 0 ? 'over' : 'under'} target — ${dev.d > 0 ? 'trim' : 'add'} ≈ ${A.fmtMoney(Math.abs(dev.d) * tot, p.currency, 0)} to rebalance.` : '';
+      this.tot = tot; this.pick(null);
+    }
+    pick(k, emit) {
+      const p = this.props, s = p.slices.find((x) => x.key === k);
+      this.$$('.sl').forEach((el) => { const on = el.dataset.k === k; el.style.transform = on && !this.reducedMotion ? `translate(${el.dataset.mx * 6}px, ${el.dataset.my * 6}px)` : ''; el.style.opacity = k && !on ? 0.55 : 1; });
+      this.$$('.lg button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.k === k)));
+      if (!s) { this.$('.cv').textContent = A.fmtMoney(this.tot || 0, p.currency, 0); this.$('.cl').textContent = 'Total invested'; return; }
+      this.$('.cv').textContent = A.fmtMoney(s.value, p.currency, 0);
+      this.$('.cl').textContent = `${s.name} · ${((s.value / this.tot) * 100).toFixed(1)}%`;
+      if (emit || k !== this._k) { this._k = k; this.emit('sliceselect', { key: k, value: s.value, weight: s.value / this.tot, target: s.target }); }
+    }
+  }
+  BW.define(Allocation);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-watchlist",
+  "name": "Watchlist",
+  "category": "Feeds & lists",
+  "summary": "Live quotes set as a ledger: ticker in engraved capitals, company, an intraday sparkline from the open (filled above/below the opening price), last price with a brief ink flash on each tick in the direction of the move, and change. Sort by move or symbol; expand a row for the day’s range.",
+  "preview": [440, 340],
+  "props": {
+    "quotes": {"type": "{sym, name, px, open, intraday:number[]}[]", "desc": "Quotes with intraday series"},
+    "sort": {"type": "'move'|'sym'", "desc": "Sort order"}
+  },
+  "events": {"select": "{sym}", "sortchange": "{sort}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<fn-watchlist></fn-watchlist>\n<script>w.set({ quotes:[{sym:'NWR', name:'Northwind Rail', px:48.3, open:47.9, intraday:[…]}] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Watchlist extends BW.Widget {
+    static tag = 'fn-watchlist';
+    static defaults = { quotes: [], sort: 'sym' };
+    static styles = A.CSS + `
+.list{flex:1;min-height:0;overflow:auto;margin:8px -8px 0;scrollbar-width:none}
+.r{display:grid;grid-template-columns:52px 1fr 78px 66px 62px;gap:8px;align-items:center;width:100%;text-align:left;padding:8px;border-bottom:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:2px}
+.r:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.r .s{font:400 13px/1 var(--f-label);letter-spacing:.06em}
+.r .n{font:400 12px/1.2 var(--f);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r svg{width:78px;height:24px;overflow:visible}
+.r .p{font:400 14px/1 var(--f-tab);text-align:right;border-radius:2px;padding:2px 3px;transition:background .55s ease-out}
+.r .p.fu{background:color-mix(in srgb,var(--up) 22%,transparent);transition:none}
+.r .p.fd{background:color-mix(in srgb,var(--verm) 22%,transparent);transition:none}
+.r .c{font:400 12px/1 var(--f-tab);text-align:right;padding:4px 5px;border-radius:2px}
+.r .c.up{background:color-mix(in srgb,var(--up) 10%,transparent)}.r .c.dn{background:color-mix(in srgb,var(--verm) 10%,transparent)}
+.x{grid-column:1/-1;display:none;font:400 11.5px/1.3 var(--f);color:var(--ink2);padding-top:4px}
+.r[aria-expanded=true] .x{display:flex;gap:14px}
+@container (max-width:380px){.r{grid-template-columns:48px 1fr 66px 58px}.r svg{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Watchlist</span><span class="sp"></span><span class="seg"><button data-s="sym">A–Z</button><button data-s="move">Move</button></span></div><div class="list" role="list"></div>`;
+      this.$$('.seg button').forEach((b) => b.addEventListener('click', () => { this.set({ sort: b.dataset.s }); this.emit('sortchange', { sort: b.dataset.s }); }));
+      this.last = {};
+      this.update(['quotes', 'sort']);
+    }
+    update(ch) {
+      const p = this.props, list = this.$('.list');
+      this.$$('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === p.sort)));
+      const qs = p.quotes.slice().sort((a, b) => (p.sort === 'move' ? Math.abs(b.px / b.open - 1) - Math.abs(a.px / a.open - 1) : a.sym.localeCompare(b.sym)));
+      qs.forEach((q, i) => {
+        let r = list.querySelector(`[data-s="${q.sym}"]`);
+        if (!r) {
+          r = BW.h('button.r', { 'data-s': q.sym, role: 'listitem', 'aria-expanded': 'false' });
+          r.innerHTML = `<span class="s">${q.sym}</span><span class="n">${q.name}</span><svg viewBox="0 0 78 24" preserveAspectRatio="none" aria-hidden="true"></svg><span class="p"></span><span class="c"></span><span class="x"></span>`;
+          r.onclick = () => { r.setAttribute('aria-expanded', String(r.getAttribute('aria-expanded') !== 'true')); this.emit('select', { sym: q.sym }); };
+        }
+        if (list.children[i] !== r) list.insertBefore(r, list.children[i] || null);
+        const ch1 = q.px / q.open - 1, up = ch1 >= 0;
+        const pe = r.querySelector('.p'); pe.textContent = q.px.toFixed(2);
+        const prev = this.last[q.sym];
+        if (prev != null && prev !== q.px && !this.reducedMotion) { pe.classList.remove('fu', 'fd'); void pe.offsetWidth; pe.classList.add(q.px > prev ? 'fu' : 'fd'); setTimeout(() => pe.classList.remove('fu', 'fd'), 60); }
+        this.last[q.sym] = q.px;
+        const c = r.querySelector('.c'); c.className = `c ${up ? 'up' : 'dn'}`; c.textContent = `${up ? '+' : ''}${(ch1 * 100).toFixed(2)}%`;
+        const d = q.intraday, lo = Math.min(...d, q.open), hi = Math.max(...d, q.open), Y = (v) => 22 - ((v - lo) / (hi - lo || 1)) * 20, X = (j) => (j / (d.length - 1)) * 78;
+        const line = d.map((v, j) => `${j ? 'L' : 'M'}${X(j).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+        r.querySelector('svg').innerHTML = `<defs><clipPath id="u${q.sym}"><rect width="78" height="${Y(q.open)}"/></clipPath><clipPath id="d${q.sym}"><rect y="${Y(q.open)}" width="78" height="24"/></clipPath></defs>
+          <path d="${line}L78 ${Y(q.open)}L0 ${Y(q.open)}Z" fill="var(--up)" opacity=".16" clip-path="url(#u${q.sym})"/><path d="${line}L78 ${Y(q.open)}L0 ${Y(q.open)}Z" fill="var(--verm)" opacity=".16" clip-path="url(#d${q.sym})"/>
+          <line x1="0" x2="78" y1="${Y(q.open)}" y2="${Y(q.open)}" stroke="var(--ink3)" stroke-width=".6" stroke-dasharray="1.5 2" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.1" vector-effect="non-scaling-stroke"/>`;
+        r.querySelector('.x').innerHTML = `<span>Open <b class="tab">${q.open.toFixed(2)}</b></span><span>Low <b class="tab">${Math.min(...d).toFixed(2)}</b></span><span>High <b class="tab">${Math.max(...d).toFixed(2)}</b></span>`;
+        r.setAttribute('aria-label', `${q.name}, ${q.px.toFixed(2)}, ${up ? 'up' : 'down'} ${Math.abs(ch1 * 100).toFixed(2)} percent`);
+      });
+    }
+  }
+  BW.define(Watchlist);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-transactions",
+  "name": "Transactions",
+  "category": "Feeds & lists",
+  "summary": "Account activity grouped by day with running daily totals. Each counterparty gets an engraved rosette seal generated from its name (no third-party logos needed); pending items are marked; income is set in green ink. Search and category filters narrow the ledger instantly.",
+  "preview": [440, 600],
+  "props": {
+    "items": {"type": "{id, date, merchant, category, amount, status:'pending'|'settled'}[]", "desc": "Newest first; negative = debit"},
+    "currency": {"type": "string", "desc": "ISO currency"},
+    "query": {"type": "string", "desc": "Search text"},
+    "category": {"type": "string", "desc": "Category filter ('' = all)"}
+  },
+  "events": {"select": "{id}", "filterchange": "{query, category}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<fn-transactions></fn-transactions>\n<script>t.set({ items:[{id:1, date:'2026-12-17T09:12:00Z', merchant:'Fennel & Co.', category:'Groceries', amount:-42.10, status:'settled'}] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Transactions extends BW.Widget {
+    static tag = 'fn-transactions';
+    static defaults = { items: [], currency: 'EUR', query: '', category: '' };
+    static styles = A.CSS + `
+.search{display:flex;gap:6px;margin-top:10px}
+.search input{flex:1;min-width:0;height:32px;border:1px solid var(--ink);border-radius:2px;background:transparent;padding:0 10px;font:400 13px var(--f);color:var(--ink)}
+.search input::placeholder{color:var(--ink3)}
+.search select{height:32px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);font:400 12px var(--f);color:var(--ink);padding:0 6px}
+.list{flex:1;min-height:0;overflow:auto;margin:10px -6px 0;padding:0 6px;scrollbar-width:thin}
+.day{display:flex;justify-content:space-between;font:400 11px/1 var(--f-label);letter-spacing:.1em;color:var(--ink3);padding:10px 0 6px;border-bottom:1px solid var(--ink);position:sticky;top:0;background:var(--paper);z-index:1}
+.it{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.it:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.it b{display:block;font:400 13.5px/1.2 var(--f)}
+.it small{font:400 11.5px/1.2 var(--f);color:var(--ink3)}
+.it .pd{font:400 9.5px/1 var(--f-label);letter-spacing:.08em;color:var(--verm);border:1px solid var(--verm);padding:2px 4px 1px;margin-left:5px;vertical-align:1px}
+.it .a{font:400 14px var(--f-tab)}
+.it .a.in{color:var(--up)}
+.empty{padding:28px 0;text-align:center;font:italic 400 13px var(--f-tab);color:var(--ink3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Transactions</span><span class="sp"></span><span class="m mo"></span></div>
+        <div class="search"><input type="search" placeholder="Search payee or amount" aria-label="Search transactions"><select aria-label="Category"></select></div><div class="list"></div>`;
+      const inp = this.$('input'), sel = this.$('select');
+      inp.addEventListener('input', () => { this.set({ query: inp.value }); this.emit('filterchange', { query: inp.value, category: this.props.category }); });
+      sel.addEventListener('change', () => { this.set({ category: sel.value }); this.emit('filterchange', { query: this.props.query, category: sel.value }); });
+      this.update(['items']);
+    }
+    update(ch) {
+      const p = this.props, lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      if (ch.includes('items')) {
+        const categories = [...new Set(p.items.map((item) => item.category))].sort();
+        const select = this.$('select');
+        select.replaceChildren(new Option('All', ''), ...categories.map((name) => new Option(name, name)));
+        select.value = categories.includes(p.category) ? p.category : '';
+      }
+      const q = p.query.trim().toLowerCase();
+      const contains = (text) => text.toLowerCase().includes(q)
+        || window.WidgetText?.display(text, 'zh-CN').toLowerCase().includes(q);
+      const items = p.items.filter((t) => (!p.category || t.category === p.category)
+        && (!q || contains(t.merchant) || contains(t.category) || Math.abs(t.amount).toFixed(2).includes(q)));
+      const out = this.month = items.filter((t) => t.amount < 0 && new Date(t.date).getMonth() === new Date().getMonth()).reduce((a, b) => a - b.amount, 0);
+      this.$('.mo').textContent = `${A.fmtMoney(out, p.currency, 0)} out this month`;
+      const groups = new Map();
+      items.forEach((t) => { const k = new Date(t.date).toDateString(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+      const today = new Date().toDateString(), yest = new Date(Date.now() - 86400000).toDateString();
+      let html = '';
+      for (const [k, arr] of groups) {
+        const tot = arr.reduce((a, b) => a + b.amount, 0);
+        html += `<div class="day"><span>${k === today ? 'Today' : k === yest ? 'Yesterday' : new Date(k).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })}</span><span class="tab">${tot >= 0 ? '+' : ''}${A.fmtMoney(tot, p.currency)}</span></div>`;
+        html += arr.map((t) => `<button class="it" data-id="${t.id}">${A.seal(t.merchant.replace(/^[^A-Za-z]+/, ''), 34)}<span><b>${t.merchant}${t.status === 'pending' ? '<span class="pd">PENDING</span>' : ''}</b><small>${t.category} · ${new Date(t.date).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</small></span><span class="a ${t.amount > 0 ? 'in' : ''}">${t.amount > 0 ? '+' : ''}${A.fmtMoney(t.amount, p.currency)}</span></button>`).join('');
+      }
+      const list = this.$('.list');
+      list.innerHTML = html;
+      if (!html) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = `No transactions match “${p.query}”.`;
+        list.append(empty);
+      }
+      list.querySelectorAll('.it').forEach((b) => (b.onclick = () => this.emit('select', { id: +b.dataset.id })));
+    }
+  }
+  BW.define(Transactions);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-budget",
+  "name": "Monthly Budget",
+  "category": "Goals & progress",
+  "summary": "Category envelopes for the month: each is an engraved bar filled to what’s spent, with a fine vertical pace mark for how far through the month we are — so ‘ahead of pace’ is visible before it becomes ‘over’. Over-pace categories ink in vermilion; daily allowance remaining is computed for each.",
+  "preview": [440, 320],
+  "props": {
+    "budgets": {"type": "{key, name, limit, spent}[]", "desc": "Category budgets"},
+    "month": {"type": "ISO string", "desc": "Month start"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"select": "{key}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fn-budget></fn-budget>\n<script>b.set({ month:'2026-12-01', budgets:[{key:'gro', name:'Groceries', limit:520, spent:312.4}] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Budget extends BW.Widget {
+    static tag = 'fn-budget';
+    static defaults = { budgets: [], month: '', currency: 'EUR' };
+    static styles = A.CSS + `
+.sum{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.sum .num{font-size:30px;line-height:1}
+.sum span{font:400 12px var(--f);color:var(--ink3)}
+.rows{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;margin-top:6px}
+.b{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;text-align:left;padding:3px 0}
+.b .n{font:400 12.5px/1 var(--f)}
+.b .v{font:400 12px/1 var(--f-tab);color:var(--ink2)}
+.b .v em{font-style:normal;color:var(--ink3);font-size:11px}
+.b .tr{grid-column:1/-1;height:8px;border:1px solid var(--ink);position:relative;overflow:hidden}
+.b .tr i{position:absolute;inset:0;transform-origin:left;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.b .tr s{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--ink)}
+.b.over .n,.b.over .v{color:var(--verm)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Budget</span><span class="sp"></span><span class="m dl"></span></div><div class="sum"><span class="num tl"></span><span class="sl"></span></div><div class="rows"></div>`;
+      this.update();
+    }
+    update() {
+      const p = this.props, now = new Date(), m0 = p.month ? new Date(p.month) : new Date(now.getFullYear(), now.getMonth(), 1);
+      const days = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), day = Math.min(days, now.getDate()), pace = day / days, left = days - day + 1;
+      const tl = p.budgets.reduce((a, b) => a + b.limit, 0), ts = p.budgets.reduce((a, b) => a + b.spent, 0);
+      this.$('.tl').textContent = A.fmtMoney(tl - ts, p.currency, 0);
+      this.$('.sl').textContent = `left of ${A.fmtMoney(tl, p.currency, 0)}`;
+      this.$('.dl').textContent = `${left} days left`;
+      const hatch = (c) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><path d="M0 4L4 0M-1 1L1 -1M3 5L5 3" stroke="${c}" stroke-width="1"/></svg>`)}')`;
+      this.$('.rows').innerHTML = p.budgets.map((b) => {
+        const f = b.spent / b.limit, over = f > pace + 0.08, rem = Math.max(0, b.limit - b.spent);
+        return `<button class="b ${over ? 'over' : ''}" data-k="${b.key}" aria-label="${b.name}: ${Math.round(f * 100)} percent spent${over ? ', ahead of pace' : ''}"><span class="n">${b.name}</span><span class="v">${A.fmtMoney(b.spent, p.currency, 0)} <em>/ ${A.fmtMoney(b.limit, p.currency, 0)} · ${A.fmtMoney(rem / left, p.currency, 0)}/day</em></span><span class="tr"><i style="transform:scaleX(${BW.clamp(f).toFixed(3)});background:${hatch(over ? '#c3432a' : '#123d33')}"></i><s style="left:${(pace * 100).toFixed(1)}%"></s></span></button>`;
+      }).join('');
+      this.$$('.b').forEach((b) => (b.onclick = () => this.emit('select', { key: b.dataset.k })));
+      if (!this._anim && !this.reducedMotion) { this._anim = true; this.$$('.b .tr i').forEach((el, i) => el.animate([{ transform: 'scaleX(0)' }, { transform: el.style.transform }], { duration: 900, delay: i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })); }
+    }
+  }
+  BW.define(Budget);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-fx",
+  "name": "Currency Converter",
+  "category": "Tools",
+  "summary": "Type an amount, pick two currencies, and the converted figure updates live with each rate tick. The swap button turns the pair over with a half-rotation; the rate’s recent path is engraved beneath with its change. Uses mid-market rates expressed against a base currency.",
+  "preview": [440, 300],
+  "props": {
+    "rates": {"type": "Record<code, number>", "desc": "Units per base currency (base = 1)"},
+    "history": {"type": "Record<code, number[]>", "desc": "Recent rate history per code"},
+    "from": {"type": "string", "desc": "Source currency"},
+    "to": {"type": "string", "desc": "Target currency"},
+    "amount": {"type": "number", "desc": "Amount in source currency"}
+  },
+  "events": {"change": "{from, to, amount, result, rate}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<fn-fx from=\"EUR\" to=\"USD\" amount=\"250\"></fn-fx>\n<script>fx.set({ rates:{EUR:1, USD:1.0864, GBP:.8571} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class FX extends BW.Widget {
+    static tag = 'fn-fx';
+    static defaults = { rates: { EUR: 1 }, history: {}, from: 'EUR', to: 'USD', amount: 250 };
+    static styles = A.CSS + `
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin-top:12px}
+.side label{display:block;font:400 10.5px/1 var(--f-label);letter-spacing:.1em;color:var(--ink3);margin-bottom:6px}
+.side select{width:100%;height:30px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);font:400 13px var(--f);color:var(--ink)}
+.side input,.side output{display:block;width:100%;font:400 clamp(22px,7cqw,30px)/1.1 var(--f-num);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);padding:4px 0;margin-top:6px;font-variant-numeric:lining-nums;min-height:40px}
+.side output{border-bottom-style:dotted;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{width:38px;height:38px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-bottom:8px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.sw:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.rate{font:400 12.5px/1.3 var(--f);color:var(--ink2);margin-top:12px;display:flex;justify-content:space-between}
+.rate b{font:400 13px var(--f-tab);color:var(--ink)}
+.ch{flex:1;min-height:0;position:relative;margin-top:6px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Exchange</span><span class="sp"></span><span class="m">mid-market</span></div>
+        <div class="pair"><div class="side"><label>You send</label><select class="fr" aria-label="From currency"></select><input class="am" inputmode="decimal" aria-label="Amount"></div>
+          <button class="sw" aria-label="Swap currencies"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 5h10M10 2l3 3-3 3M13 11H3M6 8l-3 3 3 3"/></svg></button>
+          <div class="side"><label>They receive</label><select class="to" aria-label="To currency"></select><output class="rs" aria-live="polite"></output></div></div>
+        <div class="rate"><span class="rl"></span><span class="rc"></span></div><div class="ch"><svg aria-hidden="true"></svg></div>`;
+      const am = this.$('.am');
+      am.addEventListener('input', () => { const v = parseFloat(am.value.replace(/[^\d.]/g, '')); this.set({ amount: Number.isFinite(v) ? v : 0 }); this.fire(); });
+      this.$('.fr').addEventListener('change', (e) => { this.set({ from: e.target.value }); this.fire(); });
+      this.$('.to').addEventListener('change', (e) => { this.set({ to: e.target.value }); this.fire(); });
+      this.$('.sw').onclick = () => { this.rot = (this.rot || 0) + 180; this.$('.sw').style.transform = `rotate(${this.rot}deg)`; this.set({ from: this.props.to, to: this.props.from }); this.fire(); };
+      this.update(Object.keys(this.props));
+    }
+    rate() { const r = this.props.rates; return (r[this.props.to] || 1) / (r[this.props.from] || 1); }
+    fire() { const rt = this.rate(); this.emit('change', { from: this.props.from, to: this.props.to, amount: this.props.amount, result: +(this.props.amount * rt).toFixed(2), rate: +rt.toFixed(6) }); }
+    update(ch) {
+      const p = this.props, codes = Object.keys(p.rates);
+      if (ch.includes('rates') && this.$('.fr').options.length !== codes.length) ['fr', 'to'].forEach((c) => (this.$('.' + c).innerHTML = codes.map((k) => `<option>${k}</option>`).join('')));
+      this.$('.fr').value = p.from; this.$('.to').value = p.to;
+      const am = this.$('.am'); if (this.shadowRoot.activeElement !== am) am.value = p.amount.toLocaleString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { maximumFractionDigits: 2 });
+      const rt = this.rate(), res = p.amount * rt, dp = p.to === 'JPY' ? 0 : 2;
+      this.$('.rs').textContent = A.fmtMoney(res, p.to, dp);
+      this.$('.rl').innerHTML = `1 ${p.from} = <b>${rt.toFixed(rt > 20 ? 2 : 4)}</b> ${p.to}`;
+      const hf = p.history[p.from], ht = p.history[p.to];
+      if (hf && ht) {
+        const s = ht.map((v, i) => v / (hf[i] || 1)), c = s[s.length - 1] / s[0] - 1;
+        this.$('.rc').innerHTML = `<span class="${c >= 0 ? 'up' : 'dn'}">${c >= 0 ? '▲' : '▼'} ${(c * 100).toFixed(2)}%</span> <span style="color:var(--ink3)">60 days</span>`;
+        const svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight;
+        if (w && h) {
+          const lo = Math.min(...s), hi = Math.max(...s), X = (i) => (i / (s.length - 1)) * w, Y = (v) => h - 2 - ((v - lo) / (hi - lo || 1)) * (h - 6);
+          const d = s.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+          svg.innerHTML = `<defs><pattern id="fxh" width="3" height="3" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--ink)" stroke-width=".45"/></pattern></defs><path d="${d}L${w} ${h}L0 ${h}Z" fill="url(#fxh)" opacity=".45"/><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${w}" cy="${Y(s[s.length - 1])}" r="3" fill="var(--ink)"/>`;
+        }
+      }
+    }
+    resized() { this.update(['history']); }
+  }
+  BW.define(FX);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-cashflow",
+  "name": "Income & Spending",
+  "category": "Time series",
+  "summary": "Twelve months of money in and money out as mirrored engraved columns — income rising in green hatch, spending hanging in vermilion line-work — with the monthly surplus traced as a fine line across the middle and the savings rate for the year. Hover a month for its numbers.",
+  "preview": [640, 280],
+  "props": {
+    "months": {"type": "{month:'YYYY-MM', income, spend}[]", "desc": "Oldest first"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"monthselect": "{month, income, spend}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fn-cashflow></fn-cashflow>\n<script>c.set({ months:[{month:'2026-01', income:5240, spend:3980}, …] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Cashflow extends BW.Widget {
+    static tag = 'fn-cashflow';
+    static defaults = { months: [], currency: 'EUR' };
+    static styles = A.CSS + `
+.k{display:flex;gap:22px;margin-top:10px;align-items:baseline}
+.k b{display:block;font:400 22px/1 var(--f-num)}
+.k span{font:400 10.5px/1 var(--f-label);letter-spacing:.08em;color:var(--ink3)}
+.ch{flex:1;min-height:0;position:relative;margin-top:10px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:400 9.5px var(--f-tab);fill:var(--ink3)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Cash flow</span><span class="sp"></span><span class="m">12 months</span></div>
+        <div class="k"><div><b class="ki up"></b><span>Income</span></div><div><b class="ks dn"></b><span>Spending</span></div><div><b class="kr"></b><span>Savings rate</span></div></div><div class="ch"><svg role="img"></svg></div>`;
+      this.$('svg').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(), i = Math.floor(((e.clientX - r.left) / r.width) * this.props.months.length); if (i !== this.hi && i >= 0 && i < this.props.months.length) { this.hi = i; const m = this.props.months[i]; this.emit('monthselect', { ...m }); this.draw(); } });
+      this.$('svg').addEventListener('pointerleave', () => { this.hi = null; this.draw(); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, inc = p.months.reduce((a, b) => a + b.income, 0), sp = p.months.reduce((a, b) => a + b.spend, 0);
+      this.$('.ki').textContent = A.fmtMoney(inc, p.currency, 0); this.$('.ks').textContent = A.fmtMoney(sp, p.currency, 0);
+      this.$('.kr').textContent = `${(((inc - sp) / (inc || 1)) * 100).toFixed(0)}%`;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, M = p.months, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !M.length) return;
+      const mx = Math.max(...M.flatMap((m) => [m.income, m.spend])), mid = (h - 14) / 2, sc = (mid - 6) / mx, bw = w / M.length;
+      let g = `<defs><pattern id="cfi" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--up)" stroke-width=".9"/></pattern><pattern id="cfo" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--verm)" stroke-width=".9"/></pattern></defs>`;
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      M.forEach((m, i) => {
+        const x = i * bw + bw * 0.2, ww = bw * 0.6, op = this.hi != null && this.hi !== i ? 0.4 : 1;
+        g += `<g opacity="${op}"><rect x="${x}" y="${mid - m.income * sc}" width="${ww}" height="${m.income * sc}" fill="url(#cfi)" stroke="var(--up)" stroke-width=".8"/><rect x="${x}" y="${mid}" width="${ww}" height="${m.spend * sc}" fill="url(#cfo)" stroke="var(--verm)" stroke-width=".8"/></g>`;
+        g += `<text class="ax" x="${x + ww / 2}" y="${h}" text-anchor="middle">${new Date(m.month + '-01').toLocaleDateString(lang, { month: 'narrow' })}</text>`;
+      });
+      g += `<line x1="0" x2="${w}" y1="${mid}" y2="${mid}" stroke="var(--ink)"/>`;
+      const net = M.map((m, i) => [i * bw + bw / 2, mid - (m.income - m.spend) * sc]);
+      g += `<path d="${BW.smoothPath(net)}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>${net.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="2.4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.2"/>`).join('')}`;
+      if (this.hi != null) { const m = M[this.hi], x = BW.clamp(this.hi * bw + bw / 2, 70, w - 70); g += `<g transform="translate(${x} 4)"><rect x="-68" width="136" height="34" rx="2" fill="var(--ink)"/><text x="0" y="14" text-anchor="middle" style="font:400 11px var(--f);fill:var(--paper)">${new Date(m.month + '-01').toLocaleDateString(lang, { month: 'long' })}</text><text x="0" y="28" text-anchor="middle" style="font:400 11px var(--f-tab);fill:var(--paper)">+${A.fmtMoney(m.income, p.currency, 0)} −${A.fmtMoney(m.spend, p.currency, 0)}</text></g>`; }
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', 'Monthly income and spending');
+    }
+  }
+  BW.define(Cashflow);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-goal",
+  "name": "Savings Goal",
+  "category": "Goals & progress",
+  "summary": "A savings goal as an engraved medallion that fills ring by ring — the rose-engine pattern is inked up to the saved fraction and left as a blind (uninked) impression beyond it. Shows saved vs target, the date you’ll reach it at the current monthly rate, and quick contributions that press in more ink.",
+  "preview": [340, 300],
+  "props": {
+    "goal": {"type": "{name, target, saved, monthly, due}", "desc": "Goal definition and progress"},
+    "currency": {"type": "string", "desc": "ISO currency"},
+    "steps": {"type": "number[]", "desc": "Quick-contribution amounts"}
+  },
+  "events": {"contribute": "{amount}", "goalreached": "{}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<fn-goal></fn-goal>\n<script>g.set({ goal:{name:'Sailing season', target:12000, saved:7340, monthly:450, due:'2027-06-01'} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  class Goal extends BW.Widget {
+    static tag = 'fn-goal';
+    static defaults = { goal: { name: '', target: 1, saved: 0, monthly: 0, due: '' }, currency: 'EUR', steps: [50, 200] };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center;margin-top:6px}
+.med{position:relative;height:100%;min-height:0}
+.med svg{position:absolute;inset:0;width:100%;height:100%}
+.med .pc{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(18px,7cqw,26px)/1 var(--f-num);pointer-events:none}
+.inf .nm{font:italic 400 17px/1.2 var(--f-tab)}
+.inf .v{font:400 20px/1.2 var(--f-num);margin-top:6px}
+.inf .v small{font:400 12px var(--f);color:var(--ink3)}
+.inf .eta{font:400 11.5px/1.35 var(--f);color:var(--ink2);margin-top:6px}
+.acts{display:flex;gap:6px;margin-top:10px}
+.acts .btn{padding:0 10px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Savings goal</span></div>
+        <div class="body"><div class="med"><svg viewBox="-100 -100 200 200" role="img"><defs><clipPath id="gc"><path class="cp"/></clipPath></defs><g class="blind"></g><g class="ink" clip-path="url(#gc)"></g></svg><span class="pc"></span></div>
+          <div class="inf"><div class="nm"></div><div class="v"></div><div class="eta"></div><div class="acts"></div></div></div>`;
+      const pat = (o) => [A.rosette(0, 0, 92, { lobes: 22, depth: 0.12, curves: 16, steps: 360, opacity: o, width: 0.5 }), A.rosette(0, 0, 66, { lobes: 14, depth: 0.22, curves: 12, steps: 300, opacity: o, width: 0.5, phase: 0.4 }), A.rosette(0, 0, 38, { lobes: 9, depth: 0.3, curves: 8, steps: 220, opacity: o, width: 0.6 })].join('') + `<circle r="96" fill="none" stroke="var(--ink)" stroke-width="${o > 0.3 ? 1.2 : 0.6}" opacity="${o}"/>`;
+      this.$('.blind').innerHTML = pat(0.09); this.$('.ink').innerHTML = pat(1).replace(/stroke-width="0\.5"/g, 'stroke-width="0.75"');
+      this.sp = new BW.Spring(0, { k: 40, c: 11 });
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props, g = p.goal, f = BW.clamp(g.saved / g.target);
+      this.$('.nm').textContent = g.name;
+      this.$('.v').innerHTML = `${A.fmtMoney(g.saved, p.currency, 0)} <small>of ${A.fmtMoney(g.target, p.currency, 0)}</small>`;
+      const months = g.monthly > 0 ? Math.ceil((g.target - g.saved) / g.monthly) : Infinity, lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      const eta = new Date(); eta.setMonth(eta.getMonth() + months);
+      const due = g.due ? new Date(g.due) : null;
+      this.$('.eta').innerHTML = f >= 1 ? 'Goal reached — well saved.' : `At ${A.fmtMoney(g.monthly, p.currency, 0)}/month: <b>${eta.toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</b>${due ? (eta <= due ? ' · on track' : ' · <span class="dn">after target date</span>') : ''}`;
+      this.$('.acts').innerHTML = p.steps.map((s) => `<button class="btn" data-a="${s}" ${f >= 1 ? 'disabled' : ''}>+ ${A.fmtMoney(s, p.currency, 0)}</button>`).join('');
+      this.$$('.acts .btn').forEach((b) => (b.onclick = () => this.emit('contribute', { amount: +b.dataset.a })));
+      this.sp.to(f); if (this.reducedMotion || !this._init) { this.sp.set(f); this._init = true; this.paint(); }
+      if (f >= 1 && this._f < 1) this.emit('goalreached', {});
+      this._f = f;
+      this.$('svg').setAttribute('aria-label', `${g.name}: ${Math.round(f * 100)} percent saved`);
+    }
+    paint() {
+      const f = BW.clamp(this.sp.x), a0 = -Math.PI / 2, a1 = a0 + f * BW.TAU;
+      const [x1, y1] = BW.polar(0, 0, 140, a1);
+      this.$('.cp').setAttribute('d', f >= 0.999 ? 'M-140 -140H140V140H-140Z' : `M0 0L0 -140A140 140 0 ${f > 0.5 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`);
+      this.$('.pc').textContent = `${Math.round(f * 100)}%`;
+    }
+    tick(t, dt) { if (!this.sp.settled) { this.sp.step(dt); this.paint(); } }
+  }
+  BW.define(Goal);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "fn-payment",
+  "name": "Send & Track Transfer",
+  "category": "Status & alerts",
+  "summary": "Pick a payee seal, enter an amount, slide to send — then the same widget becomes the receipt: a four-stage track (initiated, verified, sent, received) whose ink line draws between stamps as each state arrives from the bank, ending in a perforated, numbered receipt. Failures stop the line in vermilion with the reason and a retry.",
+  "preview": [340, 300],
+  "props": {
+    "transfer": {"type": "{state:'idle'|'submitting'|'initiated'|'verified'|'sent'|'received'|'failed', to, amount, reason?, at?}", "desc": "Current transfer state from your payments API"},
+    "payees": {"type": "{name, iban}[]", "desc": "Saved payees"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"submit": "{to, amount, currency}", "reset": "{}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<fn-payment></fn-payment>\n<script>p.addEventListener('submit', e => api.send(e.detail)); api.onstatus = s => p.set({ transfer:s })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.FinArt;
+  const STEPS = [['initiated', 'Initiated'], ['verified', 'Verified'], ['sent', 'Sent'], ['received', 'Received']];
+  class Payment extends BW.Widget {
+    static tag = 'fn-payment';
+    static defaults = { transfer: { state: 'idle' }, payees: [{ name: 'Lucía Ferreira', iban: 'PT50 •••• 2231' }, { name: 'Tomás Okafor', iban: 'NL91 •••• 8812' }, { name: 'Harbour Lettings', iban: 'GB33 •••• 0071' }], currency: 'EUR' };
+    static styles = A.CSS + `
+.form[hidden],.trk[hidden]{display:none!important}
+.form,.trk{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+.pys{display:flex;gap:10px}
+.py{display:flex;flex-direction:column;align-items:center;gap:4px;font:400 11px/1.2 var(--f);color:var(--ink2);text-align:center;width:64px;padding:4px 0;border-radius:3px;transition:background .2s}
+.py[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.amt{display:flex;align-items:baseline;gap:6px;margin-top:10px;border-bottom:1px solid var(--ink)}
+.amt span{font:400 22px var(--f-num)}
+.amt input{flex:1;min-width:0;font:400 30px/1.2 var(--f-num);border:0;background:transparent;color:var(--ink);padding:2px 0}
+.slide{position:relative;height:42px;border:1px solid var(--ink);border-radius:21px;margin-top:auto;overflow:hidden;touch-action:none}
+.slide .lbl{position:absolute;inset:0;display:grid;place-items:center;font:400 11px/1 var(--f-label);letter-spacing:.14em;color:var(--ink2)}
+.slide .fill{position:absolute;left:0;top:0;bottom:0;background:url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><path d="M0 4L4 0" stroke="#123d33" stroke-width=".8"/></svg>')}");opacity:.35}
+.slide .kn{position:absolute;top:3px;left:3px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;cursor:grab}
+.steps{display:flex;justify-content:space-between;position:relative;margin:14px 6px 0}
+.steps svg.ln{position:absolute;left:12px;right:12px;top:11px;height:2px;width:calc(100% - 24px);overflow:visible}
+.st{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;font:400 10px/1 var(--f-label);letter-spacing:.06em;color:var(--ink3);width:56px}
+.st i{width:24px;height:24px;border-radius:50%;border:1px solid var(--ink3);background:var(--paper);display:grid;place-items:center;transition:all .3s}
+.st.on{color:var(--ink)}.st.on i{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.st.cur i{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 15%,transparent)}
+.st.bad i{background:var(--verm);border-color:var(--verm);color:#fff}
+.rc{margin-top:14px;padding:10px 12px;border:1px dashed var(--ink);border-radius:2px;font:400 12px/1.5 var(--f);position:relative}
+.rc b{font:400 20px var(--f-num)}
+.rc .no{font:400 10.5px var(--f-tab);color:var(--ink3)}
+.rc.bad{border-color:var(--verm);color:var(--verm)}
+.acts{display:flex;gap:6px;margin-top:auto}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Send money</span><span class="sp"></span><span class="m ss"></span></div><div class="form"></div><div class="trk" hidden></div>`;
+      this.sel = 0;
+      this.renderForm();
+      this.update(['transfer']);
+    }
+    renderForm() {
+      const p = this.props, f = this.$('.form');
+      f.innerHTML = `<div class="pys" role="radiogroup" aria-label="Payee">${p.payees.map((y, i) => `<button class="py" data-i="${i}" role="radio">${A.seal(y.name, 36)}<span>${y.name.split(' ')[0]}</span></button>`).join('')}</div>
+        <div class="amt"><span>€</span><input inputmode="decimal" value="120" aria-label="Amount"></div><div style="font:400 11px var(--f);color:var(--ink3);margin-top:4px" class="ib"></div>
+        <div class="slide" role="slider" aria-label="Slide to send" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div class="fill"></div><div class="lbl">SLIDE TO SEND →</div><div class="kn">€</div></div>`;
+      f.querySelectorAll('.py').forEach((b) => (b.onclick = () => { this.sel = +b.dataset.i; this.paintSel(); }));
+      this.paintSel();
+      const sl = f.querySelector('.slide'), kn = sl.querySelector('.kn'), fill = sl.querySelector('.fill');
+      let x0 = 0;
+      const max = () => sl.clientWidth - 40;
+      const setX = (x) => { kn.style.left = `${3 + x}px`; fill.style.width = `${x + 20}px`; };
+      BW.drag(kn, { start: (e) => { x0 = e.clientX; kn.style.transition = 'none'; }, move: (e) => setX(BW.clamp(e.clientX - x0, 0, max())), end: (e) => { const x = e.clientX - x0; kn.style.transition = 'left .35s cubic-bezier(.3,1.4,.5,1)'; if (x > max() * 0.85) { setX(max()); this.send(); } else setX(0); } });
+      sl.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.send(); });
+    }
+    paintSel() { this.$$('.py').forEach((b) => { const on = +b.dataset.i === this.sel; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); }); const y = this.props.payees[this.sel]; this.$('.ib').textContent = `${y.name} · ${y.iban}`; }
+    send() { const amt = parseFloat(this.$('.amt input').value) || 0; if (amt <= 0) return; this.emit('submit', { to: this.props.payees[this.sel].name, amount: amt, currency: this.props.currency }); }
+    update(ch) {
+      const t = this.props.transfer, idle = !t || t.state === 'idle';
+      this.$('.form').hidden = !idle; this.$('.trk').hidden = idle;
+      this.$('.ss').textContent = idle ? 'instant SEPA' : t.state === 'received' ? 'complete' : t.state === 'failed' ? 'not sent' : 'in progress';
+      if (idle) { if (ch.includes('transfer') && this._was && this._was !== 'idle') this.renderForm(); this._was = 'idle'; return; }
+      const order = STEPS.map((s) => s[0]), cur = order.indexOf(t.state), bad = t.state === 'failed';
+      const reached = bad ? Math.max(0, order.indexOf(this._lastOk || 'initiated')) : cur;
+      if (!bad && cur >= 0) this._lastOk = t.state;
+      const trk = this.$('.trk');
+      if (!trk.querySelector('.steps')) trk.innerHTML = `<div class="steps"><svg class="ln" preserveAspectRatio="none" viewBox="0 0 100 2"><line x1="0" x2="100" y1="1" y2="1" stroke="var(--ink3)" stroke-dasharray="1 2" vector-effect="non-scaling-stroke"/><line class="pr" x1="0" x2="0" y1="1" y2="1" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${STEPS.map(([k, l]) => `<div class="st" data-k="${k}"><i></i><span>${l}</span></div>`).join('')}</div><div class="rc"></div><div class="acts"></div>`;
+      trk.querySelectorAll('.st').forEach((s, i) => { const on = i <= reached && cur !== -1 || (bad && i <= reached); s.classList.toggle('on', on); s.classList.toggle('cur', i === reached && !bad && t.state !== 'received'); s.classList.toggle('bad', bad && i === reached + 1); s.querySelector('i').innerHTML = bad && i === reached + 1 ? '✕' : on ? '✓' : ''; });
+      const pr = trk.querySelector('.pr'), x = Math.max(0, reached) / 3 * 100 + (bad ? 16 : 0);
+      if (this.reducedMotion) pr.setAttribute('x2', x); else { const from = +pr.getAttribute('x2'); BW.tween(from, x, 0.6, (v) => pr.setAttribute('x2', v.toFixed(2)), BW.ease.inOut); }
+      pr.setAttribute('stroke', bad ? 'var(--verm)' : 'var(--ink)');
+      const rc = trk.querySelector('.rc'), lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      rc.classList.toggle('bad', bad);
+      rc.innerHTML = bad ? `<b>${A.fmtMoney(t.amount, this.props.currency)}</b> to ${t.to}<br>${t.reason}` : `<b>${A.fmtMoney(t.amount || 0, this.props.currency)}</b> to ${t.to || ''}<br>${t.state === 'received' ? `Arrived ${new Date(t.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : t.state === 'submitting' ? 'Submitting…' : 'Usually arrives in seconds'}<br><span class="no">Ref ${(t.amount * 7919 % 100000).toFixed(0).padStart(5, '0')}-${(t.to || 'X').slice(0, 3).toUpperCase()}</span>`;
+      const acts = trk.querySelector('.acts');
+      acts.innerHTML = t.state === 'received' ? '<button class="btn solid nw">New transfer</button>' : bad ? '<button class="btn solid nw">Edit & retry</button>' : '';
+      const nw = acts.querySelector('.nw'); if (nw) nw.onclick = () => this.emit('reset', {});
+      if (t.state === 'received' && this._was !== 'received' && !this.reducedMotion) rc.animate([{ transform: 'scale(1.04)', boxShadow: '0 0 0 6px color-mix(in srgb,#1f7a55 25%,transparent)' }, { transform: 'scale(1)', boxShadow: '0 0 0 0 transparent' }], { duration: 700, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      this._was = t.state;
+    }
+  }
+  BW.define(Payment);
+})();
+
+</script><script>
+/*
+ * Collection 05 · Finance — demonstration data & market simulation.
+ *
+ * SIMULATED. Fictional companies and counterparties; prices follow geometric
+ * Brownian motion with drift and volatility per instrument; the portfolio's
+ * five-year history is generated the same way; live quotes tick every second.
+ * A transfer runs a real state machine (initiated → verified → sent → received)
+ * with a deterministic failure path for the demo. Not investment data.
+ */
+(function () {
+  const { rng, clamp } = BW;
+  const R = rng(2026);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const DAY = 86400000, today = new Date(); today.setHours(0, 0, 0, 0);
+
+  /* portfolio history: 5 years of trading days */
+  const hist = []; let v = 214000, bench = 214000;
+  for (let d = 1825; d >= 0; d--) {
+    const dt = new Date(today.getTime() - d * DAY); if (dt.getDay() === 0 || dt.getDay() === 6) continue;
+    const shock = gauss(); v *= Math.exp(0.00034 + 0.0095 * shock); bench *= Math.exp(0.00028 + 0.0085 * (shock * 0.8 + gauss() * 0.6));
+    hist.push({ t: dt.toISOString().slice(0, 10), v: Math.round(v), b: Math.round(bench) });
+  }
+  const scale = 386420 / hist[hist.length - 1].v; hist.forEach((h) => { h.v = Math.round(h.v * scale); h.b = Math.round(h.b * scale * 0.97); });
+
+  const allocation = [
+    { key: 'eq', name: 'Global equities', value: 168400, target: 0.42, hatch: 'd' },
+    { key: 'bd', name: 'Bonds', value: 74200, target: 0.22, hatch: 'h' },
+    { key: 're', name: 'Real estate', value: 52800, target: 0.15, hatch: 'xx' },
+    { key: 'cs', name: 'Cash', value: 41600, target: 0.08, hatch: 'v' },
+    { key: 'gd', name: 'Gold', value: 21900, target: 0.06, hatch: 'f' },
+    { key: 'pv', name: 'Private', value: 27520, target: 0.07, hatch: 'b' },
+  ];
+  const liabilities = [{ name: 'Mortgage', value: 182300 }, { name: 'Card balance', value: 1240 }];
+
+  const quotes = [
+    { sym: 'NWR', name: 'Northwind Rail', px: 48.12, mu: 0.0002, sig: 0.0016 }, { sym: 'HLB', name: 'Halcyon Bio', px: 112.4, mu: 0, sig: 0.0028 },
+    { sym: 'AST', name: 'Aster Grid', px: 27.65, mu: 0.0003, sig: 0.002 }, { sym: 'MWD', name: 'Meridian World ETF', px: 86.03, mu: 0.0001, sig: 0.0009 },
+    { sym: 'CPL', name: 'Copperline Mining', px: 15.88, mu: -0.0001, sig: 0.0024 }, { sym: 'VLT', name: 'Volta Systems', px: 204.7, mu: 0.0002, sig: 0.0021 },
+  ].map((q) => { const intr = []; let p = q.px * (1 + gauss() * 0.01); for (let i = 0; i < 78; i++) { p *= Math.exp(q.mu + q.sig * 2.2 * gauss()); intr.push(+p.toFixed(2)); } return { ...q, open: intr[0], px: intr[intr.length - 1], intraday: intr }; });
+
+  const MERCH = [['Fennel & Co.', 'Groceries'], ['Lumen Electric', 'Utilities'], ['Atlas Transit', 'Transport'], ['Cinder Café', 'Dining'], ['Northlight Books', 'Shopping'], ['Kestrel Pharmacy', 'Health'], ['Harbour Market', 'Groceries'], ['Orbit Mobile', 'Utilities'], ['Tidewater Rent', 'Housing'], ['Pine & Tonic', 'Dining'], ['Vela Cinema', 'Leisure'], ['Salary — Arden Studio', 'Income']];
+  const tx = []; let id = 1;
+  for (let d = 0; d < 24; d++) {
+    const n = 1 + Math.floor(R() * 3);
+    for (let k = 0; k < n; k++) {
+      const [m, cat] = MERCH[Math.floor(R() * (MERCH.length - 1))];
+      const amt = -(cat === 'Housing' ? 1450 : cat === 'Groceries' ? 18 + R() * 70 : cat === 'Dining' ? 9 + R() * 48 : cat === 'Utilities' ? 30 + R() * 60 : 6 + R() * 40);
+      tx.push({ id: id++, date: new Date(today.getTime() - d * DAY + (9 + R() * 11) * 3600000).toISOString(), merchant: m, category: cat, amount: +amt.toFixed(2), status: d === 0 && k === 0 ? 'pending' : 'settled' });
+    }
+    if (d === 15) tx.push({ id: id++, date: new Date(today.getTime() - d * DAY + 8 * 3600000).toISOString(), merchant: 'Salary — Arden Studio', category: 'Income', amount: 5240, status: 'settled' });
+  }
+  tx.sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  const budgets = [
+    { key: 'gro', name: 'Groceries', limit: 520, spent: 0 }, { key: 'din', name: 'Dining', limit: 260, spent: 0 }, { key: 'tra', name: 'Transport', limit: 140, spent: 0 },
+    { key: 'uti', name: 'Utilities', limit: 210, spent: 0 }, { key: 'lei', name: 'Leisure', limit: 120, spent: 0 }, { key: 'sho', name: 'Shopping', limit: 180, spent: 0 },
+  ];
+  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  tx.forEach((t) => { if (new Date(t.date) >= monthStart) { const b = budgets.find((x) => x.name === t.category); if (b) b.spent += -t.amount; } });
+  budgets.forEach((b) => (b.spent = +b.spent.toFixed(2)));
+
+  const cashflow = []; for (let m = 11; m >= 0; m--) { const d = new Date(today.getFullYear(), today.getMonth() - m, 1); const inc = 5240 + (m % 6 === 2 ? 1800 : 0) + Math.round(R() * 300); const out = Math.round(3600 + R() * 1400 + (m === 4 ? 1900 : 0)); cashflow.push({ month: d.toISOString().slice(0, 7), income: inc, spend: out }); }
+
+  const FX = { EUR: 1, USD: 1.0864, GBP: 0.8571, JPY: 162.41, CHF: 0.9472, SEK: 11.482 };
+  const fxHist = {}; for (const k in FX) { let p = FX[k]; const a = []; for (let i = 0; i < 60; i++) { p *= Math.exp(0.0025 * gauss()); a.push(+p.toFixed(5)); } a.push(FX[k]); fxHist[k] = a; }
+
+  const card = { brand: 'Verdant', holder: 'Ana R. Moreau', last4: '4417', number: '5306 •••• •••• 4417', full: '5306 8821 0457 4417', expiry: '09/29', network: 'Interbank', limit: 6000, spent: 1240, frozen: false };
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0;
+    const st = { quotes: quotes.map((q) => ({ ...q, intraday: q.intraday.slice() })), fx: { ...FX }, fxHist: JSON.parse(JSON.stringify(fxHist)), goal: { name: 'Sailing season', target: 12000, saved: 7340, monthly: 450, due: new Date(today.getFullYear() + 1, 5, 1).toISOString() }, transfer: { state: 'idle' }, card: { ...card } };
+    const feed = {
+      st, hist, allocation, liabilities, tx, budgets, cashflow,
+      on(fn) { subs.add(fn); fn(st); return () => subs.delete(fn); },
+      emit() { subs.forEach((f) => f(st)); },
+      start() {
+        if (timer) return;
+        timer = setInterval(() => {
+          st.quotes = st.quotes.map((q) => { const px = +(q.px * Math.exp(q.mu + q.sig * gauss())).toFixed(2); const intraday = q.intraday.slice(); intraday.push(px); if (intraday.length > 90) intraday.shift(); return { ...q, px, intraday }; });
+          for (const k in st.fx) if (k !== 'EUR') { st.fx[k] = +(st.fx[k] * Math.exp(0.0003 * gauss())).toFixed(5); st.fxHist[k][st.fxHist[k].length - 1] = st.fx[k]; }
+          feed.emit();
+        }, 1200);
+      },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, arg) {
+        if (cmd === 'freeze') st.card = { ...st.card, frozen: !!arg };
+        if (cmd === 'contribute') st.goal = { ...st.goal, saved: Math.min(st.goal.target, st.goal.saved + arg) };
+        if (cmd === 'transfer') {
+          // initiated → verified → sent → received; amounts over 5,000 fail verification (demo of the error/retry path)
+          const steps = arg.amount > 5000 ? [['initiated', 600], ['failed', 1400]] : [['initiated', 500], ['verified', 1500], ['sent', 1700], ['received', 2200]];
+          let t = 0; steps.forEach(([s, d]) => { t += d; setTimeout(() => { st.transfer = { ...arg, state: s, at: new Date().toISOString(), reason: s === 'failed' ? 'Exceeds daily limit of €5,000 — verify in app' : '' }; feed.emit(); }, t); });
+          st.transfer = { ...arg, state: 'submitting' }; feed.emit();
+        }
+        if (cmd === 'resettransfer') { st.transfer = { state: 'idle' }; feed.emit(); }
+        feed.emit();
+      },
+    };
+    return feed;
+  }
+
+  const total = allocation.reduce((a, b) => a + b.value, 0);
+  const wire = {
+    'fn-networth': (el, f) => el.set({ assets: total, liabilities: liabilities.reduce((a, b) => a + b.value, 0), history: hist.slice(-260).map((h) => h.v - 183540), currency: 'EUR' }),
+    'fn-portfolio': (el) => el.set({ history: hist, currency: 'EUR' }),
+    'fn-allocation': (el) => el.set({ slices: allocation, currency: 'EUR' }),
+    'fn-watchlist': (el, f) => f.on((s) => el.set({ quotes: s.quotes.map(({ sym, name, px, open, intraday }) => ({ sym, name, px, open, intraday })) })),
+    'fn-card': (el, f) => { f.on((s) => el.set({ card: s.card })); el.addEventListener('freezechange', (e) => f.command('freeze', e.detail.frozen)); },
+    'fn-transactions': (el) => el.set({ items: tx, currency: 'EUR' }),
+    'fn-budget': (el) => el.set({ budgets, month: monthStart.toISOString(), currency: 'EUR' }),
+    'fn-fx': (el, f) => f.on((s) => el.set({ rates: s.fx, history: s.fxHist })),
+    'fn-payment': (el, f) => { f.on((s) => el.set({ transfer: s.transfer })); el.addEventListener('submit', (e) => f.command('transfer', e.detail)); el.addEventListener('reset', () => f.command('resettransfer')); },
+    'fn-cashflow': (el) => el.set({ months: cashflow, currency: 'EUR' }),
+    'fn-goal': (el, f) => { f.on((s) => el.set({ goal: s.goal })); el.addEventListener('contribute', (e) => f.command('contribute', e.detail.amount)); },
+  };
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 05 · Finance — composition wiring.
+ * Freezing the card in one place updates the card state everywhere; transfers run through the bank's
+ * state machine; goal contributions update the goal. Widgets never reference each other directly. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  const band = document.getElementById('band');
+  const draw = () => { const w = band.clientWidth; band.setAttribute('viewBox', `0 0 ${w} 46`); band.innerHTML = FinArt.waveBand(0, 4, w, 38, { lines: 10, cycles: Math.round(w / 120), width: 0.5, opacity: 0.8 }); };
+  draw(); addEventListener('resize', draw);
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

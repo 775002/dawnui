@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>折线速递 · 运单追踪</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --fold-bg: #eeede8;
+      --fold-ink: #242622;
+      --fold-accent: #f34823;
+      --fold-paper: #fffefa;
+      --fold-radius: 25px;
+      color: var(--fold-ink);
+      font:
+        15px/1.5 'Helvetica Neue',
+        Arial,
+        'PingFang SC',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    body {
+      margin: 0;
+      background: var(--fold-bg);
+      min-height: 100vh;
+      display: grid;
+      align-items: center;
+    }
+    main {
+      width: min(1216px, 94vw);
+      margin: 0 auto;
+      padding: 28px 0 22px;
+    }
+    header,
+    nav,
+    button,
+    .brand,
+    .row,
+    .inline,
+    .logo,
+    footer {
+      display: flex;
+      align-items: center;
+    }
+    button,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      background: transparent;
+      border: none;
+      gap: 8px;
+      justify-content: center;
+      font-weight: 600;
+      padding: 0;
+    }
+    button:hover {
+      filter: brightness(0.95);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    :focus-visible {
+      outline: 3px solid #168584;
+      outline-offset: 3px;
+    }
+    header,
+    .row,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      margin: 0 3px 23px;
+      gap: 16px;
+    }
+    .brand {
+      gap: 12px;
+      font-size: 24px;
+      letter-spacing: -1px;
+      font-weight: 800;
+    }
+    .logo {
+      color: var(--fold-accent);
+    }
+    .brand b {
+      font-size: 15px;
+      font-weight: 500;
+      color: #696b63;
+      letter-spacing: 0.015em;
+      margin-left: 7px;
+      border-left: 1px solid #cfcec5;
+      padding-left: 18px;
+    }
+    nav {
+      gap: 16px;
+    }
+    .sim {
+      font-size: 13px;
+      color: #62645d;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .sim svg {
+      stroke-width: 2.8;
+    }
+    .picker {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 15px;
+      border-radius: 15px;
+      background: #fffefa;
+      position: relative;
+      height: 43px;
+      font:
+        600 14px/1.2 'Courier New',
+        monospace;
+      box-shadow: 0 1px 3px #3836210a;
+    }
+    .picker select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      opacity: 0;
+    }
+    .picker:focus-within {
+      outline: 2px solid #8c9684;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 17px;
+      grid-template-areas: 'map map eta' 'map map who' 'box steps bill';
+      grid-template-rows: 209px 191px 256px;
+    }
+    fold-route {
+      grid-area: map;
+    }
+    fold-eta {
+      grid-area: eta;
+    }
+    fold-courier {
+      grid-area: who;
+    }
+    fold-parcel {
+      grid-area: box;
+    }
+    fold-progress {
+      grid-area: steps;
+    }
+    fold-waybill {
+      grid-area: bill;
+    }
+    footer {
+      margin: 18px 5px 0;
+      font-size: 12px;
+      color: #76776f;
+      gap: 10px;
+    }
+    footer .inline {
+      gap: 8px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      display: block;
+      border-radius: 50%;
+      background: #659372;
+    }
+    dialog {
+      width: min(430px, 92vw);
+      padding: 24px;
+      border: none;
+      border-radius: 25px;
+      color: var(--fold-ink);
+      background: var(--fold-paper);
+      box-shadow: 0 22px 96px #1b1b1630;
+    }
+    dialog[open] {
+      animation: open 0.2s ease-out;
+    }
+    @keyframes open {
+      from {
+        opacity: 0;
+        transform: translateY(9px);
+      }
+    }
+    dialog::backdrop {
+      background: #23271f61;
+      backdrop-filter: blur(5px);
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0;
+    }
+    .x {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #eeeee9;
+    }
+    .content {
+      margin-top: 18px;
+    }
+    .line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      padding: 13px 0;
+      border-bottom: 1px solid #e8e7e0;
+    }
+    .line:last-child {
+      border: 0;
+    }
+    .line span:first-child {
+      color: #71756b;
+      white-space: nowrap;
+    }
+    .line strong {
+      text-align: right;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    p {
+      color: #6a6d65;
+      font-size: 14px;
+    }
+    textarea {
+      display: block;
+      resize: vertical;
+      background: #f2f2ed;
+      border-radius: 14px;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      min-height: 100px;
+    }
+    .cta {
+      background: var(--fold-ink);
+      color: white;
+      border-radius: 14px;
+      min-height: 46px;
+      width: 100%;
+      margin-top: 15px;
+    }
+    .chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .chips button {
+      background: #efeee8;
+      padding: 7px 10px;
+      font-weight: 500;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: #242622;
+      color: #fff;
+      padding: 10px 19px;
+      border-radius: 12px;
+      z-index: 2;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    @media (max-width: 1030px) {
+      .grid {
+        gap: 13px;
+        grid-template-rows: 200px 182px 244px;
+      }
+      :root {
+        --fold-radius: 22px;
+      }
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: 'map map' 'eta who' 'box steps' 'bill bill';
+        grid-template-rows: 340px auto auto auto;
+      }
+      fold-waybill {
+        margin: auto;
+        width: 100%;
+        max-width: 480px;
+      }
+      main {
+        max-width: 780px;
+      }
+      .brand b {
+        display: none;
+      }
+    }
+    @media (max-width: 620px) {
+      main {
+        width: min(92vw, 460px);
+        padding: 18px 0;
+      }
+      .grid {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+      header {
+        gap: 6px;
+        margin: 0 1px 16px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        font-size: 19px;
+        gap: 6px;
+      }
+      .brand svg {
+        width: 26px;
+      }
+      .picker {
+        font-size: 12px;
+        gap: 4px;
+        height: 35px;
+        padding: 0 9px;
+        border-radius: 11px;
+      }
+      .picker > svg:first-child {
+        display: none;
+      }
+      nav {
+        gap: 9px;
+      }
+      .sim {
+        font-size: 0;
+        gap: 0;
+      }
+      .sim svg {
+        width: 21px;
+        height: 21px;
+      }
+      fold-route {
+        height: 328px;
+      }
+      fold-eta {
+        order: -1;
+      }
+      fold-parcel {
+        order: 1;
+      }
+      fold-waybill {
+        order: 2;
+      }
+      footer {
+        font-size: 11px;
+        flex-wrap: wrap;
+      }
+      fold-progress {
+        min-height: 245px;
+      }
+    }
+    @media (max-width: 380px) {
+      .brand { font-size: 17px; gap: 4px; }
+      .brand svg { width: 22px; }
+      .picker { font-size: 11px; padding: 0 6px; }
+      nav { gap: 7px; }
+      footer { gap: 4px 12px; }
+    }
+    @media (max-width: 620px) {
+      .sim { min-width: 32px; height: 35px; }
+      .line { gap: 12px; }
+      .line span:first-child { white-space: normal; }
+      .line strong { max-width: 63%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><span class="logo"></span><span id="brand">折线速递</span><b>运单追踪</b></div>
+      <nav>
+        <button id="run" class="sim"></button
+        ><label class="picker"
+          ><span id="order"></span
+          ><select id="choose" aria-label="切换模拟运单"></select
+        ></label>
+      </nav>
+    </header>
+    <div class="grid">
+      <fold-route></fold-route><fold-eta></fold-eta><fold-courier></fold-courier> <fold-parcel></fold-parcel
+      ><fold-progress></fold-progress><fold-waybill></fold-waybill>
+    </div>
+    <footer>
+      <span class="inline"><i class="dot"></i><span id="updated"></span></span
+      ><span>模拟运单 · 地图仅作示意</span>
+    </footer>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="row">
+      <h2 id="dialog-title"></h2>
+      <button class="x" aria-label="关闭"></button>
+    </div>
+    <div class="content"></div>
+  </dialog>
+  <div class="toast" role="status"></div>
+  <script>
+let language = 'zh';
+const L = (zh, en) => language === 'en' ? en : zh;
+/* Fold · six independent delivery widgets, no imports. Units on the demo map are illustrative. */
+(() => {
+  'use strict';
+  const esc = (v) =>
+    String(v ?? '').replace(
+      /[&<>"']/g,
+      (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m],
+    );
+  const num = (x, f = 0) => (Number.isFinite(Number(x)) ? Number(x) : f);
+  const icons = {
+    cube: 'M12 2 2.7 7v10l9.3 5 9.3-5V7L12 2ZM2.7 7l9.3 5 9.3-5M12 12v10M7 4.7l9.6 4.9v3.6',
+    clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4.5 2.5',
+    phone:
+      'M7.7 3.3 10 8a1.8 1.8 0 0 1-.3 2L8 11.6a14 14 0 0 0 4.5 4.5l1.6-1.8a1.8 1.8 0 0 1 2-.3l4.6 2.3c.9.5 1.1 1.4.8 2.3-1 3-3 3.5-5.7 2.9A19.2 19.2 0 0 1 2.5 8.1c-.6-2.6-.1-4.6 2.9-5.6.9-.3 1.8 0 2.3.8Z',
+    chat: 'M11.9 3C6.2 3 2 6.8 2 11.8c0 2.3.9 4.3 2.5 5.8L3.5 21l5.1-1.2c1.1.3 2.2.5 3.3.5 5.8 0 10.1-3.5 10.1-8.5C22 6.8 17.7 3 11.9 3ZM7.5 11.8h.2m4.2 0h.2m4.2 0h.2',
+    plus: 'M5 12h14M12 5v14',
+    minus: 'M5 12h14',
+    locate:
+      'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 4V1m0 22v-3M1 12h3m16 0h3M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    copy: 'M8 9q0-1 1-1h11q1 0 1 1v11q0 1-1 1H9q-1 0-1-1ZM16 5V4q0-1-1-1H4q-1 0-1 1v11q0 1 1 1h1',
+    arrow: 'm9 5 7 7-7 7',
+    up: 'M5 19 19 5M6 5h13v13',
+    down: 'm5 9 7 7 7-7',
+    check: 'm4 12 5 5L20 6',
+    pause: 'M8 5v14M16 5v14',
+    play: 'm6 4 13 8-13 8Z',
+    replay: 'M4 11a8 8 0 1 1 2 7M4 4v7h7',
+    history: 'M3 11a9 9 0 1 1 1.7 6.3M3 5v6h6M12 7v5l3 2',
+    label: 'M3 4h18v16H3zM7 8h5m-5 4h10M7 16h7',
+    home: 'm2 10 10-8 10 8v11h-7v-7H9v7H2Z',
+    truck:
+      'M2 17V5h12v12H8m-6 0h1m11 0h2m5 0h1v-6l-4-3h-4M8 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m13 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+    close: 'M5 5l14 14M5 19 19 5',
+    user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21a9 8 0 0 1 18 0',
+  };
+  const icon = (n, s = 20) =>
+    `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
+  const logo = (s = 32) =>
+    `<svg width="${s}" height="${s}" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M1 9 17 1l17 8-16 8ZM1 14l11 5.5V25L1 19.5ZM1 24l11 5.5V35L1 29.5ZM16 21l18-9v6l-12 6v2l12-6v6l-18 9Z"/></svg>`;
+  const common = `
+:host{--red:var(--fold-accent,#f34823);--ink:var(--fold-ink,#242622);--paper:var(--fold-paper,#fffefa);--sub:#757770;--cut:var(--fold-bg,#eeede8);--edge:#e9e7e1;display:block;min-width:0;container-type:inline-size;font:14px/1.45 var(--fold-font,Inter,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif);color:var(--ink);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}button{font:inherit;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;background:transparent;padding:0;transition:background .16s,transform .16s}
+button:hover{background:#77756c16}button:active{transform:scale(.955)}button:focus-visible{outline:3px solid #168584;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.card{--pad:clamp(18px,6.5cqw,28px);position:relative;overflow:hidden;background:var(--paper);border-radius:var(--fold-radius,26px);height:100%;isolation:isolate;box-shadow:0 2px 3px #433c3010,0 9px 24px #433c3004,inset 0 0 0 1px #45433208;padding:var(--pad);display:flex;flex-direction:column}
+.row,.title,.pair{display:flex;align-items:center}.row{justify-content:space-between;gap:8px}.title{font-weight:700;font-size:clamp(16px,4.6cqw,19px);gap:9px;letter-spacing:-.03em}.pair{gap:7px}.sub{color:var(--sub);font-weight:500;font-size:13px}
+.round{border-radius:50%;width:32px;height:32px;background:#f1f0ea}.end{margin-left:auto}
+.hint{padding:4px 10px;border-radius:8px;background:#f3f2ed;font-size:12px;font-weight:600;white-space:nowrap}
+.blank{min-height:170px;display:grid;align-content:center;justify-items:center;gap:14px;color:var(--sub)}.blank button{padding:8px 18px;border-radius:20px;background:#eeede7}
+.load{width:84%;height:90px;background:linear-gradient(100deg,#efeee9 20%,#fcfcfa 40%,#efeee9 60%);background-size:200% 100%;animation:loading 1.45s linear infinite;border-radius:16px}
+@keyframes loading{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+`;
+  class Widget extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._data = {};
+      this._state = 'empty';
+      this.shadowRoot.addEventListener('click', (e) => {
+        let el = e.target.closest('button[data-action]');
+        if (el && !el.disabled) this.action(el.dataset.action);
+      });
+    }
+    set data(d) {
+      this._data = d || {};
+      this._state = d && Object.keys(d).length ? 'ready' : 'empty';
+      this.draw();
+    }
+    get data() {
+      return this._data;
+    }
+    set state(v) {
+      this._state = v;
+      this.draw();
+    }
+    get state() {
+      return this._state;
+    }
+    connectedCallback() {
+      this.draw();
+    }
+    patch(d) {
+      this.data = { ...this.data, ...d };
+    }
+    action(action) {
+      this.dispatchEvent(
+        new CustomEvent('fold-action', {
+          bubbles: true,
+          composed: true,
+          detail: { action, id: this.data.id, widget: this.localName },
+        }),
+      );
+    }
+    draw() {
+      if (!this.isConnected) return;
+      this.ro?.disconnect();
+      let s = this.state,
+        ok = s === 'ready';
+      this.shadowRoot.innerHTML =
+        '<style>' +
+        common +
+        (this.styles || '') +
+        '</style>' +
+        (ok
+          ? this.html(this.data)
+          : '<section class="card blank" role="status">' +
+            (s === 'loading'
+              ? '<div class="load"></div>' + L('正在更新', 'Updating')
+              : s === 'error'
+                ? L('暂时无法获取数据', 'Data unavailable') + '<button data-action="retry">' + L('重试', 'Retry') + '</button>'
+                : L('暂无数据', 'No data')) +
+            '</section>');
+      if (ok) this.after?.();
+    }
+    q(s) {
+      return this.shadowRoot.querySelector(s);
+    }
+  }
+  // Vector city diagram. Supply mapUrl and routePath together for a custom map.
+  function city() {
+    let seed = 82,
+      random = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+      blocks = '';
+    const xs = [-190, -65, 49, 142, 255, 361, 450, 555, 683, 796, 935, 1090],
+      ys = [-180, -70, 16, 102, 192, 276, 356, 465, 571, 662];
+    for (let i = 0; i < xs.length - 1; i++)
+      for (let j = 0; j < ys.length - 1; j++) {
+        let x = xs[i] + 6,
+          y = ys[j] + 6,
+          w = xs[i + 1] - x - 6,
+          h = ys[j + 1] - y - 6,
+          g =
+            (i === 4 && j === 3) ||
+            (i === 8 && j === 5) ||
+            (i === 2 && j === 6) ||
+            (i === 6 && j === 6) ||
+            (i === 9 && j === 2);
+        blocks += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${g ? '#c8d8ae' : random() > 0.5 ? '#e5e3d9' : '#e9e6dd'}"/>`;
+        if (g) {
+          for (let z = 0; z < 13; z++)
+            blocks += `<circle cx="${x + 11 + random() * (w - 22)}" cy="${y + 11 + random() * (h - 22)}" r="${3 + random() * 6}" fill="#aec493" opacity=".57"/>`;
+          continue;
+        }
+        for (let a = 0; a < 3; a++)
+          for (let b = 0; b < 2; b++)
+            if (random() > 0.16) {
+              let bw = (w - 23) / 3,
+                bh = (h - 18) / 2,
+                bx = x + 7 + a * (bw + 4),
+                by = y + 7 + b * (bh + 4);
+              blocks += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2" fill="${random() > 0.6 ? '#dcd9ce' : '#f2efe8'}" opacity=".87"/>`;
+            }
+      }
+    const labels = [
+      [L('江 南 大 道', 'Jiangnan Ave'), 396, 326, -13],
+      [L('滨 盛 路', 'Binsheng Rd'), 496, 212, -13],
+      [L('江 晖 路', 'Jianghui Rd'), 306, 274, 77],
+      [L('江 陵 路', 'Jiangling Rd'), 597, 283, 77],
+      [L('滨江区', 'Binjiang'), 480, 366, -13],
+      [L('钱 塘 江', 'Qiantang River'), 358, 75, -12],
+      [L('滨江公园', 'Binjiang Park'), 310, 155, -12],
+      [L('奥体中心', 'Olympic Center'), 735, 74, -13],
+    ];
+    return `<rect x="-200" y="-180" width="1250" height="880" fill="#fbfaf4"/><g transform="rotate(-13 410 216)">${blocks}
+ <path d="M-200 192H1000M-200 356H1000M255 -95V660M555 -110V650" fill="none" stroke="#fbfaf5" stroke-width="17"/>
+ <path d="M-200 192H1000M-200 356H1000M255 -95V660M555 -110V650" fill="none" stroke="#e6dfc9" stroke-width="2"/>
+ </g>
+ <path d="M-50 262 Q10 224 136 173C272 125 435 129 623 58Q699 27 930 14V-200H-50Z" fill="#c3d6ac"/>
+ <path d="M-50 243 Q32 196 128 161C272 111 428 118 616 46Q699 15 930 -2V-200H-50Z" fill="#b3d8da"/>
+ <path d="M-25 119 Q44 78 175 51C338 17 451 28 608 -46L880 -140L900 -250H-30Z" fill="#d6dfc3"/>
+ <path d="M-50 215Q77 148 234 120M228 64Q401 48 600 -14M423 99Q557 71 680 27" stroke="#d8eeec" stroke-width="2" fill="none"/>
+ <g stroke-linecap="round" fill="none"><path d="M37 -42L200 550M492 -30L646 515" stroke="#778e835c" stroke-width="18" transform="translate(2,4)"/><path d="M37 -42L200 550M492 -30L646 515" stroke="#fbfaf4" stroke-width="17"/><path d="M37 -42L200 550M492 -30L646 515" stroke="#dbd5c0" stroke-width="2"/></g>
+ ${labels.map(([t, x, y, a], i) => `<text x="${x}" y="${y}" transform="rotate(${a} ${x} ${y})" fill="${i === 5 ? '#518993' : i === 6 ? '#69835e' : '#777970'}" text-anchor="middle" font-size="${i === 4 ? 20 : i === 5 ? 16 : 13}" font-weight="${i === 4 ? 700 : 500}" opacity="${i === 4 ? 0.65 : 0.87}">${t}</text>`).join('')}`;
+  }
+  const cityArt = {};
+  const pathDefault =
+    'M130 342 L240 316 Q254 313 251 299 L235 232 Q231 215 248 211 L423 171 Q439 167 443 184 L451 219 Q455 235 471 231 L640 192 Q654 189 651 175 L639 123';
+  function marker(x, y, i) {
+    return `<g transform="translate(${x} ${y})"><circle r="9" fill="#fff"/><circle r="5" fill="var(--ink)"/><path d="M0 -4 Q-27 -32 -18 -45 A21 21 0 0 1 18 -45 Q27 -32 0 -4" fill="var(--ink)" stroke="#fff" stroke-width="3"/><g transform="translate(-11 -46)" color="white">${icon(i, 22)}</g></g>`;
+  }
+  class FoldMap extends Widget {
+    styles = `
+ .card{padding:0;background:#ece9dc;min-height:320px}
+ .map{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;width:100%;height:100%}.map:active{cursor:grabbing}
+ .panel{position:absolute;left:20px;top:20px;padding:11px 16px;gap:11px;display:flex;align-items:center;background:#fffefaf7;box-shadow:0 3px 12px #47391a14;border-radius:15px}
+ .panel strong{font-size:16px}.state{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #fa49241a}
+ .distance{border-left:1px solid #dfded7;padding-left:12px;color:#5f5e58;font-size:14px}
+ .tools{position:absolute;right:18px;bottom:18px;display:grid;gap:9px}.tools div,.tools>button{border-radius:13px;background:#fffefa;box-shadow:0 2px 8px #322b181a;overflow:hidden}
+ .tools button{display:flex;width:41px;height:40px}.tools div button+button{border-top:1px solid #ebe8df}
+ .place{position:absolute;bottom:16px;left:18px;display:flex;align-items:center;gap:7px;padding:7px 11px;background:#fffefae8;border-radius:10px;font-size:13px;font-weight:600}
+ .pulse{animation:pulse 2s ease-out infinite;transform-origin:0 0}@keyframes pulse{0%{r:26px;opacity:.45}100%{r:50px;opacity:0}}
+ .flow{animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}
+ @container(max-width:520px){.card{min-height:308px}.panel{top:13px;left:13px;padding:9px 12px}.tools{right:12px;bottom:12px}.tools button{width:35px;height:35px}.place{left:12px;bottom:12px;font-size:12px}}
+ `;
+    html(d) {
+      const route = esc(d.routePath || pathDefault);
+      return `<section class="card"><svg class="map" viewBox="0 0 800 425" preserveAspectRatio="xMidYMid slice" aria-label="${L('配送线路示意图', 'Delivery route')}" role="img"><g class="viewport">
+ ${d.mapUrl ? `<image href="${esc(d.mapUrl)}" width="800" height="425" preserveAspectRatio="none"/>` : (cityArt[language] ??= city())}
+ <g fill="none" stroke-linejoin="round" stroke-linecap="round"><path id="road" d="${route}" stroke="#fffefa" stroke-width="13"/><path d="${route}" stroke="#303934" stroke-width="6.8"/><path class="flow" d="${route}" stroke="#fffefa" stroke-dasharray="9 11" stroke-width="3"/><path id="done" d="${route}" stroke="var(--red)" stroke-width="7.6"/></g>
+ <g id="marks"></g><g id="van"><circle class="pulse" r="34" fill="var(--red)"/><circle r="29" fill="#49352122" cy="4"/><circle r="28" fill="var(--red)" stroke="#fff" stroke-width="4"/><g color="white" transform="translate(-15 -15)">${icon('truck', 30)}</g></g>
+ </g></svg>
+ <div class="panel"><i class="state"></i><strong>${esc(d.status)}</strong><span class="distance"></span></div>
+ <div class="place">${icon('home', 16)}${esc(d.destination)}</div>
+ <div class="tools"><button data-action="fit" aria-label="${L('显示完整路线', 'Fit route')}">${icon('locate', 19)}</button><div><button data-action="plus" aria-label="${L('放大', 'Zoom in')}">${icon('plus')}</button><button data-action="minus" aria-label="${L('缩小', 'Zoom out')}">${icon('minus')}</button></div></div></section>`;
+    }
+    after() {
+      const p = this.q('#road');
+      this.len = p.getTotalLength();
+      this.start = p.getPointAtLength(0);
+      this.end = p.getPointAtLength(this.len);
+      this.q('#marks').innerHTML =
+        marker(this.start.x, this.start.y, 'cube') + marker(this.end.x, this.end.y, 'home');
+      this.move(this.data.progress, this.data.distance);
+      this.z = 1;
+      this.x = this.y = 0;
+      const svg = this.q('.map');
+      let drag;
+      svg.onpointerdown = (e) => {
+        svg.setPointerCapture(e.pointerId);
+        drag = [e.clientX, e.clientY, this.x, this.y];
+      };
+      svg.onpointermove = (e) => {
+        if (!drag) return;
+        const s = svg.getScreenCTM().a;
+        this.x = drag[2] + (e.clientX - drag[0]) / s;
+        this.y = drag[3] + (e.clientY - drag[1]) / s;
+        this.redraw();
+      };
+      svg.onpointercancel = svg.onpointerup = () => (drag = null);
+      this.ro?.disconnect();
+      this.ro = new ResizeObserver(() => this.layout());
+      this.ro.observe(this);
+      this.layout();
+    }
+    disconnectedCallback() {
+      this.ro?.disconnect();
+    }
+    layout() {
+      let svg = this.q('.map');
+      if (!svg) return;
+      if (this.data.mapUrl) {
+        svg.setAttribute('viewBox', '0 0 800 425');
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        this.redraw();
+        return;
+      }
+      const a = svg.clientWidth / (svg.clientHeight || 1);
+      let w = Math.max(640, 425 * a);
+      // Leave space for the zoom controls beside the eastern pickup points.
+      if (a < 1.5 && this.start.x > 550) w = Math.max(w, 740);
+      let h = w / (a || 1);
+      if (w > 970) {
+        w = 970;
+        h = w / a;
+      }
+      svg.setAttribute('viewBox', [390 - w / 2, 211 - h / 2, w, h].join(' '));
+      this.redraw();
+    }
+    move(progress, distance) {
+      if (!this.q('#road')) return;
+      let t = Math.max(0, Math.min(1, num(progress)));
+      this._data = { ...this._data, progress: t, distance };
+      const p = this.q('#road').getPointAtLength(t * this.len);
+      this.q('#done').setAttribute('stroke-dasharray', t * this.len + ' ' + (this.len + 10));
+      this.q('#van').setAttribute('transform', `translate(${p.x} ${p.y})`);
+      this.q('#van').style.display = t >= 1 ? 'none' : '';
+      const marks = this.q('#marks');
+      marks.lastElementChild.style.opacity = t > 0.91 && t < 1 ? 0.25 : 1;
+      if (t === 1) {
+        marks.lastElementChild.setAttribute('color', '#308659');
+        marks.lastElementChild.querySelector('path').setAttribute('fill', '#308659');
+        marks.lastElementChild.querySelector('g').innerHTML = icon('check', 22);
+      } else if (marks.lastElementChild.hasAttribute('color'))
+        marks.lastElementChild.outerHTML = marker(this.end.x, this.end.y, 'home');
+      this.q('.state').style.background = t === 1 ? '#318256' : '';
+      this.q('.state').style.boxShadow = t === 1 ? '0 0 0 4px #31825620' : '';
+
+      this.q('.distance').textContent = distance || '';
+      this.q('.distance').hidden = !distance;
+    }
+    redraw() {
+      this.x = Math.min(400 * this.z - 315, Math.max(315 - 400 * this.z, this.x));
+      this.y = Math.min(220 * this.z - 155, Math.max(155 - 220 * this.z, this.y));
+      this.q('.viewport').setAttribute(
+        'transform',
+        `translate(${this.x + 390} ${this.y + 211}) scale(${this.z}) translate(-390 -211)`,
+      );
+      this.q('[data-action=minus]').disabled = this.z <= 1;
+      this.q('[data-action=plus]').disabled = this.z >= 3;
+    }
+    action(a) {
+      if (a === 'fit') {
+        this.x = this.y = 0;
+        this.z = 1;
+      } else if (a === 'plus' || a === 'minus')
+        this.z = Math.max(1, Math.min(3, this.z + (a === 'plus' ? 0.35 : -0.35)));
+      else return super.action(a);
+      this.redraw();
+    }
+  }
+  class FoldEta extends Widget {
+    styles = `
+ .card{min-height:190px;background:var(--red);transition:background-color .3s;color:#fffaf1;justify-content:space-between;gap:7px}.time{font:700 clamp(52px,18cqw,82px)/1.04 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.07em;margin-left:-.035em;white-space:nowrap}
+ .note{font-weight:500;font-size:clamp(13px,4cqw,16px);letter-spacing:.015em}.dial{position:absolute;width:64%;top:50%;right:-26%;transform:translateY(-46%);z-index:-1}
+ .needle{transform-origin:120px 120px;animation:sweep 60s linear infinite}@keyframes sweep{to{transform:rotate(360deg)}}
+ .card.completed{background:#267153}.time i{display:inline-block;font-style:normal;animation:tick .32s ease-out}@keyframes tick{from{opacity:.1;transform:translateY(14%)}}
+ `;
+    html(d) {
+      let [h, m] = String(d.time || '00:00')
+        .split(':')
+        .map(Number);
+      return `<section class="card ${d.finished ? 'completed' : ''}"><div class="title">${icon(d.finished ? 'check' : 'clock')}${esc(d.caption || L('预计送达', 'Estimated arrival'))}</div><div class="time"><i>${esc(d.time)}</i></div><div class="note">${esc(d.note)}</div>
+ <svg class="dial" viewBox="0 0 240 240" aria-hidden="true">
+ <circle cx="120" cy="120" r="110" fill="#fffcdb0c" stroke="#fff9de52" stroke-width="1.5"/>
+ ${Array.from({ length: 60 }, (_, i) => `<path d="M120 17v${i % 5 ? 7 : 16}" transform="rotate(${6 * i} 120 120)" stroke="currentColor" opacity="${i % 5 ? 0.5 : 0.95}" stroke-width="${i % 5 ? 1.65 : 3.6}" stroke-linecap="round"/>`).join('')}
+ <path d="M120 120V65" transform="rotate(${num(h) * 30 + num(m) / 2} 120 120)" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+ <path d="M120 120V42" transform="rotate(${num(m) * 6} 120 120)" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+ <g class="${d.finished ? '' : 'needle'}"><path d="M120 139V33" stroke="#512318" stroke-width="2"/></g><circle cx="120" cy="120" r="7.5" fill="#fffaf0"/><circle cx="120" cy="120" r="3" fill="#53271e"/></svg></section>`;
+    }
+    updateNote(note) {
+      this._data = { ...this._data, note };
+      let el = this.q('.note');
+      if (el) el.textContent = note;
+    }
+  }
+  const avatar = () => `<svg viewBox="0 0 104 104" role="img" aria-label="${L('配送员插画', 'Courier illustration')}">
+ <defs><clipPath id="circle"><circle cx="52" cy="52" r="52"/></clipPath></defs>
+ <g clip-path="url(#circle)"><path fill="#f7dfc8" d="M0 0h104v104H0z"/>
+ <path d="M7 108q4-24 28-28l7-6v-9h22v11l9 5q20 4 26 27" fill="#f4b183"/>
+ <path d="M39 64q4 17 24 16l3-14" fill="#cb764a"/>
+ <path d="M27 50q-8-27 14-33 26-9 36 10 6 13 0 26L41 68Q30 63 27 50" fill="#282222"/>
+ <path d="M33 45q-11-8-10 4 0 9 11 9 4 12 19 16 15 4 21-14 4-9 1-26-16 1-33-6l-4 17Z" fill="#ffc493"/>
+ <path d="M30 53q-5-8-2-8l6 5M62 44l3 9-4 1" fill="none" stroke="#c86d43" stroke-width="1.7" stroke-linecap="round"/>
+ <path d="M29 32q10 4 6 15l4 1 5-14 31 3 1-9-38-6Z" fill="#26231f"/>
+ <path d="M26 33C24 6 64 -1 73 22l-22 3Z" fill="#ff522a"/><path d="M26 32q30-12 55-11c12 0 6 6-4 10l-34 3-14 4Z" fill="#bc3011"/>
+ <path d="M26 32q7-23 31-24-15 6-11 19Z" fill="#e24019"/><path d="m55 16 7-3 5 3-7 3Zm1 5 10-4-1 3-8 3Z" fill="#fff"/>
+ <path d="M44 40q5-3 10-1m10 0q4-2 8 0" stroke="#392319" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ <g fill="#241d19"><ellipse cx="51" cy="45" rx="1.8" ry="2.6"/><ellipse cx="69" cy="45" rx="1.8" ry="2.6"/></g>
+ <path d="M50 57Q58 61 68 56Q62 72 50 57" fill="#552b21"/><path d="M52 58q7 2 14 0-6 6-14 0" fill="#fff"/>
+ <path d="M9 106q1-20 24-25l6-8 18 13 10-11 8 6q20 6 23 25" fill="#ff5326"/>
+ <path d="m39 73-6 8 12 11 11-6 9 5 9-11-7-5-10 11Z" fill="#ce3816"/><path d="M56 87v20" stroke="#a33314" stroke-width="2"/>
+ <path d="M25 82q9 8 10 25H23q-1-13-8-18Zm52-1q-7 8-9 26h10q1-16 9-22" fill="#33322e"/></g></svg>`;
+  class FoldCourier extends Widget {
+    styles = `
+ .card{min-height:182px;justify-content:space-between;gap:15px}.avatar{width:clamp(59px,19cqw,80px);display:block;aspect-ratio:1;flex:none}
+ .name{font-weight:700;font-size:clamp(18px,5.5cqw,24px)}.info{display:flex;align-items:center;gap:15px}.info .sub{margin-top:4px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .actions button{background:#f0efea;border-radius:14px;font-size:15px;height:45px}.actions button:first-child{background:var(--ink);color:white}.actions button:hover{filter:brightness(1.13);box-shadow:inset 0 0 0 1px #0001}
+ .rating{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:16px;font-weight:700}.star{color:#f59020;font-size:18px}@container(max-width:295px){.rating{display:none}.info{gap:10px}}
+ `;
+    html(d) {
+      return `<section class="card"><div class="info"><div class="avatar">${d.avatar ? `<img style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%" src="${esc(d.avatar)}" alt="${L('配送员', 'Courier')}">` : avatar()}</div><div><div class="name">${esc(d.name)}</div><div class="sub">${L('配送员', 'Courier')} · ${esc(d.station)}</div></div>${d.rating ? `<div class="rating"><span class="star">★</span>${esc(d.rating)}</div>` : ''}</div><div class="actions"><button data-action="call">${icon('phone', 18)}${L('联系', 'Call')}</button><button data-action="message">${icon('chat', 19)}${L('留言', 'Message')}</button></div></section>`;
+    }
+  }
+  const boxArt = `<svg viewBox="0 0 234 222" aria-hidden="true">
+<defs>
+ <linearGradient id="top" x2=".1" y2="1"><stop stop-color="#ffdfad"/><stop offset="1" stop-color="#edbd80"/></linearGradient>
+ <linearGradient id="front" x2="1" y2=".25"><stop stop-color="#e1a661"/><stop offset="1" stop-color="#f7c58b"/></linearGradient>
+ <linearGradient id="side" x2="1" y2=".5"><stop stop-color="#b77537"/><stop offset="1" stop-color="#d99752"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="7"/></filter>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".59" numOctaves="3" stitchTiles="stitch"/></filter>
+ <clipPath id="bounds"><path d="M16 56 116 14 219 54 217 161 121 211 18 164Z"/></clipPath>
+</defs>
+<path d="M15 160 106 137 223 156 124 212 42 186Z" filter="url(#blur)" fill="#583412" opacity=".29"/>
+<g class="pack">
+<path fill="url(#front)" d="M16 56 121 98V211L18 164Z"/><path fill="url(#side)" d="M121 98 219 54 217 161 121 211Z"/>
+<path fill="url(#top)" d="M16 56 116 14 219 54 121 98Z"/>
+<path d="M16 56 121 98 219 54M121 98V210" fill="none" stroke="#ffdfa5" stroke-width="2"/>
+<path fill="#f34a20" d="M54 71 154 29 179 38 79 82Z"/><path fill="#cf3512" d="M54 71 79 82 79 114l-4-4-3 1-4-4-4 1-4-4-5 1Z"/>
+<path d="M67 77 167 33" stroke="#7c3b1b" stroke-width="1" opacity=".6"/>
+<path d="M146 47 95 69 130 83 180 61Z" fill="#fff9e6"/><path d="M113 68 146 54M118 71 152 56M121 73 134 67" stroke="#66553a" stroke-width="1.2"/>
+<g transform="matrix(1 -.43 1 .39 129 75)" fill="#433526"><path d="M0 0h2v5H0zm4 0h1v5H4zm3 0h3v5H7zm5 0h1v5h-1zm4 0h2v5h-2zm3 0h1v5h-1zm3 0h4v5h-4zm6 0h1v5h-1zm3 0h2v5h-2zm4 0h1v5h-1z"/></g>
+<g transform="matrix(1 .44 0 1 29 121)" color="#52371d">${logo(30)}</g>
+<g transform="matrix(1 -.47 0 1 154 126)" fill="#623d21"><path d="M0 10 5 0l5 10H7v12H3V10ZM14 10l5-10 5 10h-3v12h-4V10ZM0 25h24v3H0Z"/><path d="M-6-5h36v38H-6z" stroke="#623d21" stroke-width="1.7" fill="none"/></g>
+<g clip-path="url(#bounds)" opacity=".16" style="mix-blend-mode:multiply"><rect width="225" height="215" filter="url(#grain)"/></g></g></svg>`;
+  class FoldParcel extends Widget {
+    styles = `
+ .card{min-height:244px;justify-content:space-between}.art{position:absolute;width:58%;right:0;bottom:3%;z-index:-1;pointer-events:none;filter:saturate(.95)}.pack{transition:transform .4s cubic-bezier(.2,.7,.2,1)}.card:hover .pack{transform:translateY(-7px)}
+ .count{font-size:clamp(46px,13cqw,60px);font-weight:700;letter-spacing:-.06em;line-height:1.15}.count small{letter-spacing:normal;font-size:17px;margin-left:8px}
+ .measure{margin:7px 0 15px;font-size:16px;font-weight:500}.tag{display:inline-flex;align-items:center;gap:6px;border-radius:9px;color:#337351;background:#e4f1e6;padding:5px 10px;font-size:13px;font-weight:600}
+ @container(min-width:455px){.art{max-width:230px;right:5%}}
+ `;
+    html(d) {
+      return `<section class="card"><div class="row"><div class="title">${icon('cube', 21)}${L('包裹信息', 'Parcel')}</div><button class="round" aria-label="${L('查看包裹详情', 'View parcel details')}" data-action="parcel">${icon('up', 17)}</button></div><div><div class="count">${esc(d.count)}<small>${L('件', d.count === 1 ? 'item' : 'items')}</small></div><div class="measure">${esc(d.weight)}</div><span class="tag">${icon('check', 15)}${esc(d.condition)}</span></div><div class="art">${boxArt}</div></section>`;
+    }
+  }
+  class FoldProgress extends Widget {
+    styles = `
+ .card{min-height:244px;gap:16px}.steps{display:flex;flex:1;flex-direction:column;justify-content:space-between;min-height:144px;margin-left:2px}.step{min-height:25px;display:flex;align-items:center;position:relative;gap:13px;font-size:15px;font-weight:600}
+ .step:not(:last-child){flex:1;align-items:flex-start}.step:not(:last-child):before{content:"";position:absolute;z-index:-1;left:9px;width:2px;top:12px;bottom:-11px;background:#e4e3dc}
+ .step.done:not(:last-child):before{background:var(--red)}
+ .pin{height:20px;width:20px;margin:2px 0;display:grid;place-items:center;background:var(--red);border-radius:50%;color:white;flex-shrink:0}
+ time{color:#72736c;margin-left:auto;font:500 14px/24px Arial,sans-serif}
+ .active,.active time{color:var(--red);font-weight:700}.active .pin{border:4px solid #ffded4;animation:ping 1.8s ease infinite}
+ @keyframes ping{50%{box-shadow:0 0 0 5px #f4472115}}
+ .later{color:#898981}.later .pin{background:var(--paper);border:2px solid #d9d9d1}
+ `;
+    html(d) {
+      return `<section class="card"><div class="row"><div class="title">${icon('history', 21)}${L('配送进度', 'Tracking')}</div><button class="round" aria-label="${L('查看完整物流记录', 'View tracking history')}" data-action="history">${icon('up', 17)}</button></div><div class="steps">${(d.steps || []).map((it, i) => `<div class="step ${i < d.current || d.finished ? 'done' : i === d.current ? 'active' : 'later'}"><div class="pin">${i < d.current || d.finished ? icon('check', 14) : ''}</div><span>${esc(it.label)}</span><time>${esc(it.time || '—')}</time></div>`).join('')}</div></section>`;
+    }
+  }
+  // Code 128 B with symbol checksum and 10-module quiet zones.
+  const widths =
+    '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(
+      ' ',
+    );
+  function barcode(id) {
+    if (!/^[ -~]{1,48}$/.test(id || '')) return '';
+    const text = String(id),
+      digits = (text.match(/(?:[0-9]{2}){2,}$/) || [''])[0];
+    const prefix = text.slice(0, text.length - digits.length);
+    const codes = prefix ? [104, ...[...prefix].map((s) => s.charCodeAt(0) - 32)] : [105];
+    if (digits) {
+      if (prefix) codes.push(99);
+      codes.push(...digits.match(/../g).map(Number));
+    }
+    codes.push(codes.reduce((s, n, i) => s + n * (i || 1), 0) % 103, 106);
+    let x = 10,
+      path = '';
+    for (const n of codes)
+      [...widths[n]].forEach((w, i) => {
+        if (!(i % 2)) path += 'M' + x + ' 0h' + w + 'v28h-' + w + 'Z';
+        x += +w;
+      });
+    return `<svg shape-rendering="crispEdges" viewBox="0 0 ${x + 10} 28" preserveAspectRatio="none" role="img" aria-label="${L('运单条形码', 'Tracking barcode')}" style="width:100%;height:100%;display:block;background:#fffefa"><path fill="#171916" d="${path}"/></svg>`;
+  }
+  class FoldWaybill extends Widget {
+    styles = `
+ .card{min-height:244px;background:var(--ink);color:var(--paper);justify-content:space-between;gap:9px}
+ .round{background:#ffffff1a}.round:hover{background:#ffffff30}.towns{font-weight:700;font-size:clamp(19px,6.6cqw,31px);letter-spacing:.02em;gap:8px}
+ .towns i{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;color:#e7e7de}.towns i:before,.towns i:after{content:'';flex:1;border-top:1px dashed #ffffff63}
+ .dash{border-top:1px dashed #ffffff60;position:relative;margin:5px -7px}.dash:before,.dash:after{content:"";position:absolute;background:var(--cut);width:24px;height:24px;border-radius:50%;top:-12px}.dash:before{left:calc(-1 * var(--pad) - 5px)}.dash:after{right:calc(-1 * var(--pad) - 5px)}
+ .num{font:500 clamp(14px,4.3cqw,19px) ui-monospace,"Courier New",monospace;letter-spacing:.055em;gap:10px;border-radius:6px;overflow-wrap:anywhere}
+ .bar{height:44px;padding:6px 0;background:var(--paper);border-radius:5px;overflow:hidden}
+ `;
+    html(d) {
+      return `<section class="card"><div class="row"><div class="title">${icon('label', 21)}${L('电子面单', 'Shipping label')}</div><button class="round" aria-label="${L('打开电子面单', 'View shipping label')}" data-action="waybill">${icon('up', 17)}</button></div><div class="row towns"><span>${esc(d.from)}</span><i>${icon('truck', 24)}</i><span>${esc(d.to)}</span></div><div class="dash"></div><div class="row"><button class="num" aria-label="${L('复制运单号', 'Copy tracking number')}" data-action="copy">${esc(d.id)}${icon('copy', 16)}</button><span style="opacity:.75;font-size:13px">${esc(d.service)}</span></div><div class="bar">${barcode(d.id)}</div></section>`;
+    }
+  }
+  for (const [n, k] of Object.entries({
+    route: FoldMap,
+    eta: FoldEta,
+    courier: FoldCourier,
+    parcel: FoldParcel,
+    progress: FoldProgress,
+    waybill: FoldWaybill,
+  })) {
+    if (!customElements.get('fold-' + n)) customElements.define('fold-' + n, k);
+  }
+  window.FoldUI = { icon, logo, barcode, escape: esc };
+})();
+
+</script>
+  <script>
+    'use strict';
+    const $ = (s) => document.querySelector(s),
+      { logo, icon, barcode, escape: esc } = FoldUI;
+    const createOrders = () => [
+      {
+        id: 'ZX2681035412',
+        from: L('上海', 'Shanghai'),
+        to: L('杭州', 'Hangzhou'),
+        service: L('次日达', 'Next day'),
+        name: L('陈师傅', 'Mr. Chen'),
+        station: L('滨江站', 'Binjiang'),
+        rating: '4.9',
+        destination: L('滨江区 · 江陵路', 'Binjiang · Jiangling Rd'),
+        count: 1,
+        weight: '2.40 kg',
+        condition: L('外包装完好', 'Intact'),
+        size: '32 × 24 × 18 cm',
+        product: L('家居用品', 'Home goods'),
+        time: '16:42',
+        start: 0.46,
+        mins: 18,
+        km: 2.6,
+        steps: [L('昨天 ', 'Yesterday ') + '18:26', L('昨天 ', 'Yesterday ') + '20:14', L('今天 ', 'Today ') + '15:50'],
+        receiver: L('方**', 'Fang **'),
+      },
+      {
+        id: 'ZX2681035619',
+        from: L('苏州', 'Suzhou'),
+        to: L('杭州', 'Hangzhou'),
+        service: L('标准件', 'Standard'),
+        name: L('林师傅', 'Mr. Lin'),
+        station: L('长河站', 'Changhe'),
+        rating: '4.8',
+        destination: L('滨江区 · 江晖路', 'Binjiang · Jianghui Rd'),
+        count: 2,
+        weight: '4.15 kg',
+        condition: L('已复核', 'Checked'),
+        size: '38 × 26 × 20 cm',
+        product: L('运动用品', 'Sporting goods'),
+        time: '17:10',
+        start: 0.23,
+        mins: 46,
+        km: 4.1,
+        steps: [L('昨天 ', 'Yesterday ') + '16:21', L('昨天 ', 'Yesterday ') + '19:40', L('今天 ', 'Today ') + '16:02'],
+        receiver: L('李**', 'Li **'),
+        routePath: 'M670 325L618 337Q596 342 591 320L569 225Q565 209 545 214L344 261Q332 264 328 247L308 164',
+      },
+      {
+        id: 'ZX2681035737',
+        from: L('宁波', 'Ningbo'),
+        to: L('杭州', 'Hangzhou'),
+        service: L('次日达', 'Next day'),
+        name: L('周师傅', 'Mr. Zhou'),
+        station: L('滨盛站', 'Binsheng'),
+        rating: '5.0',
+        destination: L('滨江区 · 滨盛路', 'Binjiang · Binsheng Rd'),
+        count: 1,
+        weight: '0.85 kg',
+        condition: L('已签收', 'Delivered'),
+        size: '27 × 19 × 12 cm',
+        product: L('书籍', 'Books'),
+        time: '14:16',
+        start: 1,
+        mins: 0,
+        km: 0,
+        steps: [L('昨天 ', 'Yesterday ') + '13:47', L('昨天 ', 'Yesterday ') + '15:36', L('今天 ', 'Today ') + '13:20'],
+        receiver: L('王**', 'Wang **'),
+        routePath: 'M640 323L588 335Q572 338 568 321L547 228Q544 215 529 218L407 246',
+      },
+    ];
+    $('.logo').innerHTML = logo(35);
+    $('.picker').insertAdjacentHTML('afterbegin', icon('cube', 18));
+    $('.picker').insertAdjacentHTML('beforeend', icon('down', 15));
+    $('.x').innerHTML = icon('close', 17);
+    let orders = createOrders();
+    function updateHeader() {
+      const brand = L('折线速递', 'Fold Express');
+      const title = L('运单追踪', 'Tracking');
+      document.title = brand + ' · ' + title;
+      $('#brand').textContent = brand;
+      $('.brand b').textContent = title;
+      $('footer > span:last-child').textContent = L('模拟运单 · 地图仅作示意', 'Demo shipment · Illustrative map');
+      $('.x').setAttribute('aria-label', L('关闭', 'Close'));
+      $('#choose').setAttribute('aria-label', L('切换模拟运单', 'Choose a demo shipment'));
+      $('#choose').innerHTML = orders
+        .map((o, i) => `<option value="${i}">${o.id} · ${o.from} → ${o.to}</option>`)
+        .join('');
+    }
+    const route = $('fold-route'),
+      eta = $('fold-eta'),
+      courier = $('fold-courier'),
+      parcel = $('fold-parcel'),
+      steps = $('fold-progress'),
+      bill = $('fold-waybill');
+    let o,
+      elapsed = 0,
+      done = false,
+      running = false,
+      prev = performance.now(),
+      previous = -1;
+    const notes = new Map(),
+      dialog = $('dialog'),
+      duration = 52000;
+    function setLanguage(lang) {
+      if (lang === language) return;
+      const index = $('#choose').selectedIndex;
+      const view = { x: route.x, y: route.y, z: route.z };
+      const draft = dialog.querySelector('textarea')?.value;
+      language = lang;
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      orders = createOrders();
+      updateHeader();
+      $('#choose').selectedIndex = index;
+      o = orders[index];
+      render(true);
+      Object.assign(route, view);
+      route.redraw();
+      $('.toast').style.opacity = 0;
+      if (dialog.open) {
+        show(activeAction);
+        if (draft !== undefined) dialog.querySelector('textarea').value = draft;
+      }
+    }
+    function render(all = false) {
+      let a = Math.min(1, elapsed / duration),
+        progress = o.start + (1 - o.start) * a,
+        finished = progress >= 1,
+        mins = Math.ceil(o.mins * (1 - a));
+      let d = {
+        ...o,
+        progress,
+        status: finished ? L('已签收', 'Delivered') : L('派送中', 'Out for delivery'),
+        distance: finished ? L('已送达', 'Delivered') : L('距收货点 ', '') + Math.max(0.1, o.km * (1 - a)).toFixed(1) + L(' km', ' km left'),
+      };
+      let note = finished ? L('今天 · 本人签收', 'Today · Signed in person') : L('今天 · 约 ' + mins + ' 分钟后送达', 'Today · In about ' + mins + ' min');
+      if (all || done !== finished) {
+        done = finished;
+        route.data = {
+          id: o.id,
+          routePath: o.routePath,
+          progress: d.progress,
+          distance: d.distance,
+          status: d.status,
+          destination: o.destination,
+        };
+        eta.data = { id: o.id, time: o.time, finished, caption: done ? L('签收时间', 'Delivered at') : L('预计送达', 'Estimated arrival'), note };
+        courier.data = { id: o.id, name: o.name, rating: o.rating, station: o.station };
+        parcel.data = {
+          id: o.id,
+          count: o.count,
+          weight: o.weight,
+          condition: done ? L('已签收', 'Delivered') : o.condition,
+        };
+        bill.data = { id: o.id, from: o.from, to: o.to, service: o.service };
+        steps.data = {
+          id: o.id,
+          finished,
+          current: done ? 3 : 2,
+          steps: [L('已揽收', 'Collected'), L('运输中', 'In transit'), L('派送中', 'Out for delivery'), done ? L('已签收', 'Delivered') : L('待签收', 'Pending')].map((label, i) => ({
+            label,
+            time: o.steps[i] || (done ? L('今天 ', 'Today ') + o.time : L('预计 ', 'ETA ') + o.time),
+          })),
+        };
+        if (done) running = false;
+        setControl();
+      } else {
+        route.move(progress, d.distance);
+        if (previous !== mins) eta.updateNote(note);
+      }
+      previous = mins;
+      let [h, m] = o.time.split(':').map(Number),
+        now = h * 60 + m - mins;
+      if (all || $('#updated').dataset.minute !== String(now)) {
+        $('#updated').dataset.minute = now;
+        $('#updated').textContent =
+          L('今天 ', 'Updated today at ') +
+          String(Math.floor(now / 60)).padStart(2, '0') +
+          ':' +
+          String(now % 60).padStart(2, '0') +
+          L(' 更新', '');
+      }
+    }
+    function setControl() {
+      let btn = $('#run');
+      btn.innerHTML = done
+        ? icon('replay', 16) + L('重新演示', 'Replay')
+        : running
+          ? icon('pause', 15) + L('暂停演示', 'Pause')
+          : icon('play', 15) + L('继续演示', 'Resume');
+      btn.setAttribute('aria-label', btn.textContent);
+      btn.title = btn.textContent;
+      btn.hidden = o.start === 1;
+      btn.style.display = btn.hidden ? 'none' : 'flex';
+    }
+    function choose(i) {
+      clearTimeout(timer);
+      $(".toast").style.opacity = 0;
+      o = orders[i];
+      elapsed = 0;
+      previous = -1;
+      running = !matchMedia('(prefers-reduced-motion: reduce)').matches && o.start < 1;
+      $('#order').textContent = o.id;
+      $('#choose').value = i;
+      render(true);
+    }
+    function tick(t) {
+      if (running && !dialog.open && !document.hidden) {
+        elapsed += Math.min(120, t - prev);
+        render();
+      }
+      prev = t;
+      requestAnimationFrame(tick);
+    }
+    $('#run').onclick = () => {
+      if (done) {
+        elapsed = 0;
+        running = true;
+        render(true);
+      } else running = !running;
+      setControl();
+    };
+    $('#choose').onchange = (e) => choose(+e.target.value);
+    let timer;
+    function toast(s) {
+      let el = $('.toast');
+      el.textContent = s;
+      el.style.opacity = 1;
+      clearTimeout(timer);
+      timer = setTimeout(() => (el.style.opacity = 0), 2250);
+    }
+    function modal(title, html) {
+      $('h2').textContent = title;
+      $('.content').innerHTML = html;
+      if (!dialog.open) dialog.showModal();
+    }
+    $('.x').onclick = () => dialog.close();
+    dialog.onclick = (e) => {
+      if (e.target === dialog) {
+        let b = dialog.getBoundingClientRect();
+        if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+          dialog.close();
+      }
+    };
+    const lines = (xs) =>
+      xs.map(([k, v]) => `<div class="line"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+    let activeAction;
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(o.id);
+      } catch {
+        let el = document.createElement('textarea');
+        el.value = o.id;
+        (dialog.open ? dialog : document.body).append(el);
+        el.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {}
+        el.remove();
+        if (!ok) {
+          show('manual-copy');
+          return;
+        }
+      }
+      dialog.close();
+      toast(L('已复制运单号', 'Tracking number copied'));
+    }
+    function show(action) {
+      if (action === 'copy') return copy();
+      activeAction = action;
+      if (action === 'manual-copy')
+        modal(L('复制运单号', 'Copy tracking number'), '<p>' + L('请选中号码复制', 'Select the number to copy it.') + '</p><strong>' + esc(o.id) + '</strong>');
+      if (action === 'history')
+        modal(
+          L('物流记录', 'Tracking history'),
+          lines(
+            [...steps.data.steps]
+              .reverse()
+              .map((s, i) => [
+                s.time,
+                [
+                  done ? L('包裹已由本人签收', 'Signed in person') : L('等待收件人签收', 'Awaiting signature'),
+                  o.station + ' · ' + o.name + L(' 开始派送', ' is on the way'),
+                  L(o.from + '分拨中心已发出', 'Departed ' + o.from + ' hub'),
+                  L(o.from + '营业点已揽收', 'Collected in ' + o.from),
+                ][i],
+              ]),
+          ),
+        );
+      if (action === 'parcel')
+        modal(
+          L('包裹详情', 'Parcel details'),
+          lines([
+            [L('物品', 'Contents'), o.product],
+            [L('件数', 'Items'), o.count + L(' 件', '')],
+            [L('总重量', 'Total weight'), o.weight],
+            [L('单件尺寸', 'Item dimensions'), o.size],
+            [L('当前状态', 'Status'), parcel.data.condition],
+            [L('配送服务', 'Service'), o.service],
+          ]),
+        );
+      if (action === 'waybill') {
+        modal(
+          L('电子面单', 'Shipping label'),
+          lines([
+            [L('发件地', 'Origin'), o.from],
+            [L('收件地', 'Destination'), o.to + L('市 · ', ' · ') + o.destination],
+            [L('收件人', 'Recipient'), o.receiver],
+            [L('运单号', 'Tracking number'), o.id],
+          ]) +
+            '<div style="height:78px;margin:19px auto">' +
+            barcode(o.id) +
+            '</div><button class="cta" id="copy">' + L('复制运单号', 'Copy tracking number') + '</button>',
+        );
+        $('#copy').onclick = copy;
+      }
+      if (action === 'call') {
+        modal(
+          L('联系配送员', 'Contact courier'),
+          lines([
+            [L('配送员', 'Courier'), o.name],
+            [L('配送站点', 'Station'), o.station],
+          ]) + '<p>' + L('演示模式仅模拟呼叫，不会拨打真实电话。', 'This is a simulation. No call will be placed.') + '</p><button class="cta" id="dial">' + L('模拟呼叫', 'Simulate call') + '</button>',
+        );
+        $('#dial').onclick = () => show('dial');
+      }
+      if (action === 'dial') {
+          modal(
+            L('正在模拟呼叫', 'Simulating call'),
+            '<p>' +
+              esc(o.name) +
+              ' · ' +
+              esc(o.station) +
+              '</p><button class="cta" id="hang">' + L('结束演示', 'End call') + '</button>',
+          );
+          $('#hang').onclick = () => dialog.close();
+      }
+      if (action === 'message') {
+        modal(
+          L('给' + o.name + '留言', 'Message ' + o.name),
+          '<p>' + L('仅保存在本次页面会话中，不会发给真实配送员。', 'Saved on this page only. No message will be sent.') + '</p><div class="chips">' +
+            (done ? [L('谢谢师傅', 'Thank you'), L('已收到', 'Received')] : [L('请放门口', 'Leave at the door'), L('到前请电话联系', 'Call before arrival'), L('请放前台', 'Leave at reception')])
+              .map((v) => '<button>' + v + '</button>')
+              .join('') +
+            '</div><textarea maxlength="120" aria-label="' + L('留言内容', 'Message') + '" placeholder="' + L('输入留言，最多 120 个字', 'Write up to 120 characters') + '"></textarea><button class="cta" id="save">' + L('保存留言', 'Save message') + '</button>',
+        );
+        let el = $('textarea');
+        el.value = notes.get(o.id) || '';
+        document
+          .querySelectorAll('.chips button')
+          .forEach((b) => (b.onclick = () => (el.value = b.textContent)));
+        $('#save').onclick = () => {
+          notes.set(o.id, el.value.trim());
+          dialog.close();
+          toast(el.value.trim() ? L('留言已保存在本页', 'Message saved on this page') : L('已清空留言', 'Message cleared'));
+        };
+      }
+    }
+    document.addEventListener('fold-action', (e) => show(e.detail.action));
+    updateHeader();
+    choose(0);
+    requestAnimationFrame(tick);
+  </script>
+<script>window.DawnLocale={set:l=>setLanguage(l)}</script><script>// In the collection the parent owns the language control.
+if(self===top){
+ const params=new URLSearchParams(location.search)
+ const langButton=document.createElement('button')
+ langButton.setAttribute('data-raw','')
+ langButton.style.cssText='position:fixed;bottom:12px;right:12px;z-index:999;cursor:pointer;border-radius:20px;padding:8px 13px;color:#fff;background:#171717de;border:1px solid #fff6;font:13px system-ui;box-shadow:0 3px 15px #0002'
+ if(!params.has('cover'))document.body.append(langButton)
+ function standaloneLanguage(l){
+  DawnLocale.set(l);langButton.textContent=l==='zh'?'EN':'中文'
+  langButton.onclick=()=>standaloneLanguage(l==='zh'?'en':'zh')
+ }
+ standaloneLanguage(params.get('lang')==='en'?'en':'zh')
+}
+</script></body>
+</html>

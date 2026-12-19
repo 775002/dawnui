@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>E-commerce &amp; Shopping</title>
+
+<style>
+/* Collection 13 · Commerce — studio tokens. Widgets read --cm-*. */
+:root{
+  --cm-ink:#141414; --cm-ink-2:#6b6862; --cm-ink-3:#a6a29a; --cm-brass:#b08a4a; --cm-ok:#3d7a53; --cm-err:#b23a2a;
+  --cm-display:"Bodoni 72","Bodoni 72 OS",Didot,serif; --cm-smallcaps:"Bodoni 72 Smallcaps","Bodoni 72",serif; --cm-text:Seravek,"Gill Sans","Segoe UI",sans-serif;
+  --play-bg:#ece9e3; --play-fg:#141414; --art-bg:#f4f2ee;
+}
+
+/* Collection 13 · Commerce — a photographic studio: a seamless paper sweep lit from above, products on white. */
+html{background:#e7e3dc}
+body{margin:0;min-height:100vh;color:#141414;font-family:var(--cm-text);background:radial-gradient(120% 60% at 50% 0%,#fbfaf7 0%,#efece6 40%,#e2ded6 100%) fixed}
+.studio{max-width:1460px;margin:0 auto;padding:30px clamp(14px,2.8vw,44px) 60px}
+.mast{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.mast h1{margin:0;font:400 54px/.9 var(--cm-display);letter-spacing:-.01em}
+.mast h1 i{font-size:.42em;letter-spacing:.2em;font-style:normal;font-family:var(--cm-smallcaps);color:#6b6862;margin-left:10px;vertical-align:.5em}
+.mast p{margin:0 0 6px;font:400 13px/1.5 var(--cm-text);color:#6b6862;max-width:420px}
+.mast .sp{flex:1}
+.mast small{font:400 12px var(--cm-text);color:#6b6862}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;grid-template-rows:310px 310px 300px 300px 400px;
+  grid-template-areas:
+   "wa wa wa wa wa wa wa su su su su su"
+   "wa wa wa wa wa wa wa st st st st st"
+   "ca ca ca ca en en en en fi fi fi fi"
+   "ca ca ca ca de de de de pw pw pw pw"
+   "co co co co co co co co re re re re"}
+.bento>*{min-width:0;min-height:0}
+cm-watch{grid-area:wa}cm-summary{grid-area:su}cm-stock{grid-area:st}cm-cart{grid-area:ca}cm-engrave{grid-area:en}cm-fit{grid-area:fi}cm-delivery{grid-area:de}cm-pricewatch{grid-area:pw}cm-compare{grid-area:co}cm-reviews{grid-area:re}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:620px 310px 300px 300px 300px 400px 420px;
+    grid-template-areas:"wa wa wa wa wa wa" "su su su st st st" "ca ca ca en en en" "ca ca ca fi fi fi" "de de de pw pw pw" "co co co co co co" "re re re re re re"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  cm-watch{height:880px}cm-summary{height:330px}cm-stock{height:330px}cm-cart{height:480px}cm-engrave{height:340px}cm-fit{height:330px}cm-delivery{height:320px}cm-pricewatch{height:300px}cm-compare{height:520px}cm-reviews{height:560px}
+  .mast h1{font-size:40px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="E-commerce &amp; Shopping" data-zh-document-title="电商购物">
+<div class="studio">
+  <header class="mast"><h1>Meridian<i>automatic</i></h1><p>A three-hand automatic, configured by you and rendered live. The dial keeps your local time; turn it over to see the movement.</p><span class="sp"></span><small title="Product, prices, stock, reviews and price history are simulated">Demo shop · nothing is sold</small></header>
+  <main class="bento">
+    <cm-watch></cm-watch><cm-summary></cm-summary><cm-stock></cm-stock><cm-cart></cm-cart><cm-engrave></cm-engrave>
+    <cm-fit></cm-fit><cm-delivery></cm-delivery><cm-pricewatch></cm-pricewatch><cm-compare></cm-compare><cm-reviews></cm-reviews>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"automatic": "自动机械", "A three-hand automatic, configured by you and rendered live. The dial keeps your local time; turn it over to see the movement.": "自定义三针自动机械表并实时预览。表盘显示当地时间，翻转即可查看机芯。", "Demo shop · nothing is sold": "商店演示 · 无实际销售", "Product, prices, stock, reviews and price history are simulated": "商品、价格、库存、评论与历史价格均为模拟内容", "SAPPHIRE · WATER RESISTANT 100 M · CAL. M-21 · Nº 0482": "蓝宝石镜面 · 防水 100 米 · M-21 机芯 · 编号 0482", "MERIDIAN · 28 JEWELS": "MERIDIAN · 28 钻", "SAPPHIRE · 100 M · Nº 0482": "蓝宝石镜面 · 防水 100 米 · 编号 0482", "Dial": "表盘", "Movement": "机芯", "{0:n} mm automatic · {1}": "{0} 毫米自动机械表 · {1}", "case": "表壳", "Steel": "精钢", "Midnight": "午夜蓝", "strap": "表带", "Calf leather": "小牛皮", "size": "尺寸", "{0:n} mm": "{0} 毫米", "{0:n} cm": "{0} 厘米", "Showing your local time ·": "当前当地时间 ·", "{0} {1:n} millimetre watch, {2} dial, {3}": "{0} {1} 毫米腕表，{2}表盘，{3}表带", "Caseback showing the automatic movement": "透明底盖展示自动机芯", "Yellow gold": "黄金", "Black DLC": "黑色 DLC", "{0} dial": "{0}表盘", "Salmon": "鲑鱼粉", "Ivory": "象牙白", "Forest": "森林绿", "Onyx": "缟玛瑙黑", "Milanese mesh": "米兰编织钢带", "FKM rubber": "氟橡胶", "your meridian": "你的 Meridian", "Meridian automatic": "Meridian 自动机械表", "included": "已包含", "or {0}/month": "或每月 {0}", "{0:n} months · {1:n} % APR": "{0} 期 · 年利率 {1}%", "In stock · ships in 1–2 days": "有现货 · 1–2 天发货", "made to order": "按单制作", "Made to order · ships in about 3 weeks": "按单制作 · 约 3 周发货", "+3 weeks": "加 3 周", "Add to bag": "加入购物袋", "Save to wishlist": "加入愿望清单", "in boutiques": "门店库存", "{0:n} available": "有 {0} 件库存", "Reserve": "预留", "none in stock": "无库存", "Notify me": "到货通知", "Online warehouse": "线上仓库", "held ·": "已预留 ·", "bag": "购物袋", "{0:n} item": "{0} 件", "{0:n} items": "{0} 件", "Spare strap": "备用表带", "Quick-release, {0:n} mm": "快拆式，{0} 毫米", "{0} more for free express delivery": "再买 {0} 即可享受免费加急配送", "Free express delivery unlocked": "已享受免费加急配送", "Total incl. VAT": "总计（含增值税）", "Decrease quantity": "减少数量", "Increase quantity": "增加数量", "Promo code": "优惠码", "Your bag is empty": "购物袋为空", "“{0}” isn’t a valid code": "“{0:raw}”不是有效的优惠码", "{0} applied · {1}": "已使用 {0} · {1}", "{0} needs {1} in the bag — {2} to go": "{0} 要求购物袋满 {1}，还差 {2}", "{0} removed — bag is under {1}": "已移除 {0}，购物袋金额不足 {1}", "€100 off orders over €2,000": "订单满 €2,000 减 €100", "engraving": "刻字", "YOUR WORDS HERE": "你的刻字", "your words": "输入刻字", "Caseback preview": "底盖预览", "Engraving text": "刻字内容", "Engraving · “{0}”": "刻字 · “{0:raw}”", "· engraved “{0}”": "· 刻字“{0:raw}”", "fit": "上腕效果", "drawn to scale": "按比例绘制", "flat top {0:n} mm · lug to lug {1:n} mm": "腕部平面 {0} 毫米 · 表耳间距 {1} 毫米", "wrist circumference": "手腕周长", "{0:n} mm sits within your wrist.": "{0} 毫米款在腕宽内。", "{0:n} mm would also fit.": "{0} 毫米款也适合。", "Choose {0}": "选择{0}", "{0:n} millimetre case on a {1:n} centimetre wrist: {2}": "{0} 毫米表壳佩戴在周长 {1} 厘米的手腕上：{2}", "fits": "适合", "lugs overhang": "表耳超出腕宽", "Lugs overhang by {0:n} mm.": "表耳超出腕宽 {0} 毫米。", "We suggest {0:n} mm.": "建议选择 {0} 毫米款。", "{0:n} mm selected": "已选择 {0} 毫米款", "Wrist circumference in centimetres": "手腕周长（厘米）", "delivery": "配送", "from stock": "现货发货", "Express courier": "加急快递", "Arrives {0}": "预计 {0} 送达", "Standard, tracked": "标准快递（可追踪）", "Free": "免费", "Collect": "自提", "Ready {0}": "预计 {0} 可取", "Gift presentation": "礼品包装", "Delivery method": "配送方式", "price watch": "价格追踪", "last {0:n} days": "过去 {0} 天", "low {0}": "最低 {0}", "Alert off": "提醒关闭", "Alert on": "提醒开启", "at or under {0} on {1:n} of {2:n} days": "过去 {2} 天有 {1} 天价格不高于 {0}", "Price history, low {0}, alert at {1}": "历史价格，最低 {0}，提醒价 {1}", "Price alert": "价格提醒", "compare editions": "款式对比", "weights computed from metal and strap": "重量按表壳材质和表带估算", "Classic": "经典款", "Heritage": "传承款", "Nocturne": "夜曲款", "weight": "重量", "price": "价格", "your configuration": "你的配置", "owners say": "买家评价", "{0:n}% recommend": "{0}% 推荐", "{0:n} ratings": "{0} 条评分", "Most helpful": "最有帮助", "Newest": "最新", "✓ verified": "✓ 已验证购买", "Helpful": "有帮助", "No reviews with this rating yet.": "此星级暂无评价。", "{0:n} stars, {1:n} ratings": "{0} 星，{1} 人评分", "Caseback is the best part": "最喜欢底盖", "I flip it over more than I check the time. The balance wheel is mesmerising.": "我翻过来看机芯比看时间还勤。摆轮太迷人了。", "39 mm is right for small wrists": "小手腕适合 39 毫米款", "15.5 cm wrist — 39 fits perfectly, 41 felt large in store.": "我手腕周长 15.5 厘米，39 毫米刚刚好，在店里试戴时觉得 41 毫米偏大。", "Dial changes with every light": "表盘随光线变化", "The sunburst goes from navy to almost black. Keeps +3 s/day on my winder.": "太阳纹从海军蓝变到近乎黑色。放在摇表器上，每天快 3 秒。", "Engraving came out crisp": "刻字很清晰", "Ordered with initials and a date. Arrived in 9 days, beautifully packed.": "刻了姓名缩写和日期，9 天收到，包装漂亮。", "Beautiful, a little heavy": "好看，不过有点重", "Gold case is noticeably weightier than steel. Leather strap needed a week to soften.": "金表壳明显比精钢重。皮表带戴了一周才变软。", "Date change is slow": "日期跳转较慢", "Date creeps over about 40 minutes around midnight — normal for this calibre, but worth knowing.": "日期在午夜前后大约用 40 分钟慢慢换过去。这款机芯本来如此，提前知道比较好。", "Gold": "黄金", "Letters, numbers and . , & ’ - / only": "仅支持拉丁字母、数字及 . , & ’ - / 符号", "Lisbon · Chiado": "里斯本 · 希亚多", "Paris · Rue Saint-Honoré": "巴黎 · 圣奥诺雷街", "Milan · Brera": "米兰 · 布雷拉", "London · Mayfair": "伦敦 · 梅费尔", "Lisbon Chiado": "里斯本希亚多门店", "· made to order": "· 按单制作"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 13 · Commerce — studio product kit.
+ * A configurable three-hand mechanical watch rendered entirely in SVG:
+ * case metals, sunburst dials, applied indices, dauphine hands, date window,
+ * small seconds, crown, three straps; and an exhibition caseback with a
+ * decorated movement (Geneva stripes, jewels, balance wheel, rotor).
+ * Every render takes an id prefix so several watches can share a shadow root.
+ */
+(function () {
+  const INK = '#141414', BRASS = '#b08a4a';
+  const METALS = {
+    steel: { name: 'Steel', stops: ['#fbfbfb', '#d9dadc', '#8e9196', '#e9eaec', '#7b7e83'], edge: '#5d6064', price: 0 },
+    gold: { name: 'Yellow gold', stops: ['#fff3c9', '#ecd08a', '#a87a2d', '#f3dd9c', '#8d6423'], edge: '#6f4e18', price: 2400 },
+    dlc: { name: 'Black DLC', stops: ['#6b6d70', '#3a3b3d', '#121213', '#4a4b4e', '#0c0c0d'], edge: '#000', price: 450 },
+  };
+  const DIALS = {
+    midnight: { name: 'Midnight', c: ['#2b4a7a', '#14243f', '#0b1426'], ink: '#e9edf5' },
+    salmon: { name: 'Salmon', c: ['#f6cdb6', '#e9a98b', '#c98067'], ink: '#3a2018' },
+    ivory: { name: 'Ivory', c: ['#fbf7ee', '#efe7d6', '#d9cdb5'], ink: '#1d1d1d' },
+    forest: { name: 'Forest', c: ['#3f6b4f', '#22412f', '#13281b'], ink: '#eef2ea' },
+    onyx: { name: 'Onyx', c: ['#3b3b3d', '#1a1a1b', '#070707'], ink: '#efefef' },
+  };
+  const STRAPS = { leather: { name: 'Calf leather', price: 0 }, mesh: { name: 'Milanese mesh', price: 220 }, rubber: { name: 'FKM rubber', price: 90 } };
+  const BASE = 3150;
+  const price = (c) => BASE + METALS[c.case].price + STRAPS[c.strap].price + (c.size === 41 ? 150 : 0) + (c.engraving ? 120 : 0);
+  const fmt = (n) => `€${Math.round(n).toLocaleString('en-US')}`;
+
+  function metalGrad(id, m, x1 = 0, y1 = 0, x2 = 1, y2 = 1) { const s = METALS[m].stops; return `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${s.map((c, i) => `<stop offset="${(i / (s.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`; }
+  function strap(P, c, R) {
+    const w = R * 0.86, top = -R - 6, len = 150;
+    if (c.strap === 'leather') return `<g><path d="M${-w / 2} ${top}l4 ${-len}h${w - 8}l4 ${len}z" fill="url(#${P}lea)"/><path d="M${-w / 2 + 6} ${top}l3.4 ${-len}M${w / 2 - 6} ${top}l-3.4 ${-len}" stroke="#e8d6b8" stroke-opacity=".7" stroke-width="1" stroke-dasharray="3 2.4" fill="none"/></g><g transform="scale(1 -1)"><path d="M${-w / 2} ${top}l4 ${-len}h${w - 8}l4 ${len}z" fill="url(#${P}lea)"/><path d="M${-w / 2 + 6} ${top}l3.4 ${-len}M${w / 2 - 6} ${top}l-3.4 ${-len}" stroke="#e8d6b8" stroke-opacity=".7" stroke-width="1" stroke-dasharray="3 2.4" fill="none"/>${[40, 58, 76].map((y) => `<ellipse cx="0" cy="${-R - y - 20}" rx="2.6" ry="1.8" fill="#2a1a10"/>`).join('')}</g>`;
+    if (c.strap === 'mesh') return `<path d="M${-w / 2} ${top}v${-len}h${w}v${len}z" fill="url(#${P}mesh)"/><path d="M${-w / 2} ${-top}v${len}h${w}v${-len}z" fill="url(#${P}mesh)"/><rect x="${-w / 2 - 1}" y="${-top + 60}" width="${w + 2}" height="16" rx="2" fill="url(#${P}m)"/>`;
+    return `<path d="M${-w / 2} ${top}l3 ${-len}h${w - 6}l3 ${len}z" fill="#1c1c1e"/><path d="M${-w / 2} ${-top}l3 ${len}h${w - 6}l3 ${-len}z" fill="#1c1c1e"/>${[...Array(9)].map((_, i) => `<rect x="${-w / 2 + 8}" y="${top - 22 - i * 13}" width="${w - 16}" height="3.4" rx="1.7" fill="#0c0c0d"/><rect x="${-w / 2 + 8}" y="${-top + 18 + i * 13}" width="${w - 16}" height="3.4" rx="1.7" fill="#0c0c0d"/>`).join('')}`;
+  }
+  /** Front view. Returns {defs, body}; hands carry classes hh/mh/sh for animation. viewBox suggestion: -120 -160 240 320 */
+  function front(c, P = 'w', opt = {}) {
+    const R = c.size === 41 ? 80 : 76, d = DIALS[c.dial], m = METALS[c.case];
+    let defs = metalGrad(`${P}m`, c.case) + metalGrad(`${P}mr`, c.case, 1, 0, 0, 1)
+      + `<radialGradient id="${P}dial" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="${d.c[0]}"/><stop offset=".6" stop-color="${d.c[1]}"/><stop offset="1" stop-color="${d.c[2]}"/></radialGradient>`
+      + `<linearGradient id="${P}lea" x1="0" x2="1"><stop offset="0" stop-color="#4a2c1a"/><stop offset=".5" stop-color="#6b4026"/><stop offset="1" stop-color="#3e2415"/></linearGradient>`
+      + `<pattern id="${P}mesh" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${m.stops[2]}"/><path d="M0 4L4 0" stroke="${m.stops[0]}" stroke-width="1.2" opacity=".8"/><path d="M0 0L4 4" stroke="${m.stops[4]}" stroke-width=".6" opacity=".6"/></pattern>`
+      + `<radialGradient id="${P}glass" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+      + `<filter id="${P}sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1" flood-opacity=".45"/></filter>`;
+    let b = strap(P, c, R);
+    // lugs
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => (b += `<path d="M${sx * R * 0.42} ${sy * R * 0.75}L${sx * R * 0.46} ${sy * (R + 14)}L${sx * R * 0.3} ${sy * (R + 14)}L${sx * R * 0.22} ${sy * R * 0.85}Z" fill="url(#${P}m)" stroke="${m.edge}" stroke-width=".5"/>`));
+    // crown
+    b += `<g transform="translate(${R + 3} 0)"><rect x="0" y="-4" width="5" height="8" fill="url(#${P}mr)"/><rect x="4" y="-9" width="9" height="18" rx="2" fill="url(#${P}m)" stroke="${m.edge}" stroke-width=".5"/>${[...Array(7)].map((_, i) => `<line x1="5" x2="12" y1="${-7 + i * 2.3}" y2="${-7 + i * 2.3}" stroke="${m.edge}" stroke-width=".5" opacity=".6"/>`).join('')}</g>`;
+    // case + bezel
+    b += `<circle r="${R + 2}" fill="${m.edge}" opacity=".5"/><circle r="${R}" fill="url(#${P}m)"/><circle r="${R - 5}" fill="url(#${P}mr)"/><circle r="${R - 8}" fill="${m.edge}" opacity=".6"/>`;
+    // dial
+    const Rd = R - 9; b += `<circle r="${Rd}" fill="url(#${P}dial)"/>`;
+    for (let i = 0; i < 90; i++) { const a0 = (i / 90) * Math.PI * 2, a1 = ((i + 0.5) / 90) * Math.PI * 2; b += `<path d="M0 0L${(Math.sin(a0) * Rd).toFixed(1)} ${(-Math.cos(a0) * Rd).toFixed(1)}L${(Math.sin(a1) * Rd).toFixed(1)} ${(-Math.cos(a1) * Rd).toFixed(1)}Z" fill="#fff" opacity="${i % 2 ? 0.035 : 0}"/>`; }
+    // minute track
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; if (i % 5) b += `<line x1="${(Math.sin(a) * (Rd - 3)).toFixed(2)}" y1="${(-Math.cos(a) * (Rd - 3)).toFixed(2)}" x2="${(Math.sin(a) * (Rd - 6.5)).toFixed(2)}" y2="${(-Math.cos(a) * (Rd - 6.5)).toFixed(2)}" stroke="${d.ink}" stroke-width=".7" opacity=".75"/>`; }
+    // applied indices (skip 3 for date, 6 for small seconds)
+    for (let i = 0; i < 12; i++) { if (i === 3 || i === 6) continue; const a = (i / 12) * 360, dbl = i === 0; b += `<g transform="rotate(${a})" filter="url(#${P}sh)">${dbl ? `<rect x="-5" y="${-Rd + 7}" width="3.6" height="15" rx=".6" fill="url(#${P}m)"/><rect x="1.4" y="${-Rd + 7}" width="3.6" height="15" rx=".6" fill="url(#${P}m)"/>` : `<rect x="-1.8" y="${-Rd + 7}" width="3.6" height="13" rx=".6" fill="url(#${P}m)"/><rect x="-.7" y="${-Rd + 8.5}" width="1.4" height="9" fill="#f4f1de" opacity=".9"/>`}</g>`; }
+    // brand-free wordmark: model name in Bodoni small caps
+    b += `<text y="${-Rd * 0.42}" text-anchor="middle" style="font:400 9.5px 'Bodoni 72 Smallcaps','Bodoni 72',serif;letter-spacing:.28em;fill:${d.ink}">MERIDIAN</text><text y="${-Rd * 0.42 + 9}" text-anchor="middle" style="font:italic 400 5.6px 'Bodoni 72',serif;letter-spacing:.1em;fill:${d.ink};opacity:.75">automatic</text>`;
+    // date window at 3
+    b += `<g transform="translate(${Rd - 21} 0)"><rect x="-7" y="-5.5" width="14" height="11" rx="1" fill="url(#${P}m)"/><rect x="-5.6" y="-4.4" width="11.2" height="8.8" fill="#f7f5ee"/><text class="dt" y="3.2" text-anchor="middle" style="font:400 8px 'Bodoni 72',serif;fill:#111">${opt.date || new Date().getDate()}</text></g>`;
+    // small seconds at 6
+    const ss = Rd * 0.26, sy = Rd * 0.48; b += `<g transform="translate(0 ${sy})"><circle r="${ss}" fill="${d.c[2]}" opacity=".45"/>${[...Array(12)].map((_, i) => `<line x1="0" y1="${-ss + 1}" x2="0" y2="${-ss + (i % 3 ? 3 : 5)}" stroke="${d.ink}" stroke-width=".6" transform="rotate(${i * 30})"/>`).join('')}<g class="sh"><line y1="3" y2="${-ss + 2}" stroke="${opt.accent || '#c2452d'}" stroke-width=".9"/><circle r="1.6" fill="url(#${P}m)"/></g></g>`;
+    // hands: dauphine with lume
+    b += `<g class="hh" filter="url(#${P}sh)"><path d="M0 ${Rd * 0.14}L-4 0L0 ${-Rd * 0.58}L4 0Z" fill="url(#${P}mr)"/><path d="M0 -8L-1.2 -6L0 ${-Rd * 0.5}L1.2 -6Z" fill="#f4f1de" opacity=".9"/></g>`;
+    b += `<g class="mh" filter="url(#${P}sh)"><path d="M0 ${Rd * 0.16}L-3.4 0L0 ${-Rd * 0.86}L3.4 0Z" fill="url(#${P}mr)"/><path d="M0 -8L-1 -6L0 ${-Rd * 0.76}L1 -6Z" fill="#f4f1de" opacity=".9"/></g>`;
+    b += `<circle r="4" fill="url(#${P}m)"/><circle r="1.4" fill="${m.edge}"/>`;
+    // crystal reflection
+    b += `<circle r="${Rd}" fill="url(#${P}glass)" pointer-events="none"/><path d="M${-Rd * 0.72} ${-Rd * 0.45}A${Rd} ${Rd} 0 0 1 ${Rd * 0.2} ${-Rd * 0.85}" stroke="#fff" stroke-opacity=".22" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    return { defs, body: b, R };
+  }
+  /** Exhibition caseback; movement parts carry classes bal (balance), rot (rotor), esc (escape wheel). */
+  function back(c, P = 'b', engraving = '') {
+    const R = c.size === 41 ? 80 : 76, m = METALS[c.case];
+    let defs = metalGrad(`${P}m`, c.case) + metalGrad(`${P}mr`, c.case, 1, 0, 0, 1)
+      + `<pattern id="${P}cg" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="9" height="9" fill="#d2ccbd"/><rect width="9" height="4.5" fill="#ece8dd"/></pattern>`
+      + `<radialGradient id="${P}sap" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#9fb4ff" stop-opacity=".08"/></radialGradient>`
+      + `<linearGradient id="${P}lea" x1="0" x2="1"><stop offset="0" stop-color="#3e2415"/><stop offset=".5" stop-color="#5a3520"/><stop offset="1" stop-color="#3a2213"/></linearGradient>`
+      + `<pattern id="${P}mesh" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${m.stops[2]}"/><path d="M0 4L4 0" stroke="${m.stops[0]}" stroke-width="1.2" opacity=".8"/><path d="M0 0L4 4" stroke="${m.stops[4]}" stroke-width=".6" opacity=".6"/></pattern>`
+      + `<linearGradient id="${P}rot" x1="0" x2="1"><stop offset="0" stop-color="#b9b3a3"/><stop offset=".5" stop-color="#efe9da"/><stop offset="1" stop-color="#a59f8f"/></linearGradient>`;
+    let b = strap(P, c, R);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => (b += `<path d="M${sx * R * 0.42} ${sy * R * 0.75}L${sx * R * 0.46} ${sy * (R + 14)}L${sx * R * 0.3} ${sy * (R + 14)}L${sx * R * 0.22} ${sy * R * 0.85}Z" fill="url(#${P}m)" stroke="${m.edge}" stroke-width=".5"/>`));
+    b += `<circle r="${R + 2}" fill="${m.edge}" opacity=".5"/><circle r="${R}" fill="url(#${P}m)"/><circle r="${R - 6}" fill="url(#${P}mr)"/>`;
+    const Rw = R - 20;
+    // engraving ring text
+    b += `<path id="${P}ring" d="M0 ${R - 13}A${R - 13} ${R - 13} 0 1 1 0.01 ${R - 13}" fill="none"/><text style="font:400 6.4px 'Bodoni 72 Smallcaps','Bodoni 72',serif;letter-spacing:.22em;fill:${m.edge};opacity:.85"><textPath href="#${P}ring" startOffset="50%" text-anchor="middle" class="eng" ${engraving ? 'data-i18n-ignore' : ''}>${(engraving || 'SAPPHIRE · WATER RESISTANT 100 M · CAL. M-21 · Nº 0482').toUpperCase()}</textPath></text>`;
+    // movement plate with Geneva stripes
+    b += `<circle r="${Rw}" fill="url(#${P}cg)"/><circle r="${Rw}" fill="none" stroke="#8a8474" stroke-width="1"/>`;
+    // gear train: gilt wheels with crossings, partly under the bridges
+    const wheel = (x, y, r, sp, teeth) => { let g = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${r}" fill="none" stroke="#c9a25b" stroke-width="${Math.max(1.2, r * 0.12)}"/>`; for (let i = 0; i < sp; i++) g += `<line x1="0" y1="0" x2="0" y2="${-r}" stroke="#c9a25b" stroke-width="${Math.max(1, r * 0.1)}" transform="rotate(${i * 360 / sp})"/>`; g += `<circle r="${r + 1.2}" fill="none" stroke="#a8823f" stroke-width="1" stroke-dasharray="${(Math.PI * 2 * (r + 1.2) / teeth / 2).toFixed(2)}"/><circle r="${Math.max(1.6, r * 0.18)}" fill="#d3b26a"/></g>`; return g; };
+    b += wheel(Rw * 0.05, -Rw * 0.05, Rw * 0.3, 4, 64) + wheel(Rw * 0.42, Rw * 0.1, Rw * 0.2, 4, 48) + wheel(Rw * 0.4, Rw * 0.48, Rw * 0.13, 3, 36) + wheel(-Rw * 0.18, Rw * 0.18, Rw * 0.11, 3, 30);
+    // bridges outlines + screws
+    b += `<path d="M${-Rw * 0.9} ${-Rw * 0.1}Q${-Rw * 0.3} ${-Rw * 0.6} ${Rw * 0.5} ${-Rw * 0.55}L${Rw * 0.62} ${-Rw * 0.2}Q${0} ${-Rw * 0.05} ${-Rw * 0.8} ${Rw * 0.25}Z" fill="none" stroke="#8a8474" stroke-width=".8"/>`;
+    [[-Rw * 0.62, -Rw * 0.12], [Rw * 0.45, -Rw * 0.42], [-Rw * 0.2, Rw * 0.55], [Rw * 0.55, Rw * 0.35]].forEach(([x, y]) => (b += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="3" fill="#2b3a8a"/><line x1="-2.4" x2="2.4" stroke="#0c1440" stroke-width=".8"/></g>`));
+    // jewels
+    [[-Rw * 0.35, -Rw * 0.3], [Rw * 0.1, -Rw * 0.38], [Rw * 0.3, Rw * 0.08], [-Rw * 0.1, Rw * 0.25], [0, 0]].forEach(([x, y]) => (b += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="3.2" fill="#d3b26a"/><circle r="1.8" fill="#b0121f"/><circle r=".6" cx="-.5" cy="-.5" fill="#ff8a8a"/></g>`));
+    // escape wheel
+    const ex = Rw * 0.18, ey = Rw * 0.45; b += `<g transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)})"><g class="esc">${[...Array(15)].map((_, i) => `<path d="M0 -6.5L1.4 -8.6L-0.2 -6.4Z" fill="#7b7466" transform="rotate(${i * 24})"/>`).join('')}<circle r="6.6" fill="none" stroke="#7b7466" stroke-width="1"/><circle r="1.4" fill="#b0121f"/></g></g>`;
+    // balance wheel + hairspring
+    const bx = -Rw * 0.42, by = Rw * 0.4, br = Rw * 0.26; let spiral = 'M0 0'; for (let t = 0; t < 26; t += 0.3) { const rr = 1.5 + t * (br * 0.65 / 26); spiral += `L${(Math.cos(t) * rr).toFixed(2)} ${(Math.sin(t) * rr).toFixed(2)}`; }
+    b += `<g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><path d="${spiral}" fill="none" stroke="#3a5bd6" stroke-width=".45" opacity=".9"/><g class="bal"><circle r="${br}" fill="none" stroke="#c9a25b" stroke-width="3"/>${[0, 120, 240].map((a) => `<line x1="0" y1="0" x2="0" y2="${-br}" stroke="#c9a25b" stroke-width="1.6" transform="rotate(${a})"/>`).join('')}${[30, 90, 150, 210, 270, 330].map((a) => `<circle cx="0" cy="${-br}" r="1.2" fill="#e8d29a" transform="rotate(${a})"/>`).join('')}</g><circle r="2.4" fill="#d3b26a"/><circle r="1.3" fill="#b0121f"/></g>`;
+    b += `<path d="M${(bx - br * 0.3).toFixed(1)} ${(by - br * 0.2).toFixed(1)}L${(-Rw * 0.95).toFixed(1)} ${(Rw * 0.05).toFixed(1)}A${Rw} ${Rw} 0 0 0 ${(-Rw * 0.75).toFixed(1)} ${(Rw * 0.62).toFixed(1)}L${(bx + br * 0.2).toFixed(1)} ${(by + br * 0.25).toFixed(1)}Z" fill="url(#${P}cg)" stroke="#8a8474" stroke-width=".8" opacity=".95"/><g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})"><circle r="3.4" fill="#d3b26a"/><circle r="1.9" fill="#b0121f"/></g><circle cx="${(-Rw * 0.82).toFixed(1)}" cy="${(Rw * 0.33).toFixed(1)}" r="2.6" fill="#2b3a8a"/>`;
+    // rotor (half moon) with engraving
+    b += `<g class="rot"><path d="M${-Rw + 2} 0A${Rw - 2} ${Rw - 2} 0 0 1 ${Rw - 2} 0L${Rw * 0.2} 0A${Rw * 0.2} ${Rw * 0.2} 0 0 0 ${-Rw * 0.2} 0Z" fill="url(#${P}rot)" opacity=".94"/><path d="M${-Rw * 0.82} -3A${Rw * 0.82} ${Rw * 0.82} 0 0 1 ${Rw * 0.82} -3" fill="none" stroke="#8a8474" stroke-width=".5" stroke-dasharray="1 2"/><text y="${-Rw * 0.52}" text-anchor="middle" style="font:400 6px 'Bodoni 72 Smallcaps','Bodoni 72',serif;letter-spacing:.25em;fill:#5f5a4e">MERIDIAN · 28 JEWELS</text><circle r="${Rw * 0.12}" fill="#d9d4c7" stroke="#8a8474" stroke-width=".6"/></g>`;
+    // sapphire
+    b += `<circle r="${Rw}" fill="url(#${P}sap)" pointer-events="none"/>`;
+    return { defs, body: b, R };
+  }
+  const svgWatch = (c, P, opt) => { const w = front(c, P, opt); return `<defs>${w.defs}</defs>${w.body}`; };
+  const STUDIO = `radial-gradient(130% 90% at 50% 0%,#ffffff 0%,#f4f2ee 45%,#e4e0d9 100%)`;
+  const CSS = `
+:host{--ink:var(--cm-ink,${INK});--ink2:var(--cm-ink-2,#6b6862);--ink3:var(--cm-ink-3,#a6a29a);--brass:var(--cm-brass,${BRASS});--rule:var(--cm-rule,rgba(20,20,20,.1));--ok:var(--cm-ok,#3d7a53);--err:var(--cm-err,#b23a2a);
+  --fd:var(--cm-display,"Bodoni 72","Bodoni 72 OS",Didot,serif);--fs:var(--cm-smallcaps,"Bodoni 72 Smallcaps","Bodoni 72",serif);--fb:var(--cm-text,Seravek,"Gill Sans","Segoe UI",sans-serif);
+  color:var(--ink);font:400 13px/1.4 var(--fb);--bw-state-bg:rgba(250,249,246,.94);--bw-state-fg:var(--ink);--bw-focus:var(--brass);--bw-state-font:var(--fb);--bw-state-radius:14px}
+.bw-surface{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;overflow:hidden;background:${STUDIO};box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(20,20,20,.05),0 30px 50px -36px rgba(60,50,30,.45)}
+.hd{display:flex;align-items:baseline;gap:10px;flex:none}
+.hd .t{font:400 13px/1 var(--fs);letter-spacing:.2em;text-transform:lowercase}
+.hd .sp{flex:1}.hd .m{font:400 12px/1 var(--fb);color:var(--ink2)}
+.v{font-family:var(--fd);font-variant-numeric:lining-nums tabular-nums;line-height:1}
+.lab{font:400 11px/1.2 var(--fs);letter-spacing:.18em;text-transform:lowercase;color:var(--ink2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 20px;border-radius:20px;font:500 13px/1 var(--fb);letter-spacing:.02em;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(20,20,20,.25);transition:background .2s,color .2s,transform .15s}
+.btn:hover{background:var(--ink);color:#fff}.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:#fff;box-shadow:none}.btn.pri:hover{background:#000}
+.btn:disabled{opacity:.4;pointer-events:none}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1px rgba(20,20,20,.15),inset 0 1px 2px rgba(255,255,255,.6);transition:box-shadow .2s,transform .2s}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
+.sw button:hover{transform:scale(1.08)}
+.chip{display:inline-flex;height:30px;align-items:center;padding:0 12px;border-radius:15px;font:400 12px var(--fb);box-shadow:inset 0 0 0 1px rgba(20,20,20,.18)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+`;
+  const swatch = (kind, k) => kind === 'case' ? `linear-gradient(135deg,${METALS[k].stops.join(',')})` : kind === 'dial' ? `radial-gradient(circle at 40% 35%,${DIALS[k].c.join(',')})` : k === 'leather' ? 'linear-gradient(90deg,#4a2c1a,#6b4026,#3e2415)' : k === 'mesh' ? 'repeating-linear-gradient(45deg,#cfd1d4 0 2px,#8e9196 2px 4px)' : 'repeating-linear-gradient(0deg,#1c1c1e 0 5px,#0c0c0d 5px 7px)';
+  window.ComArt = { INK, BRASS, METALS, DIALS, STRAPS, BASE, price, fmt, front, back, svgWatch, swatch, CSS, STUDIO };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-watch",
+  "name": "Watch Configurator",
+  "category": "Device control",
+  "summary": "The product as the hero: a three-hand automatic drawn in full — case metal, sunburst dial, applied indices, date and small seconds — keeping your real local time with a mechanical 6-beat seconds hand. Choose metal, dial, strap and size and the watch re-renders in place. Turn it over to see the movement through the sapphire caseback: the balance wheel oscillates, the escape wheel ticks, and you can flick the rotor to wind it. Tilt follows the pointer, moving the crystal’s reflection.",
+  "preview": [720, 620],
+  "props": {
+    "config": {"type": "{case:'steel'|'gold'|'dlc', dial:'midnight'|'salmon'|'ivory'|'forest'|'onyx', strap:'leather'|'mesh'|'rubber', size:39|41, engraving}", "desc": "Configuration"},
+    "side": {"type": "'front'|'back'", "desc": "Side shown"}
+  },
+  "events": {"configchange": "{case?|dial?|strap?|size?}", "flip": "{side}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<cm-watch></cm-watch>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  class Watch extends BW.Widget {
+    static tag = 'cm-watch';
+    static defaults = { config: { case: 'steel', dial: 'midnight', strap: 'leather', size: 39, engraving: '' }, side: 'front' };
+    static styles = A.CSS + `
+.bw-surface{padding:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr)}
+.stage{position:relative;min-height:0;perspective:1200px;overflow:hidden}
+.stage::after{content:"";position:absolute;left:18%;right:18%;bottom:5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,15,.32),transparent);pointer-events:none}
+.card{position:absolute;inset:4% 6% 9%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.card.back{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden}
+.face svg{width:100%;height:100%;overflow:visible}
+.face.bk{transform:rotateY(180deg)}
+.tilt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .25s ease-out}
+.fl{position:absolute;left:16px;bottom:14px;display:flex;gap:8px}
+.side{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--rule);background:rgba(255,255,255,.45);min-width:0}
+.side h2{margin:0;font:400 32px/1 var(--fd)}.side h2 small{display:block;font:italic 400 14px/1.4 var(--fd);color:var(--ink2);margin-top:4px}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp .lab b{font:400 13px var(--fb);letter-spacing:0;text-transform:none;color:var(--ink);margin-left:6px}
+.sizes{display:flex;gap:8px}
+.lv{margin-top:auto;font:400 11.5px/1.4 var(--fb);color:var(--ink2)}
+.lv i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3d7a53;margin-right:6px;box-shadow:0 0 0 3px rgba(61,122,83,.18)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="stage"><div class="tilt"><div class="card"><div class="face fr"><svg viewBox="-120 -175 240 350" role="img"></svg></div><div class="face bk"><svg viewBox="-120 -175 240 350" role="img"></svg></div></div></div>
+        <div class="fl"><button class="chip sd" data-s="front">Dial</button><button class="chip sd" data-s="back">Movement</button></div></div>
+        <div class="side"><h2>Meridian<small class="sub"></small></h2>
+          <div class="grp"><span class="lab">case<b class="cn"></b></span><div class="sw" data-k="case">${Object.keys(A.METALS).map((k) => `<button data-v="${k}" style="background:${A.swatch('case', k)}" aria-label="${A.METALS[k].name}"></button>`).join('')}</div></div>
+          <div class="grp"><span class="lab">dial<b class="dn"></b></span><div class="sw" data-k="dial">${Object.keys(A.DIALS).map((k) => `<button data-v="${k}" style="background:${A.swatch('dial', k)}" aria-label="${A.DIALS[k].name} dial"></button>`).join('')}</div></div>
+          <div class="grp"><span class="lab">strap<b class="sn"></b></span><div class="sw" data-k="strap">${Object.keys(A.STRAPS).map((k) => `<button data-v="${k}" style="background:${A.swatch('strap', k)}" aria-label="${A.STRAPS[k].name}"></button>`).join('')}</div></div>
+          <div class="grp"><span class="lab">size</span><div class="sizes">${[39, 41].map((s) => `<button class="chip sz" data-v="${s}">${s} mm</button>`).join('')}</div></div>
+          <div class="lv"><i></i>Showing your local time · <span class="tz"></span></div></div>`;
+      this.$$('.sw button').forEach((b) => (b.onclick = () => this.emit('configchange', { [b.parentElement.dataset.k]: b.dataset.v })));
+      this.$$('.sz').forEach((b) => (b.onclick = () => this.emit('configchange', { size: +b.dataset.v })));
+      this.$$('.sd').forEach((b) => (b.onclick = () => { this.set({ side: b.dataset.s }); this.emit('flip', { side: b.dataset.s }); }));
+      const st = this.$('.stage');
+      st.addEventListener('pointermove', (e) => { if (this.reducedMotion || this.rotDrag) return; const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; this.$('.tilt').style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`; this.$$('.glare').forEach((g) => g.setAttribute('transform', `translate(${x * -30} ${y * -30})`)); });
+      st.addEventListener('pointerleave', () => { this.$('.tilt').style.transform = ''; });
+      try { this.$('.tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '); } catch (e) { /* ignore */ }
+      this.rot = 0; this.rotV = 0; this.update(['config']);
+    }
+    update(ch) {
+      const p = this.props, c = p.config, key = JSON.stringify(c);
+      if (key !== this._key) {
+        this._key = key;
+        const f = A.front(c, 'f'), b = A.back(c, 'k', c.engraving ? `${c.engraving} · MERIDIAN · CAL. M-21` : '');
+        this.$('.fr svg').innerHTML = `<defs>${f.defs}</defs>${f.body.replace('<circle r="' + (f.R - 9) + '" fill="url(#fglass)"', '<circle class="glare" r="' + (f.R - 9) + '" fill="url(#fglass)"')}`;
+        this.$('.bk svg').innerHTML = `<defs>${b.defs}</defs>${b.body}`;
+        this.$('.fr svg').setAttribute('aria-label', `${A.METALS[c.case].name} ${c.size} millimetre watch, ${A.DIALS[c.dial].name} dial, ${A.STRAPS[c.strap].name}`);
+        this.$('.bk svg').setAttribute('aria-label', 'Caseback showing the automatic movement');
+        const rot = this.$('.bk .rot'); BW.drag(rot, { start: (e) => { this.rotDrag = { a: this.ang(e), t: performance.now() }; }, move: (e) => { const a = this.ang(e), d = Math.atan2(Math.sin(a - this.rotDrag.a), Math.cos(a - this.rotDrag.a)), now = performance.now(); this.rot += d; this.rotV = d / Math.max(0.008, (now - this.rotDrag.t) / 1000); this.rotDrag = { a, t: now }; }, end: () => { this.rotDrag = null; } }); rot.style.cursor = 'grab';
+        this.draw(performance.now() / 1000);
+      }
+      this.$('.card').classList.toggle('back', p.side === 'back');
+      this.$$('.sd').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === p.side)));
+      this.$$('.sw').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(c[g.dataset.k] === b.dataset.v))));
+      this.$$('.sz').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === c.size)));
+      this.$('.cn').textContent = A.METALS[c.case].name; this.$('.dn').textContent = A.DIALS[c.dial].name; this.$('.sn').textContent = A.STRAPS[c.strap].name;
+      this.$('.sub').textContent = `${c.size} mm automatic · ${A.fmt(A.price(c))}`;
+    }
+    ang(e) { const r = this.$('.bk svg').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return Math.atan2(e.clientY - cy, e.clientX - cx); }
+    draw(t) {
+      const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, beat = this.reducedMotion ? Math.floor(s) : Math.floor(s * 6) / 6, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+      const set = (sel, deg) => { const el = this.$(sel); if (el) el.setAttribute('transform', `rotate(${deg.toFixed(2)})`); };
+      set('.fr .hh', h * 30); set('.fr .mh', m * 6); set('.fr .sh', beat * 6);
+      if (this.props.side === 'back' || this._flipping) {
+        set('.bk .bal', this.reducedMotion ? 0 : Math.sin(t * Math.PI * 2 * 3) * 220);
+        set('.bk .esc', Math.floor(t * 6) * 12);
+        if (!this.rotDrag) { this.rot += this.rotV * (1 / 60); this.rotV *= 0.97; this.rot += Math.sin(t * 0.7) * 0.0015; }
+        set('.bk .rot', (this.rot * 180) / Math.PI);
+      }
+      const dt = this.$('.fr .dt'); if (dt && dt.textContent !== String(d.getDate())) dt.textContent = d.getDate();
+    }
+    tick(t) { this.draw(t); }
+  }
+  BW.define(Watch);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-summary",
+  "name": "Order Summary",
+  "category": "Commerce",
+  "summary": "The configuration read back as a priced specification — base, case metal, strap, size, engraving — with the total counting to its new value whenever an option changes, a 12-month 0 % instalment figure, and availability (in stock or made to order). Add to bag sends a small watch flying to the bag; the heart saves it.",
+  "preview": [460, 300],
+  "props": {
+    "config": {"type": "object", "desc": "Configuration"},
+    "price": {"type": "number", "desc": "Total"},
+    "mto": {"type": "boolean", "desc": "Made to order"},
+    "wish": {"type": "boolean", "desc": "Saved"}
+  },
+  "events": {"add": "{}", "wish": "{}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<cm-summary></cm-summary>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  class Summary extends BW.Widget {
+    static tag = 'cm-summary';
+    static defaults = { config: null, price: 0, mto: false, wish: false };
+    static styles = A.CSS + `
+.ls{margin-top:12px;display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+.r{display:flex;justify-content:space-between;font:400 13px/1.3 var(--fb)}.r span:last-child{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.tot{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px;margin-top:4px}
+.tot .v{font-size:40px}.tot small{font:400 12px var(--fb);color:var(--ink2);text-align:right}
+.av{font:400 12px var(--fb);margin-top:6px}.av i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.ac{display:flex;gap:10px;margin-top:12px}.ac .pri{flex:1}
+.ht{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(20,20,20,.25);display:grid;place-items:center}
+.ht svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.6;transition:fill .2s,transform .3s}
+.ht[aria-pressed=true] svg{fill:#b23a2a;stroke:#b23a2a;transform:scale(1.12)}
+.fly{position:fixed;width:56px;height:56px;pointer-events:none;z-index:99}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">your meridian</span><span class="sp"></span><span class="m mto"></span></div><div class="ls"></div><div class="tot"><span class="v tp"></span><small class="fin"></small></div><div class="av"></div><div class="ac"><button class="btn pri add">Add to bag</button><button class="ht" aria-label="Save to wishlist"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button></div>`;
+      this.$('.add').onclick = () => { this.fly(); this.emit('add', {}); };
+      this.$('.ht').onclick = () => this.emit('wish', {}); this.shown = this.props.price; this.update(['config']); }
+    fly() {
+      if (this.reducedMotion) return; const c = this.props.config, b = this.$('.add').getBoundingClientRect(), cart = document.querySelector('cm-cart'), t = cart ? cart.getBoundingClientRect() : { left: innerWidth - 80, top: 20, width: 40 };
+      const el = document.createElement('div'); el.className = 'fly'; el.innerHTML = `<svg viewBox="-110 -110 220 220" width="56" height="56">${A.svgWatch(c, 'fly')}</svg>`; el.style.left = `${b.left + b.width / 2 - 28}px`; el.style.top = `${b.top - 10}px`; this.shadowRoot.appendChild(el);
+      const dx = t.left + 40 - (b.left + b.width / 2 - 28), dy = t.top + 30 - (b.top - 10);
+      el.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 120}px) scale(.8)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0.2 }], { duration: 750, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => el.remove();
+    }
+    update(ch) {
+      const p = this.props, c = p.config; if (!c) return;
+      const rows = [['Meridian automatic', A.BASE], [`Case · ${A.METALS[c.case].name}`, A.METALS[c.case].price], [`Dial · ${A.DIALS[c.dial].name}`, 0], [`Strap · ${A.STRAPS[c.strap].name}`, A.STRAPS[c.strap].price], [`Size · ${c.size} mm`, c.size === 41 ? 150 : 0]];
+      if (c.engraving) rows.push([`Engraving · “${c.engraving}”`, 120]);
+      this.$('.ls').innerHTML = rows.map(([n, v], i) => `<div class="r"><span>${n}</span><span>${i === 0 ? A.fmt(v) : v ? `+ ${A.fmt(v)}` : 'included'}</span></div>`).join('');
+      this.$('.fin').innerHTML = `or ${A.fmt(p.price / 12)}/month<br>12 months · 0 % APR`;
+      this.$('.av').innerHTML = p.mto ? `<i style="background:var(--brass)"></i>Made to order · ships in about 3 weeks` : `<i style="background:var(--ok)"></i>In stock · ships in 1–2 days`;
+      this.$('.mto').textContent = p.mto ? 'made to order' : 'ready';
+      this.$('.ht').setAttribute('aria-pressed', String(p.wish));
+      if (this.reducedMotion || Math.abs(p.price - this.shown) < 1) { this.shown = p.price; this.$('.tp').textContent = A.fmt(p.price); }
+      else { const from = this.shown, to = p.price, t0 = performance.now(); this.shown = to; cancelAnimationFrame(this._raf); const step = () => { const k = Math.min(1, (performance.now() - t0) / 600), e = 1 - (1 - k) ** 3; this.$('.tp').textContent = A.fmt(from + (to - from) * e); if (k < 1) this._raf = requestAnimationFrame(step); }; step(); }
+    }
+  }
+  BW.define(Summary);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-stock",
+  "name": "Boutique Stock",
+  "category": "Status & alerts",
+  "summary": "Where your exact configuration is available right now: boutiques by distance with units shown as small watch outlines, and a Reserve action that holds one for 48 hours (with a countdown) at any boutique that has stock. Changing the configuration re-checks every location.",
+  "preview": [460, 300],
+  "props": {
+    "stock": {"type": "{name, km, n}[]", "desc": "Units per location"},
+    "config": {"type": "object", "desc": "Configuration checked"}
+  },
+  "events": {"reserve": "{name}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<cm-stock></cm-stock>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  class Stock extends BW.Widget {
+    static tag = 'cm-stock';
+    static defaults = { stock: [], config: null };
+    static styles = A.CSS + `
+.ls{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+.r{display:grid;grid-template-columns:1fr auto 92px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.r b{display:block;font:500 13px var(--fb)}.r small{display:block;font:400 11.5px var(--fb);color:var(--ink2)}
+.u{display:flex;gap:3px}.u svg{width:12px;height:16px}
+.r .btn{height:30px;padding:0 12px;font-size:12px}
+.r .hold{font:400 11.5px var(--fb);color:var(--ok);text-align:right}
+.r.none b{color:var(--ink2)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">in boutiques</span><span class="sp"></span><span class="m cf"></span></div><div class="ls" role="list"></div>`; this.held = null; this.update(); }
+    update() {
+      const p = this.props, sig = JSON.stringify(p.stock) + this.held?.name; if (sig !== this._sig) {
+        this._sig = sig; const ico = (on) => `<svg viewBox="0 0 12 16"><rect x="3.5" y="0" width="5" height="16" rx="1" fill="${on ? 'var(--ink)' : 'var(--rule)'}"/><circle cx="6" cy="8" r="5" fill="${on ? 'var(--ink)' : 'var(--rule)'}"/><circle cx="6" cy="8" r="3.3" fill="${on ? '#e9e4da' : '#fff'}"/></svg>`;
+        this.$('.ls').innerHTML = p.stock.map((s) => `<div class="r${s.n ? '' : ' none'}" role="listitem"><span><b>${s.name}</b><small>${s.km < 1 ? `${Math.round(s.km * 1000)} m` : `${s.km} km`} · ${s.n ? `${s.n} available` : 'none in stock'}</small></span><span class="u" aria-hidden="true">${[0, 1, 2].map((i) => ico(i < s.n)).join('')}</span>${this.held && this.held.name === s.name ? `<span class="hold">held · <span class="cd"></span></span>` : `<button class="btn" data-n="${s.name}" ${s.n ? '' : 'disabled'}>${s.n ? 'Reserve' : 'Notify me'}</button>`}</div>`).join('');
+        this.$$('.r .btn').forEach((b) => (b.onclick = () => { this.held = { name: b.dataset.n, until: Date.now() + 48 * 3600e3, cfg: JSON.stringify(p.config) }; this.emit('reserve', { name: b.dataset.n }); this._sig = null; this.update(); }));
+      }
+      if (this.held && this.held.cfg !== JSON.stringify(p.config)) { this.held = null; this._sig = null; return this.update(); }
+      const c = p.config; if (c) this.$('.cf').textContent = `${A.METALS[c.case].name} · ${A.DIALS[c.dial].name} · ${c.size}`;
+    }
+    tick() { const cd = this.$('.cd'); if (cd && this.held) { const s = Math.max(0, (this.held.until - Date.now()) / 1000); cd.textContent = `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`; } }
+  }
+  BW.define(Stock);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-cart",
+  "name": "Bag",
+  "category": "Commerce",
+  "summary": "The shopping bag with real product thumbnails rendered from each line’s configuration, quantity steppers, and remove. A progress rule fills towards free express delivery; a promo field validates codes inline (try WELCOME100) and explains why a code doesn’t apply. Totals include VAT.",
+  "preview": [460, 380],
+  "props": {
+    "lines": {"type": "{id, kind:'watch'|'strap', cfg?, name, sub, price, qty}[]", "desc": "Lines"},
+    "subtotal": {"type": "number", "desc": "Sum of lines"},
+    "freeOver": {"type": "number", "desc": "Free express threshold"}
+  },
+  "events": {"qty": "{id, qty}", "promo": "{code, ok}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<cm-cart></cm-cart>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const CODES = { WELCOME100: { off: 100, min: 2000, note: '€100 off orders over €2,000' } };
+  class Cart extends BW.Widget {
+    static tag = 'cm-cart';
+    static defaults = { lines: [], subtotal: 0, freeOver: 3000 };
+    static styles = A.CSS + `
+.ls{flex:1;min-height:0;overflow:auto;margin-top:10px;scrollbar-width:none}
+.l{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.l.in{animation:in .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes in{from{transform:translateY(-8px);opacity:0}}
+.th{width:56px;height:56px;border-radius:12px;background:radial-gradient(circle at 50% 30%,#fff,#ece9e3);display:grid;place-items:center;overflow:hidden}
+.th svg{width:54px;height:54px}
+.l b{display:block;font:500 13px/1.25 var(--fb)}.l small{display:block;font:400 11.5px/1.3 var(--fb);color:var(--ink2)}
+.q{display:flex;align-items:center;gap:2px;margin-top:4px}
+.q button{width:24px;height:24px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(20,20,20,.2);font:400 14px/1 var(--fb)}
+.q span{min-width:22px;text-align:center;font:500 12px var(--fb)}
+.pr{font:400 16px var(--fd);text-align:right}
+.fs{margin-top:10px;font:400 12px var(--fb);color:var(--ink2)}
+.fs .bar{height:3px;background:var(--rule);border-radius:2px;margin-top:6px;overflow:hidden}.fs .bar i{display:block;height:100%;background:var(--ok);transition:width .6s}
+.pc{display:flex;gap:8px;margin-top:10px}
+.pc input{flex:1;height:34px;border-radius:17px;border:1px solid rgba(20,20,20,.2);padding:0 14px;font:400 13px var(--fb);background:#fff;text-transform:uppercase;min-width:0}
+.pc .btn{height:34px}
+.msg{font:400 11.5px var(--fb);min-height:16px;margin-top:4px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;border-top:1px solid var(--rule);padding-top:8px}
+.tot .v{font-size:28px}.tot small{font:400 11px var(--fb);color:var(--ink2)}
+.empty{flex:1;display:grid;place-items:center;text-align:center;font:italic 400 18px var(--fd);color:var(--ink2)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">bag</span><span class="sp"></span><span class="m ct"></span></div><div class="ls" role="list"></div><div class="fs"></div><form class="pc"><input placeholder="Promo code" aria-label="Promo code" maxlength="16"/><button class="btn">Apply</button></form><div class="msg" aria-live="polite"></div><div class="tot"><small>Total incl. VAT</small><span class="v tt"></span></div>`;
+      this.$('.pc').onsubmit = (e) => { e.preventDefault(); const code = this.$('.pc input').value.trim().toUpperCase(); const c = CODES[code]; if (!code) return; if (!c) { this.promo = null; this.msg(`“${code}” isn’t a valid code`, true); } else if (this.props.subtotal < c.min) { this.promo = null; this.msg(`${code} needs ${A.fmt(c.min)} in the bag — ${A.fmt(c.min - this.props.subtotal)} to go`, true); } else { this.promo = code; this.msg(`${code} applied · ${c.note}`); } this.emit('promo', { code, ok: !!this.promo }); this._sig = null; this.update(); };
+      this.seen = new Set(this.props.lines.map((l) => l.id)); this.update(); }
+    msg(t, err) { const m = this.$('.msg'); m.textContent = t; m.style.color = err ? 'var(--err)' : 'var(--ok)'; }
+    update() {
+      const p = this.props, sig = JSON.stringify(p.lines) + this.promo; if (sig === this._sig) return; this._sig = sig;
+      const ls = this.$('.ls'), n = p.lines.reduce((a, l) => a + l.qty, 0);
+      this.$('.ct').textContent = `${n} item${n === 1 ? '' : 's'}`;
+      if (this.promo && p.subtotal < CODES[this.promo].min) { this.msg(`${this.promo} removed — bag is under ${A.fmt(CODES[this.promo].min)}`, true); this.promo = null; }
+      if (!p.lines.length) { ls.innerHTML = '<div class="empty" style="height:100%">Your bag is empty</div>'; }
+      else ls.innerHTML = p.lines.map((l) => `<div class="l${this.seen.has(l.id) ? '' : ' in'}" role="listitem" data-id="${l.id}"><div class="th">${l.kind === 'watch' ? `<svg viewBox="-105 -105 210 210" aria-hidden="true">${A.svgWatch(l.cfg, `c${l.id}`)}</svg>` : `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="14" y="2" width="12" height="36" rx="3" fill="#1c1c1e"/>${[...Array(6)].map((_, i) => `<rect x="16" y="${6 + i * 5}" width="8" height="1.6" rx=".8" fill="#0c0c0d"/>`).join('')}</svg>`}</div><div><b>${l.name}</b><small>${l.sub}</small><div class="q"><button data-d="-1" aria-label="Decrease quantity">−</button><span>${l.qty}</span><button data-d="1" aria-label="Increase quantity">+</button></div></div><div class="pr">${A.fmt(l.price * l.qty)}</div></div>`).join('');
+      p.lines.forEach((l) => this.seen.add(l.id));
+      ls.querySelectorAll('.l').forEach((r) => r.querySelectorAll('.q button').forEach((b) => (b.onclick = () => { const l = p.lines.find((x) => x.id === r.dataset.id); this.emit('qty', { id: l.id, qty: l.qty + +b.dataset.d }); })));
+      const left = p.freeOver - p.subtotal;
+      this.$('.fs').innerHTML = `${left > 0 ? `${A.fmt(left)} more for free express delivery` : 'Free express delivery unlocked'}<div class="bar"><i style="width:${Math.min(100, (p.subtotal / p.freeOver) * 100)}%"></i></div>`;
+      const off = this.promo ? CODES[this.promo].off : 0;
+      this.$('.tt').textContent = A.fmt(Math.max(0, p.subtotal - off));
+    }
+  }
+  BW.define(Cart);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-engrave",
+  "name": "Caseback Engraving",
+  "category": "Commerce",
+  "summary": "Type up to 24 characters and see them engraved around the caseback ring in the case metal, at the size it will be cut. Unsupported characters are flagged as you type; Apply adds the engraving (and its price) to the configuration, which also makes the piece made-to-order.",
+  "preview": [460, 300],
+  "props": {
+    "config": {"type": "object", "desc": "Configuration (case, size, engraving)"},
+    "max": {"type": "number", "desc": "Maximum characters"}
+  },
+  "events": {"engrave": "{text}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<cm-engrave></cm-engrave>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const OK = /^[A-Za-z0-9 .,&'·\-–/ÀÁÂÄÇÈÉÊËÍÎÏÑÓÔÖÚÛÜàáâäçèéêëíîïñóôöúûü]*$/;
+  class Engrave extends BW.Widget {
+    static tag = 'cm-engrave';
+    static defaults = { config: null, max: 24 };
+    static styles = A.CSS + `
+.b{flex:1;min-height:0;display:grid;grid-template-columns:46% 1fr;gap:16px;margin-top:8px}
+.pv{position:relative;min-height:0}.pv svg{position:absolute;inset:0;width:100%;height:100%}
+.f{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.f input{height:40px;border-radius:20px;border:1px solid rgba(20,20,20,.2);padding:0 16px;font:400 15px var(--fd);background:#fff;min-width:0}
+.f input[aria-invalid=true]{border-color:var(--err)}
+.cnt{display:flex;justify-content:space-between;font:400 11.5px var(--fb);color:var(--ink2)}
+.cnt .e{color:var(--err)}
+.ac{display:flex;gap:8px}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">engraving</span><span class="sp"></span><span class="m">+ €120 · made to order</span></div><div class="b"><div class="pv"><svg viewBox="-92 -92 184 184" role="img" aria-label="Caseback preview"></svg></div><div class="f"><span class="lab">your words</span><input placeholder="e.g. A · M  12.06.2026" aria-label="Engraving text"/><div class="cnt"><span class="e" aria-live="polite"></span><span class="n"></span></div><div class="ac"><button class="btn pri ap">Apply</button><button class="btn cl">Clear</button></div></div></div>`;
+      const inp = this.$('input'); inp.maxLength = this.props.max;
+      inp.oninput = () => this.preview(); inp.onkeydown = (e) => { if (e.key === 'Enter') this.$('.ap').click(); };
+      this.$('.ap').onclick = () => { const v = inp.value.trim(); if (!OK.test(v)) return; this.emit('engrave', { text: v }); };
+      this.$('.cl').onclick = () => { inp.value = ''; this.emit('engrave', { text: '' }); this.preview(); };
+      this.update(); }
+    preview() {
+      const p = this.props, c = p.config; if (!c) return; const inp = this.$('input'), v = inp.value, ok = OK.test(v);
+      inp.setAttribute('aria-invalid', String(!ok)); this.$('.e').textContent = ok ? '' : 'Letters, numbers and . , & ’ - / only';
+      this.$('.n').textContent = `${v.length} / ${p.max}`;
+      const m = A.METALS[c.case], R = 84;
+      const defs = `<linearGradient id="eg" x1="0" y1="0" x2="1" y2="1">${m.stops.map((s, i) => `<stop offset="${i / 4}" stop-color="${s}"/>`).join('')}</linearGradient><linearGradient id="eg2" x1="1" y1="0" x2="0" y2="1">${m.stops.map((s, i) => `<stop offset="${i / 4}" stop-color="${s}"/>`).join('')}</linearGradient><radialGradient id="sap" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#9fb4ff" stop-opacity=".06"/></radialGradient><pattern id="cg" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="7" height="7" fill="#d9d4c7"/><rect width="7" height="3.5" fill="#ebe7dc"/></pattern>`;
+      const txt = (v.trim() || 'YOUR WORDS HERE').toUpperCase();
+      this.$('svg').innerHTML = `<defs>${defs}</defs><circle r="${R + 2}" fill="${m.edge}" opacity=".5"/><circle r="${R}" fill="url(#eg)"/><circle r="${R - 6}" fill="url(#eg2)"/><path id="er" d="M0 ${R - 15}A${R - 15} ${R - 15} 0 1 1 0.01 ${R - 15}" fill="none"/><text style="font:400 9.5px 'Bodoni 72 Smallcaps','Bodoni 72',serif;letter-spacing:.24em;fill:${m.edge};opacity:${v.trim() ? 0.9 : 0.35}"><textPath ${v.trim() ? 'data-i18n-ignore' : ''} href="#er" startOffset="25%" text-anchor="middle">${txt.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textPath></text><text style="font:400 6px 'Bodoni 72 Smallcaps','Bodoni 72',serif;letter-spacing:.24em;fill:${m.edge};opacity:.6"><textPath href="#er" startOffset="75%" text-anchor="middle">SAPPHIRE · 100 M · Nº 0482</textPath></text><circle r="${R - 24}" fill="url(#cg)"/><circle r="${R - 24}" fill="url(#sap)"/><circle r="${R - 24}" fill="none" stroke="${m.edge}" stroke-opacity=".5"/>`;
+    }
+    update() { const c = this.props.config; if (!c) return; const inp = this.$('input'); if (document.activeElement !== this || this.shadowRoot.activeElement !== inp) { if (inp.value !== c.engraving && this._applied !== c.engraving) inp.value = c.engraving; } this._applied = c.engraving; this.preview(); }
+  }
+  BW.define(Engrave);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-fit",
+  "name": "Wrist Fit",
+  "category": "Commerce",
+  "summary": "Will it fit? Set your wrist circumference and the watch is drawn to true scale on a wrist of that size, seen from above. The lug-to-lug span is compared with the flat top of the wrist: the case is outlined green when it sits within it and amber when the lugs overhang, with a recommended size you can apply.",
+  "preview": [460, 300],
+  "props": {
+    "size": {"type": "39|41", "desc": "Case size, mm"},
+    "wrist": {"type": "number", "desc": "Wrist circumference, cm"},
+    "config": {"type": "object", "desc": "Configuration (for the drawing)"}
+  },
+  "events": {"sizechange": "{size}", "wristchange": "{cm}"},
+  "states": ["loading", "error"],
+  "usage": "<cm-fit></cm-fit>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const L2L = { 39: 46.5, 41: 48.5 };
+  class Fit extends BW.Widget {
+    static tag = 'cm-fit';
+    static defaults = { size: 39, wrist: 16.5, config: null };
+    static styles = A.CSS + `
+.b{flex:1;min-height:0;display:grid;grid-template-columns:52% 1fr;gap:14px;margin-top:8px}
+.pv{position:relative;min-height:0}.pv svg{position:absolute;inset:0;width:100%;height:100%}
+.f{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.f .v{font-size:34px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.vd{font:400 12.5px/1.4 var(--fb)}
+.vd b{font-weight:500}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">fit</span><span class="sp"></span><span class="m">drawn to scale</span></div><div class="b"><div class="pv"><svg viewBox="-60 -70 120 140" role="img"></svg></div><div class="f"><span class="lab">wrist circumference</span><div class="v wv"></div><input type="range" min="13" max="21" step=".5" aria-label="Wrist circumference in centimetres"/><div class="vd" aria-live="polite"></div><div><button class="btn ap"></button></div></div></div>`;
+      const r = this.$('input'); r.value = this.props.wrist; r.oninput = () => { this.set({ wrist: +r.value }); this.emit('wristchange', { cm: +r.value }); };
+      this.$('.ap').onclick = () => this.emit('sizechange', { size: this.rec() }); this.update(); }
+    flat() { return this.props.wrist * 10 * 0.32; } // flat top width ≈ 32 % of circumference (mm)
+    rec() { return L2L[41] <= this.flat() + 1 ? 41 : 39; }
+    update() {
+      const p = this.props, c = p.config || { case: 'steel', dial: 'midnight', strap: 'leather', size: p.size }, flat = this.flat(), l2l = L2L[p.size], fits = l2l <= flat + 1;
+      // 1 unit = 1 mm. wrist drawn as a soft band seen from above
+      const w = flat + 14, k = p.size / (c.size === 41 ? 160 : 152);
+      this.$('svg').innerHTML = `<defs><linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#c9a58a"/><stop offset=".18" stop-color="#e3c4a8"/><stop offset=".82" stop-color="#e3c4a8"/><stop offset="1" stop-color="#c49f84"/></linearGradient></defs>
+        <path d="M${-w / 2 - 4} -70C${-w / 2} -20 ${-w / 2} 20 ${-w / 2 - 6} 70H${w / 2 + 6}C${w / 2} 20 ${w / 2} -20 ${w / 2 + 4} -70Z" fill="url(#sk)"/>
+        <line x1="${-flat / 2}" x2="${-flat / 2}" y1="-66" y2="66" stroke="#8a6a52" stroke-dasharray="2 2" stroke-width=".4"/><line x1="${flat / 2}" x2="${flat / 2}" y1="-66" y2="66" stroke="#8a6a52" stroke-dasharray="2 2" stroke-width=".4"/>
+        <g transform="rotate(90) scale(${k.toFixed(4)})">${A.svgWatch({ ...c, size: p.size }, 'fit')}</g>
+        <rect x="${-l2l / 2}" y="${-p.size / 2 - 2}" width="${l2l}" height="${p.size + 4}" rx="6" fill="none" stroke="${fits ? '#3d7a53' : '#c98a1a'}" stroke-width=".8"/>
+        <text x="0" y="66" text-anchor="middle" style="font:400 5px var(--fb);fill:#5a4030">flat top ${flat.toFixed(0)} mm · lug to lug ${l2l} mm</text>`;
+      this.$('svg').setAttribute('aria-label', `${p.size} millimetre case on a ${p.wrist} centimetre wrist: ${fits ? 'fits' : 'lugs overhang'}`);
+      this.$('.wv').innerHTML = `${p.wrist.toFixed(1)}<span style="font-size:.45em"> cm</span>`; this.$('input').value = p.wrist;
+      const rec = this.rec();
+      this.$('.vd').innerHTML = fits ? `<b>${p.size} mm sits within your wrist.</b> ${rec !== p.size ? `${rec} mm would also fit.` : ''}` : `<b>Lugs overhang by ${(l2l - flat).toFixed(1)} mm.</b> We suggest ${rec} mm.`;
+      const ap = this.$('.ap'); ap.textContent = rec === p.size ? `${p.size} mm selected` : `Choose ${rec} mm`; ap.disabled = rec === p.size;
+    }
+  }
+  BW.define(Fit);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-delivery",
+  "name": "Delivery",
+  "category": "Planning & scheduling",
+  "summary": "Choose how it arrives: express courier, standard post or collection from a boutique, each with a real calendar date computed from today (skipping weekends) and pushed out three weeks when the piece is made to order. Express becomes free over the threshold. Gift presentation shows the box being wrapped.",
+  "preview": [460, 300],
+  "props": {
+    "mto": {"type": "boolean", "desc": "Made to order (adds 15 working days)"},
+    "subtotal": {"type": "number", "desc": "Bag subtotal"},
+    "now": {"type": "number", "desc": "Epoch ms"},
+    "freeOver": {"type": "number", "desc": "Free express threshold"}
+  },
+  "events": {"methodchange": "{method, date}", "gift": "{on}"},
+  "states": ["loading", "error"],
+  "usage": "<cm-delivery></cm-delivery>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const addWork = (t, n) => { const d = new Date(t); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return d; };
+  class Delivery extends BW.Widget {
+    static tag = 'cm-delivery';
+    static defaults = { mto: false, subtotal: 0, now: Date.now(), freeOver: 3000 };
+    static styles = A.CSS + `
+.b{flex:1;min-height:0;display:grid;grid-template-columns:1fr 120px;gap:14px;margin-top:8px}
+.ms{display:flex;flex-direction:column;gap:6px}
+.dm{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;text-align:left;box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s,background .2s}
+.dm[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--ink);background:#fff}
+.dm i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink2)}.dm[aria-checked=true] i{box-shadow:inset 0 0 0 5px var(--ink)}
+.dm b{display:block;font:500 13px var(--fb)}.dm small{display:block;font:400 11.5px var(--fb);color:var(--ink2)}
+.dm span:last-child{font:400 13px var(--fb)}
+.gf{display:flex;flex-direction:column;align-items:center;gap:6px}
+.gf svg{width:110px;height:100px}
+.gf .rb{transition:transform .6s cubic-bezier(.3,1.4,.5,1),opacity .4s;transform-origin:55px 50px}
+.gf .rb.off{transform:scale(.3);opacity:0}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">delivery</span><span class="sp"></span><span class="m mh"></span></div><div class="b"><div class="ms" role="radiogroup" aria-label="Delivery method"></div><div class="gf"><svg viewBox="0 0 110 100" aria-hidden="true"><path d="M15 40l40-14 40 14v42l-40 14-40-14z" fill="#e9e4da"/><path d="M15 40l40 14 40-14M55 54v42" stroke="#c9c2b4" fill="none"/><path d="M15 40l40-14 40 14-40 14z" fill="#f6f3ec"/><g class="rb"><path d="M35 33l40 14v42M75 33L35 47v42" stroke="#7a1f2b" stroke-width="5" fill="none"/><path d="M55 40c-12-14-20-4-8 2M55 40c12-14 20-4 8 2" stroke="#7a1f2b" stroke-width="3" fill="none"/></g></svg><button class="chip gb" aria-pressed="false">Gift presentation</button></div></div>`;
+      this.method = 'express'; this.$('.gb').onclick = () => { const on = this.$('.gb').getAttribute('aria-pressed') !== 'true'; this.$('.gb').setAttribute('aria-pressed', String(on)); this.$('.rb').classList.toggle('off', !on); this.emit('gift', { on }); };
+      this.$('.rb').classList.add('off'); this.update(); }
+    update() {
+      const p = this.props, extra = p.mto ? 15 : 0, loc = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, f = (d) => d.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
+      const free = p.subtotal >= p.freeOver;
+      const M = [['express', 'Express courier', addWork(p.now, 2 + extra), free ? 'Free' : '€25'], ['standard', 'Standard, tracked', addWork(p.now, 5 + extra), 'Free'], ['pickup', 'Collect · Lisbon Chiado', addWork(p.now, 3 + extra), 'Free']];
+      const sig = JSON.stringify([p.mto, free, this.method, new Date(p.now).toDateString()]); if (sig === this._sig) return; this._sig = sig;
+      this.$('.ms').innerHTML = M.map(([k, n, d, c]) => `<button class="dm" role="radio" aria-checked="${k === this.method}" data-k="${k}"><i></i><span><b>${n}</b><small>${k === 'pickup' ? 'Ready' : 'Arrives'} ${f(d)}${p.mto ? ' · made to order' : ''}</small></span><span>${c}</span></button>`).join('');
+      this.$$('.dm').forEach((b) => (b.onclick = () => { this.method = b.dataset.k; this._sig = null; this.update(); const m = M.find((x) => x[0] === this.method); this.emit('methodchange', { method: this.method, date: +m[2] }); }));
+      this.$('.mh').textContent = p.mto ? 'made to order · +3 weeks' : 'from stock';
+    }
+  }
+  BW.define(Delivery);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-pricewatch",
+  "name": "Price Watch",
+  "category": "Charts & analytics",
+  "summary": "Six months of the base price as a fine line with its low marked. Drag the dashed alert line to the price you’d pay and switch the alert on; the chart shades every day the price was at or under it so you can judge how realistic the target is.",
+  "preview": [460, 300],
+  "props": {
+    "history": {"type": "number[]", "desc": "Daily prices, oldest first"},
+    "target": {"type": "number", "desc": "Alert price"},
+    "on": {"type": "boolean", "desc": "Alert active"},
+    "price": {"type": "number", "desc": "Current price"}
+  },
+  "events": {"alertchange": "{target?, on?}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<cm-pricewatch></cm-pricewatch>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  class PriceWatch extends BW.Widget {
+    static tag = 'cm-pricewatch';
+    static defaults = { history: [], target: 3000, on: false, price: 3150 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:baseline;gap:10px;margin-top:8px}.top .v{font-size:30px}.top small{font:400 12px var(--fb);color:var(--ink2)}
+.ch{flex:1;min-height:0;position:relative;margin-top:6px;touch-action:none}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.al{cursor:ns-resize}
+.ft{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font:400 12px var(--fb);color:var(--ink2)}
+.tg{position:relative;width:42px;height:24px;border-radius:12px;background:#d6d2ca;transition:background .2s}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tg[aria-checked=true]{background:var(--ink)}.tg[aria-checked=true]::after{transform:translateX(18px)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">price watch</span><span class="sp"></span><span class="m">last 180 days</span></div><div class="top"><span class="v pr"></span><small class="lo"></small></div><div class="ch"><svg role="img"></svg></div><div class="ft"><span class="tx" aria-live="polite"></span><button class="tg" role="switch" aria-label="Price alert"></button></div>`;
+      this.$('.tg').onclick = () => this.emit('alertchange', { on: !this.props.on });
+      BW.drag(this.$('.ch'), { start: (e) => this.dragTo(e), move: (e) => this.dragTo(e), end: () => this.emit('alertchange', { target: this.props.target }) });
+      this.update(); }
+    scale() { const h = this.props.history, lo = Math.min(...h) - 120, hi = Math.max(...h) + 60, svg = this.$('svg'), W = svg.clientWidth, H = svg.clientHeight; return { lo, hi, W, H, Y: (v) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 24), V: (y) => lo + (1 - (y - 8) / (H - 24)) * (hi - lo) }; }
+    dragTo(e) { const r = this.$('svg').getBoundingClientRect(), s = this.scale(), v = Math.round(s.V(e.clientY - r.top) / 10) * 10; this.set({ target: BW.clamp(v, s.lo + 20, s.hi - 20) }); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props; if (!p.history.length) return; const s = this.scale(); if (!s.W) return;
+      const n = p.history.length, X = (i) => (i / (n - 1)) * s.W, Y = s.Y, lo = Math.min(...p.history), li = p.history.indexOf(lo);
+      let under = ''; p.history.forEach((v, i) => { if (v <= p.target) under += `<rect x="${X(i).toFixed(1)}" y="0" width="${(s.W / n + 0.5).toFixed(1)}" height="${s.H - 16}" fill="rgba(61,122,83,.12)"/>`; });
+      const days = p.history.filter((v) => v <= p.target).length;
+      this.$('svg').innerHTML = `${under}<path d="${p.history.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.3"/><circle cx="${X(li)}" cy="${Y(lo)}" r="3.5" fill="var(--paper,#fff)" stroke="var(--ink)" stroke-width="1.3"/><text x="${X(li)}" y="${Y(lo) + 14}" text-anchor="middle" style="font:400 10.5px var(--fb);fill:var(--ink2)">low ${A.fmt(lo)}</text>
+        <g class="al"><line x1="0" x2="${s.W}" y1="${Y(p.target)}" y2="${Y(p.target)}" stroke="${p.on ? 'var(--brass)' : 'var(--ink2)'}" stroke-width="1.4" stroke-dasharray="5 4"/><rect x="${s.W - 64}" y="${Y(p.target) - 10}" width="64" height="20" rx="10" fill="${p.on ? 'var(--brass)' : '#fff'}" stroke="${p.on ? 'none' : 'var(--ink2)'}"/><text x="${s.W - 32}" y="${Y(p.target) + 4}" text-anchor="middle" style="font:500 11px var(--fb);fill:${p.on ? '#fff' : 'var(--ink)'}">${A.fmt(p.target)}</text></g>
+        <text x="0" y="${s.H - 2}" style="font:400 10px var(--fb);fill:var(--ink3)">180 days ago</text><text x="${s.W}" y="${s.H - 2}" text-anchor="end" style="font:400 10px var(--fb);fill:var(--ink3)">today</text>`;
+      this.$('svg').setAttribute('aria-label', `Price history, low ${A.fmt(lo)}, alert at ${A.fmt(p.target)}`);
+      this.$('.pr').textContent = A.fmt(p.history[n - 1]); this.$('.lo').textContent = `today · low ${A.fmt(lo)}`;
+      this.$('.tg').setAttribute('aria-checked', String(p.on));
+      this.$('.tx').textContent = `${p.on ? 'Alert on' : 'Alert off'} · at or under ${A.fmt(p.target)} on ${days} of ${n} days`;
+    }
+  }
+  BW.define(PriceWatch);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-compare",
+  "name": "Compare Editions",
+  "category": "Commerce",
+  "summary": "Three editions side by side, each rendered from its configuration, with the differences that matter: case metal, weight (computed from metal density and strap), size, strap, price. The column matching your current configuration is marked; Choose loads an edition into the configurator.",
+  "preview": [940, 320],
+  "props": {
+    "config": {"type": "object", "desc": "Current configuration"},
+    "editions": {"type": "{name, cfg}[]", "desc": "Editions to compare"}
+  },
+  "events": {"choose": "{cfg}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<cm-compare></cm-compare>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const ED = [{ name: 'Classic', cfg: { case: 'steel', dial: 'midnight', strap: 'leather', size: 39 } }, { name: 'Heritage', cfg: { case: 'gold', dial: 'ivory', strap: 'leather', size: 39 } }, { name: 'Nocturne', cfg: { case: 'dlc', dial: 'onyx', strap: 'rubber', size: 41 } }];
+  const weight = (c) => Math.round((c.case === 'gold' ? 118 : c.case === 'dlc' ? 74 : 76) * (c.size === 41 ? 1.1 : 1) + (c.strap === 'mesh' ? 38 : c.strap === 'rubber' ? 22 : 14));
+  class Compare extends BW.Widget {
+    static tag = 'cm-compare';
+    static defaults = { config: null, editions: ED };
+    static styles = A.CSS + `
+.g{flex:1;min-height:0;display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));margin-top:6px}
+.g>div{padding:5px 10px;border-bottom:1px solid var(--rule);display:flex;align-items:center;font:400 13px var(--fb)}
+.g .k{font:400 11px var(--fs);letter-spacing:.16em;color:var(--ink2)}
+.g .im{justify-content:center;border:0;padding:0;height:118px;overflow:hidden}
+.g .im svg{height:118px;width:auto}
+.g .nm{font:400 22px var(--fd);justify-content:center;border:0;padding-top:2px}
+.g .col{justify-content:center;text-align:center}
+.g .on{background:rgba(176,138,74,.08)}
+.g .cur{justify-content:center;font:400 11px var(--fs);letter-spacing:.16em;color:var(--brass);border:0}
+.g .bt{justify-content:center;border:0}
+.g .bt .btn{height:32px}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">compare editions</span><span class="sp"></span><span class="m">weights computed from metal and strap</span></div><div class="g"></div>`; this.update(); }
+    update() {
+      const p = this.props, c = p.config, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig;
+      const same = (e) => c && ['case', 'dial', 'strap', 'size'].every((k) => e.cfg[k] === c[k]);
+      const cell = (e, html, cls = 'col') => `<div class="${cls}${same(e) ? ' on' : ''}">${html}</div>`;
+      let h = '<div class="im"></div>' + p.editions.map((e) => cell(e, `<svg viewBox="-100 -112 200 224" aria-hidden="true">${A.svgWatch(e.cfg, `cp${e.name}`)}</svg>`, 'im')).join('');
+      h += '<div class="nm"></div>' + p.editions.map((e) => cell(e, e.name, 'nm')).join('');
+      const rows = [['case', (e) => A.METALS[e.cfg.case].name], ['dial', (e) => A.DIALS[e.cfg.dial].name], ['size', (e) => `${e.cfg.size} mm`], ['strap', (e) => A.STRAPS[e.cfg.strap].name], ['weight', (e) => `${weight(e.cfg)} g`], ['price', (e) => `<b style="font:400 17px var(--fd)">${A.fmt(A.price({ ...e.cfg, engraving: '' }))}</b>`]];
+      rows.forEach(([k, f]) => { h += `<div class="k">${k}</div>` + p.editions.map((e) => cell(e, f(e))).join(''); });
+      h += '<div class="cur"></div>' + p.editions.map((e) => cell(e, same(e) ? 'your configuration' : `<button class="btn" data-n="${e.name}">Choose ${e.name}</button>`, same(e) ? 'cur' : 'bt')).join('');
+      this.$('.g').innerHTML = h;
+      this.$$('.g .btn').forEach((b) => (b.onclick = () => this.emit('choose', { cfg: { ...p.editions.find((e) => e.name === b.dataset.n).cfg } })));
+    }
+  }
+  BW.define(Compare);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "cm-reviews",
+  "name": "Reviews",
+  "category": "Feeds & lists",
+  "summary": "Owner reviews with the score set large over a five-bar distribution. Click a bar to filter to that rating (again to clear); each review names the configuration owned, marks verified purchases, and can be voted helpful once. Sort by most helpful or newest.",
+  "preview": [460, 620],
+  "props": {
+    "reviews": {"type": "{who, stars, cfg, title, body, help, verified, days, voted?}[]", "desc": "Reviews"},
+    "dist": {"type": "number[5]", "desc": "Counts for 5★…1★"}
+  },
+  "events": {"helpful": "{index}", "filter": "{stars|null}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<cm-reviews></cm-reviews>"
+}
+@meta*/
+(function () {
+  const A = window.ComArt;
+  const star = (f) => `<svg viewBox="0 0 20 20" width="12" height="12"><path d="M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L10 15.1 4.7 18l1.1-6L1.4 7.8l6-.8z" fill="${f ? 'var(--ink)' : 'none'}" stroke="var(--ink)" stroke-width="1.2"/></svg>`;
+  class Reviews extends BW.Widget {
+    static tag = 'cm-reviews';
+    static defaults = { reviews: [], dist: [0, 0, 0, 0, 0] };
+    static styles = A.CSS + `
+.top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:10px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.top .v{font-size:56px}.top small{display:block;font:400 12px var(--fb);color:var(--ink2);margin-top:2px}
+.bars{display:flex;flex-direction:column;gap:3px}
+.bars button{display:grid;grid-template-columns:22px 1fr 32px;gap:8px;align-items:center;font:400 11.5px var(--fb);color:var(--ink2);padding:1px 0;border-radius:4px}
+.bars button[aria-pressed=true]{color:var(--ink)}.bars button[aria-pressed=true] i b{background:var(--brass)}
+.bars i{height:6px;border-radius:3px;background:var(--rule);position:relative;overflow:hidden}.bars i b{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px;transition:width .5s}
+.so{display:flex;gap:6px;margin:10px 0 4px}
+.ls{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.rv{padding:10px 0;border-bottom:1px solid var(--rule)}
+.rv .st{display:flex;gap:1px;align-items:center}
+.rv h4{margin:4px 0 2px;font:400 17px/1.2 var(--fd)}
+.rv p{margin:0;font:400 13px/1.45 var(--fb);color:#3a3834}
+.rv .mt{display:flex;gap:10px;align-items:center;margin-top:6px;font:400 11.5px var(--fb);color:var(--ink2)}
+.rv .mt .vf{color:var(--ok)}
+.rv .mt button{margin-left:auto;font:400 11.5px var(--fb);color:var(--ink2);padding:3px 8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--rule)}
+.rv .mt button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">owners say</span><span class="sp"></span><span class="m ct"></span></div><div class="top"><div><span class="v av"></span><small class="ss"></small></div><div class="bars"></div></div><div class="so"><button class="chip" data-s="help">Most helpful</button><button class="chip" data-s="new">Newest</button></div><div class="ls" role="list"></div>`; this.filter = null; this.sort = 'help'; this.$$('.so .chip').forEach((b) => (b.onclick = () => { this.sort = b.dataset.s; this._sig = null; this.update(); })); this.update(); }
+    update() {
+      const p = this.props, sig = JSON.stringify(p) + this.filter + this.sort; if (sig === this._sig) return; this._sig = sig;
+      const tot = p.dist.reduce((a, b) => a + b, 0), avg = tot ? p.dist.reduce((a, n, i) => a + n * (5 - i), 0) / tot : 0;
+      this.$('.av').textContent = avg.toFixed(1); this.$('.ss').innerHTML = `${[1, 2, 3, 4, 5].map((i) => star(i <= Math.round(avg))).join('')}<br>${tot} ratings`; this.$('.ct').textContent = `${Math.round((p.dist[0] + p.dist[1]) / tot * 100)}% recommend`;
+      this.$('.bars').innerHTML = p.dist.map((n, i) => `<button aria-pressed="${this.filter === 5 - i}" data-s="${5 - i}" aria-label="${5 - i} stars, ${n} ratings"><span>${5 - i}★</span><i><b style="width:${(n / Math.max(...p.dist)) * 100}%"></b></i><span>${n}</span></button>`).join('');
+      this.$$('.bars button').forEach((b) => (b.onclick = () => { const s = +b.dataset.s; this.filter = this.filter === s ? null : s; this.emit('filter', { stars: this.filter }); this._sig = null; this.update(); }));
+      this.$$('.so .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === this.sort)));
+      const list = p.reviews.map((r, i) => ({ ...r, i })).filter((r) => !this.filter || r.stars === this.filter).sort((a, b) => (this.sort === 'help' ? b.help - a.help : a.days - b.days));
+      this.$('.ls').innerHTML = list.length ? list.map((r) => `<div class="rv" role="listitem"><div class="st">${[1, 2, 3, 4, 5].map((i) => star(i <= r.stars)).join('')}</div><h4>${r.title}</h4><p>${r.body}</p><div class="mt"><span>${r.who} · ${r.cfg} · ${r.days} days ago</span>${r.verified ? '<span class="vf">✓ verified</span>' : ''}<button data-i="${r.i}" aria-pressed="${!!r.voted}">Helpful · ${r.help}</button></div></div>`).join('') : '<p style="color:var(--ink2);font:italic 400 15px var(--fd)">No reviews with this rating yet.</p>';
+      this.$$('.rv .mt button').forEach((b) => (b.onclick = () => this.emit('helpful', { index: +b.dataset.i })));
+    }
+  }
+  BW.define(Reviews);
+})();
+
+</script><script>
+/*
+ * Collection 13 · Commerce — shop model (all SIMULATED: product, prices,
+ * reviews, stock, price history and delivery slots are invented; the watch
+ * shows the viewer's real local time and date).
+ * One configuration drives the shop: price, stock by boutique, delivery
+ * estimate (made to order when nothing is in stock), wrist fit, caseback
+ * engraving; Add to bag creates a cart line from the configuration.
+ */
+(function () {
+  const C = ComArt, R = BW.rng(1313);
+  const config = { case: 'steel', dial: 'midnight', strap: 'leather', size: 39, engraving: '' };
+  const cart = [{ id: 'l1', kind: 'strap', name: 'Spare strap · FKM rubber', sub: 'Quick-release, 20 mm', price: 90, qty: 1 }];
+  const BOUTIQUES = [['Lisbon · Chiado', 0.4], ['Paris · Rue Saint-Honoré', 1.2], ['Milan · Brera', 0.9], ['London · Mayfair', 1.6], ['Online warehouse', 0.2]];
+  const reviews = [
+    { who: 'Marta V.', stars: 5, cfg: 'Steel · Midnight', title: 'Dial changes with every light', body: 'The sunburst goes from navy to almost black. Keeps +3 s/day on my winder.', help: 14, verified: true, days: 12 },
+    { who: 'Jonah K.', stars: 4, cfg: 'Gold · Ivory', title: 'Beautiful, a little heavy', body: 'Gold case is noticeably weightier than steel. Leather strap needed a week to soften.', help: 9, verified: true, days: 30 },
+    { who: 'Aiko S.', stars: 5, cfg: 'DLC · Onyx', title: 'Caseback is the best part', body: 'I flip it over more than I check the time. The balance wheel is mesmerising.', help: 21, verified: true, days: 46 },
+    { who: 'Pieter D.', stars: 3, cfg: 'Steel · Salmon', title: 'Date change is slow', body: 'Date creeps over about 40 minutes around midnight — normal for this calibre, but worth knowing.', help: 6, verified: false, days: 63 },
+    { who: 'Rosa M.', stars: 5, cfg: 'Steel · Forest', title: 'Engraving came out crisp', body: 'Ordered with initials and a date. Arrived in 9 days, beautifully packed.', help: 11, verified: true, days: 80 },
+    { who: 'Elif T.', stars: 4, cfg: 'Steel · Midnight', title: '39 mm is right for small wrists', body: '15.5 cm wrist — 39 fits perfectly, 41 felt large in store.', help: 17, verified: true, days: 95 },
+  ];
+  const dist = [212, 61, 18, 7, 4]; // 5★..1★ counts
+  const history = [...Array(180)].map((_, i) => 3150 + (i < 40 ? 150 : 0) - (i > 120 && i < 135 ? 180 : 0) + Math.round((R() - 0.5) * 20));
+  const alert = { target: 3000, on: false };
+  function stockFor(c) { const k = ComArt.METALS[c.case].price + ComArt.STRAPS[c.strap].price + Object.keys(ComArt.DIALS).indexOf(c.dial) * 37 + c.size; return BOUTIQUES.map(([name, km], i) => { const r = BW.rng(k * 13 + i)(); const n = c.case === 'gold' ? (r < 0.3 ? 1 : 0) : Math.floor(r * 4); return { name, km, n }; }); }
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0; let wish = false;
+    const snap = () => {
+      const stock = stockFor(config), any = stock.some((s) => s.n > 0), mto = !any || !!config.engraving;
+      const sub = cart.reduce((a, l) => a + l.price * l.qty, 0);
+      return JSON.parse(JSON.stringify({ config, price: C.price(config), cart, subtotal: sub, stock, mto, reviews, dist, history, alert, wish, now: Date.now() }));
+    };
+    const feed = {
+      on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() { if (!timer) timer = setInterval(() => feed.emit(), 30000); },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a = {}) {
+        if (cmd === 'config') Object.assign(config, a);
+        if (cmd === 'add') { const c = { ...config }; const name = `Meridian ${c.size} · ${C.METALS[c.case].name}`; const ex = cart.find((l) => l.kind === 'watch' && JSON.stringify(l.cfg) === JSON.stringify(c)); if (ex) ex.qty++; else cart.unshift({ id: `w${Date.now()}`, kind: 'watch', cfg: c, name, sub: `${C.DIALS[c.dial].name} dial · ${C.STRAPS[c.strap].name}${c.engraving ? ` · engraved “${c.engraving}”` : ''}`, price: C.price(c), qty: 1 }); }
+        if (cmd === 'qty') { const l = cart.find((x) => x.id === a.id); if (l) { l.qty = Math.max(0, a.qty); if (!l.qty) cart.splice(cart.indexOf(l), 1); } }
+        if (cmd === 'alert') Object.assign(alert, a);
+        if (cmd === 'wish') wish = !wish;
+        if (cmd === 'helpful') { const r = reviews[a.index]; if (r && !r.voted) { r.help++; r.voted = true; } }
+        if (cmd === 'preset') Object.assign(config, a.cfg);
+        feed.emit();
+      },
+    };
+    return feed;
+  }
+  const wire = {
+    'cm-watch': (el, f) => { f.on((s) => el.set({ config: s.config })); el.addEventListener('configchange', (e) => f.command('config', e.detail)); },
+    'cm-summary': (el, f) => { f.on((s) => el.set({ config: s.config, price: s.price, mto: s.mto, wish: s.wish })); el.addEventListener('add', () => f.command('add')); el.addEventListener('wish', () => f.command('wish')); },
+    'cm-cart': (el, f) => { f.on((s) => el.set({ lines: s.cart, subtotal: s.subtotal })); el.addEventListener('qty', (e) => f.command('qty', e.detail)); },
+    'cm-engrave': (el, f) => { f.on((s) => el.set({ config: s.config })); el.addEventListener('engrave', (e) => f.command('config', { engraving: e.detail.text })); },
+    'cm-fit': (el, f) => { f.on((s) => el.set({ size: s.config.size, config: s.config })); el.addEventListener('sizechange', (e) => f.command('config', { size: e.detail.size })); },
+    'cm-reviews': (el, f) => { f.on((s) => el.set({ reviews: s.reviews, dist: s.dist })); el.addEventListener('helpful', (e) => f.command('helpful', e.detail)); },
+    'cm-compare': (el, f) => { f.on((s) => el.set({ config: s.config })); el.addEventListener('choose', (e) => f.command('preset', e.detail)); },
+    'cm-pricewatch': (el, f) => { f.on((s) => el.set({ history: s.history, target: s.alert.target, on: s.alert.on, price: C.BASE })); el.addEventListener('alertchange', (e) => f.command('alert', e.detail)); },
+    'cm-delivery': (el, f) => f.on((s) => el.set({ mto: s.mto, subtotal: s.subtotal, now: s.now })),
+    'cm-stock': (el, f) => f.on((s) => el.set({ stock: s.stock, config: s.config })),
+  };
+  window.DEMO = { createFeed, wire, config };
+})();
+
+</script><script>
+/* Collection 13 · Commerce — composition wiring. One configuration: the configurator, the fit drawing, the engraving
+ * preview and the compare table all show it; its price, availability (stock by boutique; engraving or no stock means made
+ * to order) and the delivery dates follow it; Add to bag puts it in the bag, which moves the free-delivery threshold. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

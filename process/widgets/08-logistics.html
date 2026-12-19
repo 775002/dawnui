@@ -1,0 +1,1660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Logistics &amp; Delivery</title>
+
+<style>
+/* Collection 08 · Logistics — parcel materials tokens. */
+:root{
+  --lg-kraft:#d2ad7d; --lg-kraft-2:#c49c69; --lg-paper:#fbfaf6; --lg-ink:#111; --lg-ink-2:#4a4640; --lg-ink-3:#8a847a;
+  --lg-orange:#ff6a13; --lg-ok:#2f8a57; --lg-red:#c43b2b; --lg-page:#b98f5d;
+  --lg-font:"Helvetica Neue",Helvetica,Arial,sans-serif; --lg-mono:"Andale Mono","PT Mono",Menlo,monospace; --lg-slab:Rockwell,"Roboto Slab","Courier New",serif;
+  --play-bg:#c9a375; --play-fg:#111; --art-bg:#fbfaf6;
+}
+
+/* Collection 08 · Logistics — labels and cards laid on corrugated board. */
+html{background:var(--lg-page)}
+body{margin:0;min-height:100vh;color:var(--lg-ink);font-family:var(--lg-font);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5 .95' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .08 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 3px,transparent 3px 9px),linear-gradient(180deg,#c9a375,#b98f5d)}
+.board{max-width:1460px;margin:0 auto;padding:26px clamp(14px,2.8vw,44px) 56px}
+.top{display:flex;align-items:center;gap:14px;margin:0 6px 20px}
+.top h1{margin:0;font:700 22px/1 var(--lg-slab);letter-spacing:.06em}
+.top .tn{font:400 13px var(--lg-mono)}
+.top .sp{flex:1}
+.top .sim{font:700 11px var(--lg-font);letter-spacing:.1em;text-transform:uppercase;border:2px solid #111;padding:5px 8px;transform:rotate(-2deg)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:300px 300px 300px 300px;
+  grid-template-areas:
+   "tr tr tr tr tr tr et et et co co co"
+   "tr tr tr tr tr tr la la la ti ti ti"
+   "cf cf cf pk pk pk la la la ti ti ti"
+   "wh wh wh wh wh wh ve ve ve ha ha ha"}
+.bento>*{min-width:0;min-height:0}
+lg-track{grid-area:tr}lg-eta{grid-area:et}lg-courier{grid-area:co}lg-label{grid-area:la}lg-timeline{grid-area:ti}lg-confirm{grid-area:cf}
+lg-package{grid-area:pk}lg-warehouse{grid-area:wh}lg-vehicle{grid-area:ve}lg-handling{grid-area:ha}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:560px 300px 600px 320px 300px 300px;
+    grid-template-areas:"tr tr tr tr tr tr" "et et et co co co" "la la la ti ti ti" "cf cf cf pk pk pk" "wh wh wh wh wh wh" "ve ve ve ha ha ha"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  lg-track{height:460px}lg-eta{height:280px}lg-courier{height:320px}lg-label{height:560px}lg-timeline{height:440px}lg-confirm{height:360px}
+  lg-package{height:300px}lg-warehouse{height:320px}lg-vehicle{height:280px}lg-handling{height:340px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Logistics &amp; Delivery" data-zh-document-title="物流配送">
+<div class="board">
+  <header class="top"><h1>PARCELWAY</h1><span class="tn">PW 4417 2209 1863</span><span class="sp"></span><span class="sim" title="This carrier, its people and places are fictional; the journey is simulated">Simulated shipment</span></header>
+  <main class="bento">
+    <lg-track></lg-track><lg-eta></lg-eta><lg-courier surface="kraft"></lg-courier><lg-label></lg-label><lg-timeline></lg-timeline>
+    <lg-confirm></lg-confirm><lg-package surface="kraft"></lg-package><lg-warehouse></lg-warehouse><lg-vehicle></lg-vehicle><lg-handling></lg-handling>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Simulated shipment": "模拟运单", "This carrier, its people and places are fictional; the journey is simulated": "承运方、人物和地点均为虚构，运输过程为模拟演示", "Tracking": "物流追踪", "Tracking {0}": "运单号 {0}", "Shipping label to {0}, tracking {1}": "收件人 {0}，运单号 {1}", "PARK": "停车区", "HARBOURGATE DC": "港门配送中心", "KESTEREN HUB": "凯斯特伦枢纽", "VALMONT DEPOT": "瓦尔蒙配送站", "YOU": "你的位置", "Journey": "运输全程", "Last mile": "末端配送", "Collected": "已揽收", "Harbourgate": "港门", "Hub": "枢纽", "Kesteren": "凯斯特伦", "Depot": "配送站", "Valmont": "瓦尔蒙", "on its way": "运输中", "On its way · {0:n} stops away": "配送中 · 还差 {0} 站", "Parcel {0}; {1:n} stops remaining": "包裹{0}；还有 {1} 站", "Arrival": "预计到达", "ETA {0}": "预计到达 {0}", "window {0}–{1}": "预计时段 {0}–{1}", "Your courier": "你的配送员", "Electric van": "电动货车", "{0} · {1:n} deliveries": "{0} 分 · 已配送 {1} 单", "Driving · {0:n} stops before you": "行驶中 · 还差 {0} 站", "Delivering a parcel · {0:n} stops before you": "正在投递 · 还差 {0} 站", "Please leave it with a neighbour": "请交给邻居代收", "Ring the top bell": "请按最上面的门铃", "I’ll be down in 2 min": "我两分钟后下楼", "Call": "打电话", "Message": "发消息", "Sent: “{0}”": "已发送：“{0}”", "Connecting via masked number +44 •••• 3307…": "正在通过虚拟号码 +44 •••• 3307 接通……", "Your courier is at the door": "配送员已到门口", "Shipping label": "物流面单", "FROM": "寄件方", "SHIP TO": "收件方", "NEXT DAY · SIGNATURE": "次日达 · 需签收", "SORT ROUTE": "分拣路线", "Van {0:n}": "{0} 号货车", "DELIVERY INSTRUCTIONS": "配送须知", "Signature required · Do not leave unattended · Live plants — keep upright": "须签收 · 请勿无人代收时放置 · 活体植物，保持直立", "SHIP DATE {0}": "寄出日期 {0}", "REF {0}": "参考号 {0}", "{0:n} cm": "{0} 厘米", "{0:n} kg": "{0} 公斤", "CONTENTS DECLARATION": "内件申报", "Merchandise": "商品", "Gift": "礼品", "Documents": "文件", "Description": "品名", "Live plants · 3 × potted herbs": "活体植物 · 3 盆香草", "Weight": "重量", "Value": "价值", "Origin": "始发地", "Handling": "装卸要求", "Fragile": "易碎", "This way up": "此面向上", "Keep dry": "保持干燥", "Temperature limits": "温度限制", "I certify the particulars given are correct and the item contains no dangerous goods.": "本人确认申报信息属实，包裹内无危险品。", "Flip": "翻面", "Reprint": "重新打印", "Barcode {0}": "条码 {0}", "History": "物流记录", "{0:n} scans": "{0} 条扫描记录", "Out for delivery": "派送中", "At delivery depot": "已到配送站", "Departed hub · linehaul": "已离开枢纽 · 干线运输", "Arrived at hub": "已到分拨枢纽", "Sorted at distribution centre": "已在配送中心分拣", "Collected from sender": "已从寄件人处揽收", "Label created": "已创建面单", "Proof of delivery": "签收凭证", "waiting": "等待配送", "Signing opens when the courier arrives.": "配送员到达后可签收。", "Courier is one stop away. Signing opens on arrival.": "还有一站，配送员到达后即可签收。", "Courier is at your door — sign here": "配送员已到门口，请在此签收", "Courier is nearby": "配送员已在附近", "Delivered": "已签收", "Delivered — thank you": "已签收，谢谢", "Delivery complete": "配送完成", "Signature pad": "签名区", "Recipient": "收件人", "Recipient name": "收件人姓名", "Name of recipient": "输入收件人姓名", "Signed by": "签收人", "Package": "包裹", "gross weight": "毛重", "Declared {0}": "申报价值 {0}", "Box {0:n} by {1:n} by {2:n} centimetres, {3:n} kilograms": "包装尺寸 {0} × {1} × {2} 厘米，重 {3} 公斤", "Rotate box": "旋转包裹", "Valmont depot · sorter": "瓦尔蒙配送站 · 分拣机", "{0:n} today": "今日分拣 {0} 件", "now · {0:n}/h": "当前 · 每小时 {0} 件", "Sorter belt animation": "分拣输送带动画", "Stop {0:n} of {1:n}": "第 {0} 站，共 {1} 站", "cargo": "装载", "battery": "电量", "cargo temp": "货厢温度", "Van {0:n} percent loaded, {1}": "货车装载率 {0}%，{1}", "driving": "行驶中", "at a stop": "停靠中", "at door": "已到门口", "Returning to depot": "返回配送站", "At your door": "已到门口", "Next stop is you": "下一站到你", "Driving to you now": "正前往你的地址", "In-box logger": "包裹传感器", "SHOCK (g)": "冲击 (g)", "TEMP (°C)": "温度 (°C)", "tilt {0:n}°": "倾角 {0}°", "shock alert (max {0:n} g)": "冲击告警（最大 {0} g）", "shock alerts (max {0:n} g)": "次冲击告警（最大 {0} g）", "outside {0:n}–{1:n} °C": "超出 {0}–{1} °C", "{0:n} × {1:n} in": "{0} × {1} 英寸", "{0:n}×{1:n}×{2:n} cm": "{0}×{1}×{2} 厘米", "{0:n} shock alert (max {1:n} g){2:n} h outside {3:n}–{4:n} °C": "{0} 次冲击告警（最大 {1} g）；{2} 小时超出 {3}–{4} °C", "{0:n} shock alerts (max {1:n} g){2:n} h outside {3:n}–{4:n} °C": "{0} 次冲击告警（最大 {1} g）；{2} 小时超出 {3}–{4} °C", "Next-day · Signature": "次日达 · 需签收", "Run again": "再运行一次", "Signed by {0}": "签收人：{0:raw}", "Valmont centre": "瓦尔蒙中心", "Valmont east": "瓦尔蒙东区", "Valmont north": "瓦尔蒙北区"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 08 · Logistics — parcel materials toolkit.
+ * Corrugated kraft board, thermal-printed labels, packing tape and a real
+ * Code 128 (set B) barcode encoder so tracking numbers render as scannable
+ * symbols: start B (104) + data + mod-103 checksum + stop.
+ */
+(function () {
+  const C128 = ['212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213', '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132', '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211', '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313', '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331', '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111', '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214', '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111', '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141', '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141', '114131', '311141', '411131', '211412', '211214', '211232', '2331112'];
+  /** Code 128-B modules (array of bar/space widths, starting with a bar). */
+  function code128(text) {
+    const vals = [104]; for (const ch of text) { const v = ch.charCodeAt(0) - 32; if (v < 0 || v > 94) throw new Error('Code128B: unsupported char ' + ch); vals.push(v); }
+    let sum = 104; for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
+    vals.push(sum % 103); vals.push(106);
+    return vals.map((v) => C128[v]).join('').split('').map(Number);
+  }
+  /** SVG barcode string sized to (w,h) with quiet zones. */
+  function barcodeSVG(text, w = 300, h = 70, color = '#111') {
+    const mods = code128(text), total = mods.reduce((a, b) => a + b, 0) + 20, unit = w / total;
+    let x = 10 * unit, s = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none" role="img" aria-label="Barcode ${text}">`;
+    mods.forEach((m, i) => { if (i % 2 === 0) s += `<rect x="${x.toFixed(3)}" y="0" width="${(m * unit).toFixed(3)}" height="${h}" fill="${color}"/>`; x += m * unit; });
+    return s + '</svg>';
+  }
+  const I = {
+    truck: '<path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+    plane: '<path d="M3 13l18-7-6 15-3-6z"/><path d="M12 15l-3 4"/>',
+    box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+    pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+    msg: '<path d="M4 5h16v11H9l-5 4z"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    scan: '<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/>',
+    warehouse: '<path d="M3 21V9l9-5 9 5v12M7 21v-7h10v7M7 17h10"/>',
+    home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+    flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    customs: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+    rotate: '<path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4"/>',
+    flip: '<path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
+  };
+  const icon = (k, s = 18, sw = 1.8) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+  /** ISO 780 handling marks, drawn. */
+  const MARK = {
+    fragile: '<path d="M8 3h8l-1 6a3 3 0 0 1-6 0zM12 12v7M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 4l1.5 2.5L11 8" fill="none" stroke="currentColor" stroke-width="1"/>',
+    up: '<path d="M7 21V9M17 21V9M4 11l3-5 3 5M14 11l3-5 3 5M4 21h16" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    dry: '<path d="M3 12a9 7 0 0 1 18 0zM12 12v6a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 5l1 2M12 3v2M18 5l-1 2" stroke="currentColor" stroke-width="1.4"/>',
+    temp: '<path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 16V9M17 5h3M17 9h3" stroke="currentColor" stroke-width="1.4"/>',
+  };
+  const mark = (k, s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${MARK[k]}</svg>`;
+
+  /** Original courier portrait: flat vector bust with cap and high-vis collar. */
+  function avatar(id = 'av', skin = '#c8875f', hair = '#2b211c') {
+    return `<defs><clipPath id="${id}c"><circle cx="50" cy="50" r="48"/></clipPath></defs><circle cx="50" cy="50" r="48" fill="#e9dcc6"/>
+      <g clip-path="url(#${id}c)">
+        <path d="M14 104c2-20 16-30 36-30s34 10 36 30z" fill="#2d3438"/><path d="M32 78l18 12 18-12 6 4-24 22-24-22z" fill="#ff6a13"/><path d="M36 81l14 10 14-10" fill="none" stroke="#f4f0e6" stroke-width="2.2"/>
+        <rect x="42" y="60" width="16" height="16" rx="6" fill="${skin}"/>
+        <ellipse cx="50" cy="48" rx="17" ry="20" fill="${skin}"/>
+        <path d="M33 45c0-8 7-12 17-12s17 4 17 12c-3-3-8-4-17-4s-14 1-17 4z" fill="${hair}"/>
+        <path d="M30 40c2-10 10-15 20-15s18 5 20 15H30z" fill="#ff6a13"/><path d="M30 40h40l8 4H30z" fill="#e2560a"/><rect x="44" y="29" width="12" height="4" rx="2" fill="#fff" opacity=".85"/>
+        <ellipse cx="43.5" cy="50" rx="1.8" ry="2.2" fill="#2b211c"/><ellipse cx="56.5" cy="50" rx="1.8" ry="2.2" fill="#2b211c"/>
+        <path d="M44 59c3 2.4 9 2.4 12 0" fill="none" stroke="#7a3f2a" stroke-width="1.6" stroke-linecap="round"/><path d="M50 51v4l-2 1" fill="none" stroke="#a5653f" stroke-width="1.2" stroke-linecap="round"/>
+        <ellipse cx="34" cy="50" rx="2.6" ry="4" fill="${skin}"/><ellipse cx="66" cy="50" rx="2.6" ry="4" fill="${skin}"/>
+      </g><circle cx="50" cy="50" r="48" fill="none" stroke="#111" stroke-width="1.4"/>`;
+  }
+  /** Electric cargo van, side view, facing right. viewBox 0 0 220 110 */
+  function vanSide(load = 0.6) {
+    return `<defs><clipPath id="vl"><rect x="14" y="20" width="120" height="58" rx="4"/></clipPath><linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f3ec"/><stop offset="1" stop-color="#d9d3c6"/></linearGradient></defs>
+      <ellipse cx="110" cy="100" rx="100" ry="5" fill="#000" opacity=".16"/>
+      <path d="M10 84V22a6 6 0 0 1 6-6h122c4 0 7 1 9 4l26 30c3 3 5 6 13 7l15 3c4 1 7 4 7 8v16a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="url(#vb)" stroke="#111" stroke-width="2"/>
+      <g clip-path="url(#vl)"><rect x="14" y="${(20 + 58 * (1 - load)).toFixed(1)}" width="120" height="58" fill="#c8a273" opacity=".55" class="ld"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${18 + i * 24}" y="${(22 + 58 * (1 - load)).toFixed(1)}" width="20" height="14" fill="#b98f5d" stroke="#8e6a40" stroke-width=".6"/>`).join('')}</g>
+      <rect x="14" y="20" width="120" height="58" rx="4" fill="none" stroke="#111" stroke-width="1.2" stroke-dasharray="3 3" opacity=".5"/>
+      <path d="M148 24l22 26h-22z" fill="#2e3c45" stroke="#111" stroke-width="1.5"/><path d="M152 28l14 17" stroke="#fff" stroke-width="2" opacity=".4"/>
+      <rect x="10" y="60" width="180" height="6" fill="#ff6a13"/><text x="30" y="56" style="font:700 11px Rockwell,serif;letter-spacing:1px;fill:#111">PARCELWAY</text>
+      <rect x="196" y="66" width="10" height="5" rx="2" fill="#ffd36b"/><rect x="10" y="68" width="6" height="8" rx="1" fill="#c43b2b"/>
+      ${[48, 172].map((x) => `<circle cx="${x}" cy="86" r="14" fill="#1b1d1f"/><circle cx="${x}" cy="86" r="7" fill="#b8b4ac"/><circle cx="${x}" cy="86" r="2.4" fill="#555"/>`).join('')}`;
+  }
+  const KRAFT = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".55 .9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .55 0"/></filter><rect width="220" height="220" filter="url(#n)" opacity=".45"/></svg>')}")`;
+  const CSS = `
+:host{--kraft:var(--lg-kraft,#d2ad7d);--kraft2:var(--lg-kraft-2,#c49c69);--paper:var(--lg-paper,#fbfaf6);--ink:var(--lg-ink,#111);--ink2:var(--lg-ink-2,#4a4640);--ink3:var(--lg-ink-3,#8a847a);--orange:var(--lg-orange,#ff6a13);--ok:var(--lg-ok,#2f8a57);--red:var(--lg-red,#c43b2b);
+  --f:var(--lg-font,"Helvetica Neue",Helvetica,Arial,sans-serif);--fm:var(--lg-mono,"Andale Mono","PT Mono",Menlo,monospace);--fs:var(--lg-slab,Rockwell,"Roboto Slab","Courier New",serif);
+  color:var(--ink);font:400 13px/1.35 var(--f);--bw-state-bg:color-mix(in srgb,var(--paper) 90%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--orange);--bw-state-font:var(--f);--bw-state-radius:4px}
+.bw-surface{border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);
+  box-shadow:0 0 0 1px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.06),0 16px 28px -18px rgba(60,35,10,.55)}
+:host([surface=kraft]) .bw-surface{background:${KRAFT},repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 2px,transparent 2px 7px),linear-gradient(180deg,var(--kraft),var(--kraft2));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px rgba(80,50,20,.25),0 16px 28px -18px rgba(60,35,10,.6)}
+.hd{display:flex;align-items:center;gap:8px;flex:none}
+.hd .t{font:800 12px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;font-stretch:condensed}
+.hd .sp{flex:1}
+.hd .m{font:400 11.5px/1 var(--fm);color:var(--ink2)}
+.mono{font-family:var(--fm);letter-spacing:.02em}
+.slab{font-family:var(--fs)}
+.tape{position:absolute;width:74px;height:22px;background:rgba(232,214,170,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);backdrop-filter:blur(.5px);z-index:5;pointer-events:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:4px;font:700 12px/1 var(--f);letter-spacing:.04em;color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink);transition:background .2s,transform .1s}
+.btn:hover{background:#f2efe7}.btn:active{transform:translateY(1px)}
+.btn.or{background:var(--orange);color:#111;box-shadow:inset 0 0 0 1.5px #111}
+.btn.or:hover{background:#ff7d32}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.stamp{display:inline-block;font:700 13px/1 var(--fs);letter-spacing:.14em;color:var(--orange);border:2.5px solid var(--orange);padding:6px 9px 4px;border-radius:4px;transform:rotate(-6deg);mix-blend-mode:multiply;opacity:.9}
+`;
+  window.LogiArt = { code128, barcodeSVG, icon, mark, avatar, vanSide, CSS, KRAFT };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-track",
+  "name": "Delivery Tracking Map",
+  "category": "Spatial & maps",
+  "summary": "A printed route map of the parcel’s journey: completed legs in ink, the live last-mile run in safety orange with numbered drops, your door marked, and the van moving along real street geometry with its heading. Switch between the whole journey and the last mile — the map flies between the two framings. A stage strip underneath reads collected → hub → depot → you.",
+  "preview": [720, 560],
+  "props": {
+    "places": {"type": "{dc, hub, depot, home: {name, x, y}}", "desc": "Key locations (map units 0–1000 × 0–700)"},
+    "lastMile": {"type": "[x,y][]", "desc": "Last-mile polyline"},
+    "stops": {"type": "{x, y, n, done, you}[]", "desc": "Drops on the run"},
+    "courier": {"type": "{x, y, heading}", "desc": "Van position"},
+    "progress": {"type": "number", "desc": "0–1 along the last mile"},
+    "status": {"type": "'out'|'arriving'|'awaiting'|'delivered'", "desc": "Shipment status"},
+    "view": {"type": "'journey'|'lastmile'", "desc": "Framing"}
+  },
+  "events": {"viewchange": "{view}", "stopselect": "{n}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-track view=\"lastmile\"></lg-track>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  const VB = { journey: [40, 90, 920, 560], lastmile: [672, 112, 264, 200] };
+  class Track extends BW.Widget {
+    static tag = 'lg-track';
+    static defaults = { places: null, lastMile: [], stops: [], courier: { x: 700, y: 250, heading: 0 }, progress: 0, status: 'out', view: 'lastmile' };
+    static styles = A.CSS + `
+.map{flex:1;min-height:0;position:relative;margin-top:10px;border-radius:4px;overflow:hidden;background:#efe6d3;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{position:absolute;right:10px;top:10px;display:flex;gap:0;z-index:2}
+.ctl button{height:28px;padding:0 10px;font:700 10.5px/1 var(--f);letter-spacing:.08em;text-transform:uppercase;background:#fff;box-shadow:inset 0 0 0 1.5px #111}
+.ctl button+button{margin-left:-1.5px}
+.ctl button[aria-pressed=true]{background:#111;color:#fff}
+.stage{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;position:relative}
+.stage::before{content:"";position:absolute;left:12.5%;right:12.5%;top:7px;height:3px;background:repeating-linear-gradient(90deg,#111 0 6px,transparent 6px 10px);opacity:.25}
+.stage .bar{position:absolute;left:12.5%;top:7px;height:3px;background:var(--orange);transition:width .6s}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.st i{width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #111;z-index:1}
+.st.on i{background:#111}.st.cur i{background:var(--orange)}
+.st b{font:800 10.5px/1.1 var(--f);letter-spacing:.06em;text-transform:uppercase}
+.st span{font:400 10.5px/1.2 var(--fm);color:var(--ink2)}
+.lbl{font:700 9px Helvetica Neue,Arial;letter-spacing:.06em;fill:#111}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Tracking</span><span class="sp"></span><span class="m tn">PW 4417 2209 1863</span></div>
+        <div class="map"><svg role="img"></svg><div class="ctl"><button data-v="journey">Journey</button><button data-v="lastmile">Last mile</button></div></div>
+        <div class="stage"><span class="bar"></span>${[['Collected', 'Harbourgate'], ['Hub', 'Kesteren'], ['Depot', 'Valmont'], ['You', 'Linden Row']].map(([b, s], i) => `<div class="st" data-i="${i}"><i></i><b>${b}</b><span>${s}</span></div>`).join('')}</div>`;
+      this.$$('.ctl button').forEach((b) => (b.onclick = () => { this.set({ view: b.dataset.v }); this.emit('viewchange', { view: b.dataset.v }); }));
+      this.vb = VB[this.props.view].slice();
+      this.drawBase();
+      this.update(Object.keys(this.props));
+    }
+    drawBase() {
+      const r = BW.rng(12); let g = `<defs><pattern id="wh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8fa6ab" stroke-width="1"/></pattern></defs>`;
+      g += `<rect x="-200" y="-200" width="1400" height="1100" fill="#efe6d3"/>`;
+      // coast & river
+      g += `<path d="M-200 700 L-200 300 C40 330 60 420 40 520 C20 600 120 660 180 900 Z" fill="#c8d6d6"/><path d="M-200 700 L-200 300 C40 330 60 420 40 520 C20 600 120 660 180 900 Z" fill="url(#wh)" opacity=".5"/>`;
+      g += `<path d="M180 640C300 560 360 520 430 470S580 360 660 320 820 240 1100 160" fill="none" stroke="#c8d6d6" stroke-width="16" stroke-linecap="round"/><path d="M180 640C300 560 360 520 430 470S580 360 660 320 820 240 1100 160" fill="none" stroke="#9fb3b6" stroke-width="1"/>`;
+      // terrain contours
+      for (let i = 0; i < 7; i++) { let d = ''; for (let x = -100; x <= 1100; x += 25) d += `${x < -90 ? 'M' : 'L'}${x} ${(140 + i * 85 + BW.noise(x * 0.004, i) * 70).toFixed(1)}`; g += `<path d="${d}" fill="none" stroke="#d9c9ad" stroke-width="1"/>`; }
+      // motorways
+      g += `<path d="M110 560C200 500 300 450 420 400S600 300 700 250" fill="none" stroke="#fff" stroke-width="7"/><path d="M110 560C200 500 300 450 420 400S600 300 700 250" fill="none" stroke="#c9b38f" stroke-width="1.2" stroke-dasharray="6 4"/>`;
+      g += `<path d="M420 400C430 300 400 200 380 80M420 400C520 470 640 520 900 560" fill="none" stroke="#fff" stroke-width="5"/>`;
+      // Valmont street grid & blocks
+      for (let x = 680; x <= 940; x += 20) for (let y = 120; y <= 320; y += 20) if (r() > 0.18) g += `<rect x="${x + 3}" y="${y + 3}" width="${14 - (r() < 0.2 ? 6 : 0)}" height="${14 - (r() < 0.2 ? 6 : 0)}" fill="#e2d4bb" rx="1"/>`;
+      for (let x = 680; x <= 940; x += 20) g += `<line x1="${x}" y1="110" x2="${x}" y2="330" stroke="#fff" stroke-width="2.4"/>`;
+      for (let y = 110; y <= 330; y += 20) g += `<line x1="670" y1="${y}" x2="950" y2="${y}" stroke="#fff" stroke-width="2.4"/>`;
+      g += `<rect x="760" y="300" width="60" height="40" fill="#c9d8b8" rx="2"/><text x="790" y="324" text-anchor="middle" class="lbl" style="font-size:6px;fill:#5f7a52">PARK</text>`;
+      g += `<g class="dyn"></g>`;
+      this.$('svg').innerHTML = g;
+    }
+    update(ch) {
+      const p = this.props; if (!p.places) return;
+      this.$$('.ctl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === p.view)));
+      if (ch.includes('view')) { this.from = this.vb.slice(); this.vk = this.reducedMotion ? 1 : 0; }
+      const P = p.places, lm = p.lastMile, done = [], k = p.progress;
+      let acc = 0; const segs = []; for (let i = 1; i < lm.length; i++) segs.push(Math.hypot(lm[i][0] - lm[i - 1][0], lm[i][1] - lm[i - 1][1]));
+      const tot = segs.reduce((a, b) => a + b, 0); let rem = k * tot; done.push(lm[0]);
+      for (let i = 1; i < lm.length && rem > 0; i++) { if (rem >= segs[i - 1]) { done.push(lm[i]); rem -= segs[i - 1]; } else { done.push([p.courier.x, p.courier.y]); rem = 0; } }
+      void acc;
+      const z = p.view === 'lastmile' ? 0.35 : 1;
+      let g = `<path d="M${P.dc.x} ${P.dc.y}C200 500 300 450 ${P.hub.x} ${P.hub.y}S600 300 ${P.depot.x} ${P.depot.y}" fill="none" stroke="#111" stroke-width="${3.2 * z}"/>`;
+      g += `<path d="M${lm.map((q) => q.join(' ')).join('L')}" fill="none" stroke="var(--orange)" stroke-width="${5 * z}" stroke-dasharray="${6 * z} ${4 * z}" stroke-linejoin="round" opacity=".55"/>`;
+      g += `<path d="M${done.map((q) => q.join(' ')).join('L')}" fill="none" stroke="var(--orange)" stroke-width="${5 * z}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      [[P.dc, 'warehouse'], [P.hub, 'warehouse'], [P.depot, 'warehouse']].forEach(([pl]) => { g += `<g transform="translate(${pl.x} ${pl.y}) scale(${z})"><rect x="-9" y="-9" width="18" height="18" fill="#111" transform="rotate(45)"/><rect x="-5" y="-5" width="10" height="10" fill="#fff" transform="rotate(45)"/><text y="-17" text-anchor="middle" class="lbl">${pl.name.toUpperCase()}</text></g>`; });
+      p.stops.forEach((s) => {
+        if (s.you) g += `<g transform="translate(${s.x} ${s.y}) scale(${z})" class="you"><path d="M0 0c-8-10-14-16-14-24a14 14 0 0 1 28 0c0 8-6 14-14 24z" fill="${p.status === 'delivered' ? 'var(--ok)' : '#111'}"/><path d="M-6 -22l6-6 6 6v7h-12z" fill="#fff"/><text y="-44" text-anchor="middle" class="lbl" style="font-size:${p.view === 'lastmile' ? 8 : 11}px">YOU</text></g>`;
+        else g += `<g transform="translate(${s.x} ${s.y}) scale(${z})"><circle r="9" fill="${s.done ? '#111' : '#fff'}" stroke="#111" stroke-width="2"/><text y="3.6" text-anchor="middle" style="font:700 10px Helvetica Neue,Arial;fill:${s.done ? '#fff' : '#111'}">${s.n}</text></g>`;
+      });
+      const c = p.courier, a = (c.heading * 180) / Math.PI;
+      g += `<g transform="translate(${c.x} ${c.y}) rotate(${a.toFixed(1)}) scale(${z * 1.1})"><circle r="16" fill="var(--orange)" opacity=".22"/><rect x="-11" y="-6" width="16" height="12" rx="1.5" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M5 -6h3l4 4v8H5z" fill="var(--orange)" stroke="#111" stroke-width="1.6"/></g>`;
+      this.$('.dyn').innerHTML = g;
+      // stage strip
+      const stage = p.status === 'delivered' ? 3 : 2.5 + Math.min(0.5, p.progress * 0.5);
+      this.$$('.st').forEach((s, i) => { s.classList.toggle('on', i < Math.floor(stage) || p.status === 'delivered'); s.classList.toggle('cur', i === Math.ceil(stage - 0.01) && p.status !== 'delivered'); });
+      this.$('.stage .bar').style.width = `${(stage / 3) * 75}%`;
+      this.$('svg').setAttribute('aria-label', `Parcel ${p.status === 'delivered' ? 'delivered' : 'on its way'}; ${p.stops.filter((s) => !s.done).length} stops remaining`);
+      if (this.vk == null || this.vk >= 1) this.applyVB(VB[p.view]);
+    }
+    applyVB(v) { this.vb = v.slice(); this.$('svg').setAttribute('viewBox', v.map((x) => x.toFixed(1)).join(' ')); }
+    tick(t, dt) {
+      if (this.vk == null || this.vk >= 1) return;
+      this.vk = Math.min(1, this.vk + dt * 1.3); const e = BW.ease.inOut(this.vk), to = VB[this.props.view];
+      this.applyVB(this.from.map((v, i) => v + (to[i] - v) * e));
+    }
+  }
+  BW.define(Track);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-eta",
+  "name": "Arrival Window",
+  "category": "Time & schedule",
+  "summary": "When it will arrive, stated plainly: a clock-face arc marks the promised two-hour window, a hand shows now, and an orange tick the live estimate inside it. A big countdown, stops remaining as a row of parcels that tick off, and a status line that changes from ‘on its way’ to ‘at your door’.",
+  "preview": [340, 300],
+  "props": {
+    "eta": {"type": "ISO string", "desc": "Estimated arrival"},
+    "window": {"type": "{from, to}", "desc": "Promised window (ISO)"},
+    "stopsAway": {"type": "number", "desc": "Drops before yours"},
+    "status": {"type": "'out'|'arriving'|'awaiting'|'delivered'", "desc": "Status"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-eta></lg-eta>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class ETA extends BW.Widget {
+    static tag = 'lg-eta';
+    static defaults = { eta: '', window: { from: '', to: '' }, stopsAway: 0, status: 'out' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:6px}
+.clk{width:clamp(96px,36cqw,130px);aspect-ratio:1}
+.clk svg{width:100%;height:100%}
+.cd .slab{font-size:clamp(34px,12cqw,46px);line-height:1}
+.cd small{display:block;font:400 11.5px/1.35 var(--fm);color:var(--ink2);margin-top:4px}
+.sl{font:800 13px/1.2 var(--f);margin-top:10px;letter-spacing:.02em}
+.parcels{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.parcels i{width:16px;height:13px;border-radius:2px;background:var(--kraft);box-shadow:inset 0 0 0 1.5px #111;position:relative;transition:opacity .4s,transform .4s}
+.parcels i::after{content:"";position:absolute;left:6px;top:0;bottom:0;width:3px;background:rgba(232,214,170,.9)}
+.parcels i.gone{opacity:.25;transform:scale(.8)}
+.parcels i.you{background:var(--orange)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Arrival</span><span class="sp"></span><span class="m wn"></span></div>
+        <div class="body"><div class="clk"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></div><div class="cd"><span class="slab mn"></span><small class="at"></small></div></div>
+        <div class="sl" aria-live="polite"></div><div class="parcels" aria-hidden="true"></div>`;
+      this.update(Object.keys(this.props));
+    }
+    mounted() { this.every(1000, () => this.update(['eta'])); }
+    update() {
+      const p = this.props; if (!p.eta) return;
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, f = (d) => new Date(d).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+      const ms = Math.max(0, new Date(p.eta) - Date.now()), m = Math.ceil(ms / 60000);
+      const done = p.status === 'delivered', door = p.status === 'awaiting';
+      this.$('.mn').innerHTML = done ? '✓' : door ? 'Now' : m < 60 ? `${m}<span style="font-size:.4em"> min</span>` : `${Math.floor(m / 60)}h ${m % 60}m`;
+      this.$('.at').innerHTML = done ? 'Delivered' : `ETA ${f(p.eta)}<br>window ${f(p.window.from)}–${f(p.window.to)}`;
+      this.$('.wn').textContent = `${f(p.window.from)}–${f(p.window.to)}`;
+      this.$('.sl').textContent = done ? 'Delivered — thank you' : door ? 'Your courier is at the door' : p.status === 'arriving' ? 'Next stop is you' : `On its way · ${p.stopsAway} stops away`;
+      this.$('.sl').style.color = door || p.status === 'arriving' ? 'var(--orange)' : done ? 'var(--ok)' : '';
+      const total = 7; this.$('.parcels').innerHTML = [...Array(total)].map((_, i) => `<i class="${i < total - p.stopsAway ? 'gone' : ''} ${i === total - 1 ? 'you' : ''}"></i>`).join('');
+      // clock: 12-hour dial; window arc; now hand; eta tick
+      const ang = (d) => { const t = new Date(d); return ((t.getHours() % 12) + t.getMinutes() / 60) / 12 * BW.TAU - Math.PI / 2; };
+      let g = `<circle r="46" fill="#fff" stroke="#111" stroke-width="2"/>`;
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * BW.TAU, mj = i % 5 === 0, [x0, y0] = BW.polar(0, 0, 42, a), [x1, y1] = BW.polar(0, 0, mj ? 36 : 39.5, a); g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#111" stroke-width="${mj ? 1.6 : 0.6}"/>`; }
+      g += `<path d="${BW.arc(0, 0, 30, ang(p.window.from), ang(p.window.to) < ang(p.window.from) ? ang(p.window.to) + BW.TAU : ang(p.window.to))}" fill="none" stroke="var(--kraft)" stroke-width="9"/>`;
+      const ea = ang(p.eta), [ex0, ey0] = BW.polar(0, 0, 24, ea), [ex1, ey1] = BW.polar(0, 0, 36, ea);
+      if (!done) g += `<line x1="${ex0}" y1="${ey0}" x2="${ex1}" y2="${ey1}" stroke="var(--orange)" stroke-width="4" stroke-linecap="round"/>`;
+      const now = new Date(), ha = ((now.getHours() % 12) + now.getMinutes() / 60) / 12 * BW.TAU - Math.PI / 2, ma = (now.getMinutes() / 60) * BW.TAU - Math.PI / 2;
+      const [hx, hy] = BW.polar(0, 0, 20, ha), [mx, my] = BW.polar(0, 0, 32, ma);
+      g += `<line x1="0" y1="0" x2="${hx}" y2="${hy}" stroke="#111" stroke-width="3.2" stroke-linecap="round"/><line x1="0" y1="0" x2="${mx}" y2="${my}" stroke="#111" stroke-width="1.8" stroke-linecap="round"/><circle r="3" fill="#111"/>`;
+      this.$('svg').innerHTML = g;
+      this.setAttribute('aria-label', this.$('.sl').textContent);
+    }
+  }
+  BW.define(ETA);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-courier",
+  "name": "Courier",
+  "category": "Profile & detail",
+  "summary": "Who’s bringing it: an illustrated portrait in the carrier’s high-vis kit pinned to a kraft card, name, vehicle, rating and experience, a live activity line (driving, at a stop, at your door) and contact actions that open a masked call or a quick message — with a few pre-written messages one tap away.",
+  "preview": [340, 300],
+  "props": {
+    "name": {"type": "string", "desc": "Courier name"},
+    "vehicle": {"type": "string", "desc": "Vehicle"},
+    "rating": {"type": "number", "desc": "0–5"},
+    "deliveries": {"type": "number", "desc": "Lifetime deliveries"},
+    "status": {"type": "string", "desc": "Shipment status"},
+    "stopsAway": {"type": "number", "desc": "Stops before yours"},
+    "dwell": {"type": "boolean", "desc": "Currently at a stop"}
+  },
+  "events": {"call": "{masked:true}", "message": "{text}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-courier surface=\"kraft\"></lg-courier>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Courier extends BW.Widget {
+    static tag = 'lg-courier';
+    static defaults = { name: '', vehicle: '', rating: 5, deliveries: 0, status: 'out', stopsAway: 0, dwell: false };
+    static styles = A.CSS + `
+.card{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:10px;position:relative}
+.ph{width:clamp(70px,26cqw,92px);aspect-ratio:1;position:relative}
+.ph svg{width:100%;height:100%}
+.ph .tape{left:50%;top:-8px;width:52px;height:16px;margin-left:-26px;transform:rotate(-4deg)}
+.nm b{display:block;font:700 19px/1.1 var(--fs)}
+.nm span{display:block;font:400 11.5px/1.4 var(--fm);color:var(--ink2)}
+.stars{color:#111;letter-spacing:1px;font-size:12px}
+.act{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;border-radius:4px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);font:700 12px/1.2 var(--f)}
+.act i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.act.stop i{background:var(--orange)}
+.acts{display:flex;gap:6px;margin-top:auto}
+.acts .btn{flex:1}
+.qm{display:none;gap:4px;flex-wrap:wrap;margin-top:8px}
+.qm.on{display:flex}
+.qm button{font:400 11px/1 var(--fm);padding:6px 8px;border-radius:3px;background:#fff;box-shadow:inset 0 0 0 1px #111}
+.toast{font:400 11px/1.3 var(--fm);color:var(--ink2);min-height:1.3em;margin-top:6px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Your courier</span><span class="sp"></span><span class="m">Parcelway</span></div>
+        <div class="card"><div class="ph"><span class="tape"></span><svg viewBox="0 0 100 100" aria-hidden="true">${A.avatar('cv')}</svg></div><div class="nm"><b class="n"></b><span class="v"></span><span class="stars" aria-hidden="true"></span><span class="r"></span></div></div>
+        <div class="act" aria-live="polite"><i></i><span class="as"></span></div><div class="qm"></div><div class="toast" aria-live="polite"></div>
+        <div class="acts"><button class="btn cl">${A.icon('phone', 15)}Call</button><button class="btn ms">${A.icon('msg', 15)}Message</button></div>`;
+      this.$('.cl').onclick = () => { this.emit('call', { masked: true }); this.$('.toast').textContent = 'Connecting via masked number +44 •••• 3307…'; };
+      this.$('.ms').onclick = () => this.$('.qm').classList.toggle('on');
+      this.$('.qm').innerHTML = ['Please leave it with a neighbour', 'Ring the top bell', 'I’ll be down in 2 min'].map((t) => `<button>${t}</button>`).join('');
+      this.$$('.qm button').forEach((b) => (b.onclick = () => { this.emit('message', { text: b.textContent }); this.$('.qm').classList.remove('on'); this.$('.toast').textContent = `Sent: “${b.textContent}”`; }));
+      this.update(Object.keys(this.props));
+    }
+    update() {
+      const p = this.props;
+      this.$('.n').textContent = p.name; this.$('.v').textContent = p.vehicle;
+      this.$('.stars').textContent = '★'.repeat(Math.round(p.rating)) + '☆'.repeat(5 - Math.round(p.rating));
+      this.$('.r').textContent = `${p.rating.toFixed(1)} · ${BW.fmt(p.deliveries)} deliveries`;
+      const a = this.$('.act');
+      a.classList.toggle('stop', p.dwell || p.status === 'awaiting');
+      this.$('.as').textContent = p.status === 'delivered' ? 'Delivery complete' : p.status === 'awaiting' ? 'At your door' : p.dwell ? `Delivering a parcel · ${p.stopsAway} stops before you` : p.status === 'arriving' ? 'Driving to you now' : `Driving · ${p.stopsAway} stops before you`;
+      this.$('.acts').style.display = p.status === 'delivered' ? 'none' : '';
+    }
+  }
+  BW.define(Courier);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-label",
+  "name": "Shipping Label",
+  "category": "Documents",
+  "summary": "The 4×6 thermal label as printed: sender, a large recipient block, an inverse service banner, the sort/route code, a scannable Code 128 barcode generated from the tracking number with its human-readable line, weight and dimensions. Flip it for the contents declaration; Reprint feeds a fresh label out of the printer line by line.",
+  "preview": [340, 520],
+  "props": {
+    "tracking": {"type": "string", "desc": "Tracking number (Code 128-B charset)"},
+    "from": {"type": "{name, line}", "desc": "Sender"},
+    "to": {"type": "{name, line}", "desc": "Recipient"},
+    "service": {"type": "string", "desc": "Service banner"},
+    "route": {"type": "string", "desc": "Sort / route code"},
+    "weight": {"type": "number", "desc": "kg"},
+    "dims": {"type": "[l, w, h]", "desc": "cm"},
+    "contents": {"type": "string", "desc": "Contents description"},
+    "declared": {"type": "string", "desc": "Declared value"}
+  },
+  "events": {"print": "{tracking}", "flip": "{side}"},
+  "states": ["loading", "error"],
+  "usage": "<lg-label></lg-label>\n<script>label.set({ tracking:'PW441722091863', to:{name:'Ana Moreau', line:'14 Linden Row, Valmont'} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  const fmtT = (t) => t.replace(/(.{2})(.{4})(.{4})(.{4})/, '$1 $2 $3 $4');
+  class Label extends BW.Widget {
+    static tag = 'lg-label';
+    static defaults = { tracking: 'PW000000000000', from: { name: '', line: '' }, to: { name: '', line: '' }, service: '', route: '', weight: 0, dims: [0, 0, 0], contents: '', declared: '' };
+    static styles = A.CSS + `
+.slot{height:8px;margin:10px 6px 0;border-radius:4px;background:#2a2826;box-shadow:inset 0 2px 3px #000}
+.feed{flex:1;min-height:0;position:relative;overflow:hidden;margin:-4px 14px 0;perspective:1200px}
+.lab{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.2,.4,1)}
+.side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;box-shadow:0 0 0 1px #ddd,0 6px 14px -6px rgba(0,0,0,.4);padding:10px;display:flex;flex-direction:column;gap:6px;font:400 11px/1.25 var(--fm)}
+.back{transform:rotateY(180deg)}
+:host([data-flipped]) .lab{transform:rotateY(180deg)}
+.z{border-bottom:2px solid #111;padding-bottom:6px}
+.z small{display:block;font:800 8.5px/1 var(--f);letter-spacing:.14em;margin-bottom:3px}
+.to b{display:block;font:800 18px/1.1 var(--f);letter-spacing:-.01em}
+.to span{font:400 12px/1.25 var(--fm)}
+.svc{background:#111;color:#fff;font:800 13px/1 var(--f);letter-spacing:.1em;padding:7px 8px;display:flex;justify-content:space-between}
+.rt{display:flex;align-items:center;gap:10px}
+.rt b{font:700 clamp(28px,11cqw,40px)/1 var(--fs);letter-spacing:-.01em}
+.rt span{font:400 10px/1.3 var(--fm)}
+.bc{height:clamp(46px,16cqh,74px);margin-top:2px}
+.hr{text-align:center;font:400 12px/1 var(--fm);letter-spacing:.14em}
+.ins{border:2px solid #111;padding:6px 8px;font:400 10.5px/1.35 var(--fm)}
+.ins b{display:block;font:800 9px/1 var(--f);letter-spacing:.14em;margin-bottom:4px}
+.dt{display:flex;justify-content:space-between;font:400 10px/1 var(--fm)}
+.meta{display:flex;justify-content:space-between;font:400 10.5px/1 var(--fm);margin-top:auto}
+.decl table{width:100%;border-collapse:collapse;font:400 10.5px/1.3 var(--fm)}
+.decl td{border:1px solid #111;padding:4px 5px;vertical-align:top}
+.decl .bx{display:inline-block;width:10px;height:10px;border:1.5px solid #111;margin-right:5px;vertical-align:-1px;text-align:center;font:700 9px/8px var(--f)}
+.acts{display:flex;gap:6px;margin-top:10px}
+.acts .btn{flex:1}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Shipping label</span><span class="sp"></span><span class="m">4 × 6 in</span></div><div class="slot"></div>
+        <div class="feed"><div class="lab"><div class="side front"></div><div class="side back"></div></div></div>
+        <div class="acts"><button class="btn fl">${A.icon('flip', 15)}Flip</button><button class="btn or pr">${A.icon('scan', 15)}Reprint</button></div>`;
+      this.$('.fl').onclick = () => { this.toggleAttribute('data-flipped'); this.emit('flip', { side: this.hasAttribute('data-flipped') ? 'back' : 'front' }); };
+      this.$('.pr').onclick = () => this.print();
+      this.update(Object.keys(this.props));
+      this.print(true);
+    }
+    print(first) {
+      this.removeAttribute('data-flipped');
+      if (!first) this.emit('print', { tracking: this.props.tracking });
+      if (this.reducedMotion) return;
+      this.$('.lab').animate([{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-100%)' }, { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' }], { duration: first ? 1400 : 1800, easing: 'steps(28, end)' });
+    }
+    update() {
+      const p = this.props;
+      this.$('.front').innerHTML = `<div class="z"><small>FROM</small>${p.from.name}<br>${p.from.line}</div>
+        <div class="z to"><small>SHIP TO</small><b>${p.to.name.toUpperCase()}</b><span>${p.to.line}</span></div>
+        <div class="svc"><span>${p.service}</span><span>1 / 1</span></div>
+        <div class="rt"><b>${p.route}</b><span>SORT ROUTE<br>VALMONT DEPOT<br>VAN 12</span></div>
+        <div class="bc">${A.barcodeSVG(p.tracking, 300, 80)}</div><div class="hr">${fmtT(p.tracking)}</div>
+        <div class="ins"><b>DELIVERY INSTRUCTIONS</b>Signature required · Do not leave unattended · Live plants — keep upright</div>
+        <div class="dt"><span>SHIP DATE ${new Date(Date.now() - 50 * 3600e3).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}</span><span>REF SS-20419</span></div>
+        <div class="meta"><span>${p.weight.toFixed(1)} KG</span><span>${p.dims.join('×')} CM</span><span>PARCELWAY</span></div>`;
+      this.$('.back').innerHTML = `<div class="z"><small>CONTENTS DECLARATION</small>Tracking ${fmtT(p.tracking)}</div>
+        <div class="decl"><table><tr><td colspan="2"><span class="bx">✓</span>Merchandise <span class="bx"></span>Gift <span class="bx"></span>Documents</td></tr>
+          <tr><td>Description</td><td>${p.contents}</td></tr><tr><td>Weight</td><td>${p.weight.toFixed(1)} kg</td></tr><tr><td>Value</td><td>${p.declared}</td></tr>
+          <tr><td>Origin</td><td>Harbourgate</td></tr><tr><td>Handling</td><td>Fragile · This way up · Keep dry · 10–25 °C</td></tr></table></div>
+        <div style="margin-top:auto;font:400 9.5px/1.3 var(--fm)">I certify the particulars given are correct and the item contains no dangerous goods.<br><br>Seed &amp; Sprout ________________</div>`;
+      this.setAttribute('aria-label', `Shipping label to ${p.to.name}, tracking ${fmtT(p.tracking)}`);
+    }
+  }
+  BW.define(Label);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-timeline",
+  "name": "Shipment History",
+  "category": "Feeds & lists",
+  "summary": "Every scan the parcel has passed, newest first, set like a carrier manifest: time and date in mono, a drawn icon for the kind of event, the facility, and a connecting rail that is solid where the parcel has been. New scans slide in at the top with an orange flash.",
+  "preview": [340, 520],
+  "props": {
+    "events": {"type": "{t, code, title, where, icon}[]", "desc": "Newest first"}
+  },
+  "events": {"select": "{code}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<lg-timeline></lg-timeline>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Timeline extends BW.Widget {
+    static tag = 'lg-timeline';
+    static defaults = { events: [] };
+    static styles = A.CSS + `
+ol{list-style:none;margin:12px 0 0;padding:0;flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:none}
+ol::before{content:"";position:absolute;left:83px;top:10px;bottom:10px;width:2px;background:#111}
+li{display:grid;grid-template-columns:70px 28px 1fr;gap:8px;align-items:start;padding:7px 0;position:relative}
+li .tm{font:400 10.5px/1.3 var(--fm);color:var(--ink2);text-align:right}
+li .tm b{display:block;font:400 12.5px/1.2 var(--fm);color:var(--ink)}
+li .ic{width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #111;display:grid;place-items:center;position:relative;z-index:1}
+li:first-child .ic{background:var(--orange)}
+li.ok .ic{background:var(--ok);color:#fff}
+li .tx b{display:block;font:700 13px/1.2 var(--f)}
+li .tx span{font:400 11px/1.3 var(--fm);color:var(--ink2)}
+li.fresh::after{content:"";position:absolute;inset:0;background:var(--orange);opacity:0;animation:lg-f 2s ease-out;pointer-events:none;mix-blend-mode:multiply}
+@keyframes lg-f{0%{opacity:.35}100%{opacity:0}}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="t">History</span><span class="sp"></span><span class="m cn"></span></div><ol></ol>`; this.seen = null; this.update(); }
+    update() {
+      const p = this.props, lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, ol = this.$('ol');
+      const prev = this.seen; this.seen = new Set(p.events.map((e) => e.code));
+      ol.innerHTML = p.events.map((e) => { const d = new Date(e.t); return `<li class="${e.code === 'delivered' ? 'ok' : ''} ${prev && !prev.has(e.code) && !this.reducedMotion ? 'fresh' : ''}" data-c="${e.code}"><span class="tm"><b>${d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</b>${d.toLocaleDateString(lang, { day: 'numeric', month: 'short' })}</span><span class="ic">${A.icon(e.icon, 15)}</span><span class="tx"><b>${e.title}</b><span>${e.where}</span></span></li>`; }).join('');
+      ol.querySelectorAll('li').forEach((li) => (li.onclick = () => this.emit('select', { code: li.dataset.c })));
+      this.$('.cn').textContent = `${p.events.length} scans`;
+    }
+  }
+  BW.define(Timeline);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-confirm",
+  "name": "Proof of Delivery",
+  "category": "Status & alerts",
+  "summary": "Signature capture that becomes active when the courier arrives: a real drawing pad with velocity-weighted ink strokes, clear and confirm. Confirming presses a DELIVERED stamp onto the slip with the time and name, and shows the courier’s doorstep photo. Before arrival it says what it’s waiting for.",
+  "preview": [340, 360],
+  "props": {
+    "status": {"type": "'out'|'arriving'|'awaiting'|'delivered'", "desc": "Shipment status"},
+    "signedBy": {"type": "string", "desc": "Name on delivery"},
+    "deliveredAt": {"type": "number", "desc": "Epoch ms"}
+  },
+  "events": {"sign": "{name, strokes, png}", "reset": "{}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-confirm></lg-confirm>\n<script>pod.addEventListener('sign', e => api.pod(e.detail))<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Confirm extends BW.Widget {
+    static tag = 'lg-confirm';
+    static defaults = { status: 'out', signedBy: '', deliveredAt: 0 };
+    static styles = A.CSS + `
+.pad{flex:1;min-height:0;position:relative;margin-top:10px;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1.5px #111;touch-action:none;overflow:hidden}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.pad .base{position:absolute;left:14px;right:14px;bottom:30px;border-top:1.5px dashed #111;opacity:.5}
+.pad .x{position:absolute;left:14px;bottom:36px;font:700 18px/1 var(--f)}
+.pad .hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:400 12px/1.4 var(--fm);color:var(--ink3);pointer-events:none;padding:16px}
+.pad.off{background:repeating-linear-gradient(-45deg,#f4f1ea 0 6px,#fff 6px 12px)}
+.photo{position:absolute;right:8px;top:8px;width:38%;aspect-ratio:4/3;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.35);transform:rotate(3deg);display:none}
+.photo svg{width:100%;height:100%;display:block}
+.stamp{position:absolute;left:12%;top:28%;font-size:22px;border-width:3.5px;display:none}
+:host([data-done]) .stamp,:host([data-done]) .photo{display:block}
+.row{display:flex;gap:6px;margin-top:10px;align-items:center}
+.row input{flex:1;min-width:0;height:32px;border:0;border-bottom:1.5px solid #111;background:transparent;font:400 13px var(--fm);color:var(--ink)}
+.done{font:400 11.5px/1.3 var(--fm);margin-top:8px;min-height:1.3em}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Proof of delivery</span><span class="sp"></span><span class="m st"></span></div>
+        <div class="pad"><canvas aria-label="Signature pad"></canvas><span class="base"></span><span class="x">×</span><div class="hint"></div><div class="photo"></div><span class="stamp">DELIVERED</span></div>
+        <div class="row"><input placeholder="Name of recipient" value="Ana Moreau" aria-label="Recipient name"><button class="btn cl">Clear</button><button class="btn or ok">Confirm</button></div><div class="done" aria-live="polite"></div>`;
+      this.strokes = []; this.cur = null;
+      const cv = this.$('canvas');
+      BW.drag(cv, {
+        start: (e) => { if (this.props.status !== 'awaiting') return false; const p = this.pt(e); this.cur = [p]; this.strokes.push(this.cur); },
+        move: (e) => { if (!this.cur) return; this.cur.push(this.pt(e)); this.draw(); },
+        end: () => { this.cur = null; this.paintState(); },
+      });
+      this.$('.cl').onclick = () => { this.strokes = []; this.draw(); this.paintState(); };
+      this.$('.ok').onclick = () => { if (!this.strokes.length) return; const png = cv.toDataURL('image/png'); this.emit('sign', { name: this.$('input').value || 'Recipient', strokes: this.strokes.length, png: png.slice(0, 64) + '…' }); };
+      this.$('.photo').innerHTML = `<svg viewBox="0 0 120 90"><rect width="120" height="90" fill="#cdbfa8"/><rect x="0" y="0" width="70" height="90" fill="#e9e1d4"/><rect x="18" y="10" width="36" height="66" fill="#3e5b6e"/><circle cx="48" cy="44" r="1.8" fill="#e9c77a"/><rect x="0" y="76" width="120" height="14" fill="#9a8b77"/><rect x="62" y="58" width="30" height="20" fill="#c8a273" stroke="#8e6a40"/><path d="M62 64h30M77 58v20" stroke="#8e6a40"/><rect x="66" y="66" width="14" height="8" fill="#fff"/><g fill="#6f9a62"><circle cx="104" cy="66" r="8"/><circle cx="98" cy="60" r="6"/></g></svg>`;
+      this.update(Object.keys(this.props));
+    }
+    pt(e) { const r = this.$('canvas').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, performance.now()]; }
+    resized() { this.draw(); }
+    draw() {
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h); ctx.clearRect(0, 0, w, h); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13233f';
+      this.strokes.forEach((s) => { for (let i = 1; i < s.length; i++) { const [x0, y0, t0] = s[i - 1], [x1, y1, t1] = s[i], v = Math.hypot(x1 - x0, y1 - y0) / Math.max(1, t1 - t0); ctx.lineWidth = BW.clamp(3.4 - v * 1.6, 1, 3.4); ctx.beginPath(); ctx.moveTo(x0, y0); const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; ctx.quadraticCurveTo(x0, y0, mx, my); ctx.lineTo(x1, y1); ctx.stroke(); } });
+    }
+    paintState() {
+      const p = this.props, ready = p.status === 'awaiting';
+      this.$('.pad').classList.toggle('off', !ready && p.status !== 'delivered');
+      this.$('.hint').textContent = p.status === 'delivered' ? '' : ready ? (this.strokes.length ? '' : 'Courier is at your door — sign here') : p.status === 'arriving' ? 'Courier is one stop away. Signing opens on arrival.' : 'Signing opens when the courier arrives.';
+      this.$('.ok').disabled = !ready || !this.strokes.length; this.$('.cl').disabled = !ready;
+      this.$('input').disabled = !ready;
+    }
+    update(ch) {
+      const p = this.props;
+      this.$('.st').textContent = { out: 'waiting', arriving: 'arriving', awaiting: 'at door', delivered: 'complete' }[p.status];
+      const wasDone = this.hasAttribute('data-done');
+      this.toggleAttribute('data-done', p.status === 'delivered');
+      if (p.status === 'delivered' && !wasDone && !this.reducedMotion) {
+        this.$('.stamp').animate([{ transform: 'rotate(-6deg) scale(2.4)', opacity: 0 }, { transform: 'rotate(-6deg) scale(.92)', opacity: 0.95, offset: 0.65 }, { transform: 'rotate(-6deg) scale(1)', opacity: 0.9 }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)' });
+        this.$('.photo').animate([{ transform: 'rotate(10deg) translateY(-20px)', opacity: 0 }, { transform: 'rotate(3deg)', opacity: 1 }], { duration: 600, delay: 300, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
+      }
+      if (p.status !== 'delivered' && wasDone) { this.strokes = []; this.draw(); }
+      const lang = window.WidgetText?.sourceLocale || document.documentElement.lang || undefined;
+      this.$('.done').innerHTML = p.status === 'delivered' ? `Signed by <b>${p.signedBy}</b> · ${new Date(p.deliveredAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })} <button class="btn" style="height:24px;padding:0 8px;font-size:10.5px;float:right">Run again</button>` : '';
+      const ra = this.$('.done button'); if (ra) ra.onclick = () => this.emit('reset', {});
+      this.paintState();
+    }
+  }
+  BW.define(Confirm);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-package",
+  "name": "Package",
+  "category": "Profile & detail",
+  "summary": "The box itself in isometric projection — corrugated kraft faces, the label on the lid, packing tape across the seam, dimension call-outs drawn like a technical sketch — with its weight, contents, declared value and the ISO handling marks it carries. Turn it in 90° steps to see every side.",
+  "preview": [340, 320],
+  "props": {
+    "dims": {"type": "[l, w, h]", "desc": "cm"},
+    "weight": {"type": "number", "desc": "kg"},
+    "contents": {"type": "string", "desc": "Contents"},
+    "service": {"type": "string", "desc": "Service level"},
+    "declared": {"type": "string", "desc": "Declared value"},
+    "marks": {"type": "('fragile'|'up'|'dry'|'temp')[]", "desc": "Handling marks"}
+  },
+  "events": {"rotate": "{quarter}"},
+  "states": ["loading", "error"],
+  "usage": "<lg-package surface=\"kraft\"></lg-package>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  const NAMES = { fragile: 'Fragile', up: 'This way up', dry: 'Keep dry', temp: 'Temperature limits' };
+  class Package extends BW.Widget {
+    static tag = 'lg-package';
+    static defaults = { dims: [40, 30, 28], weight: 1, contents: '', service: '', declared: '', marks: [] };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-top:6px}
+.box{position:relative;min-height:0}
+.box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.inf{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.inf b{font:700 22px/1 var(--fs)}
+.inf span{font:400 11px/1.35 var(--fm);color:var(--ink2)}
+.mk{display:flex;gap:4px;margin-top:4px}
+.mk i{width:32px;height:32px;border-radius:3px;display:grid;place-items:center;background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111}
+.rot{position:absolute;left:0;bottom:0;z-index:2}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Package</span><span class="sp"></span><span class="m dm"></span></div>
+        <div class="body"><div class="box"><svg viewBox="-120 -130 240 230" role="img"></svg><button class="btn rot" aria-label="Rotate box">${A.icon('rotate', 15)}</button></div><div class="inf"></div></div>`;
+      this.q = 0; this.ang = new BW.Spring(0, { k: 80, c: 13 });
+      this.$('.rot').onclick = () => { this.q = (this.q + 1) % 4; this.ang.to(this.ang.target + 90); this.emit('rotate', { quarter: this.q }); if (this.reducedMotion) this.ang.set(this.ang.target); };
+      this.update(Object.keys(this.props));
+    }
+    update() {
+      const p = this.props;
+      this.$('.dm').textContent = `${p.dims.join(' × ')} cm`;
+      this.$('.inf').innerHTML = `<div><b>${p.weight.toFixed(1)} kg</b><span>gross weight</span></div><span>${p.contents}</span><span>Declared ${p.declared}</span><div class="mk">${p.marks.map((m) => `<i title="${NAMES[m]}" aria-label="${NAMES[m]}">${A.mark(m, 24)}</i>`).join('')}</div>`;
+      this.paint();
+    }
+    paint() {
+      const [L, W, Hh] = this.props.dims, s = 3.3, a = (this.ang.x * Math.PI) / 180;
+      // rotate the footprint around the vertical axis, then project isometrically
+      const P = (x, y, z) => { const rx = x * Math.cos(a) - y * Math.sin(a), ry = x * Math.sin(a) + y * Math.cos(a); return [(rx - ry) * 0.866 * s, (rx + ry) * 0.5 * s - z * s + 20]; };
+      const hl = L / 2, hw = W / 2;
+      const corners = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]];
+      const faces = [];
+      for (let i = 0; i < 4; i++) { const [x0, y0] = corners[i], [x1, y1] = corners[(i + 1) % 4]; const pts = [P(x0, y0, 0), P(x1, y1, 0), P(x1, y1, Hh), P(x0, y0, Hh)]; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; const nx = cx * Math.cos(a) - cy * Math.sin(a), ny = cx * Math.sin(a) + cy * Math.cos(a); faces.push({ pts, depth: nx + ny, i, light: nx > ny ? 0.78 : 0.9 }); }
+      faces.sort((u, v) => u.depth - v.depth);
+      const poly = (pts) => `M${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
+      let g = `<defs><pattern id="corr" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#cfa877"/><line x1="0" y1="0" x2="0" y2="4" stroke="#b78f5c" stroke-width=".7"/></pattern></defs>`;
+      g += `<ellipse cx="0" cy="${(P(0, 0, 0)[1] + 18).toFixed(1)}" rx="${(Math.max(L, W) * 1.5).toFixed(0)}" ry="16" fill="#3a2410" opacity=".22"/>`;
+      faces.slice(2).forEach((f) => { g += `<path d="${poly(f.pts)}" fill="url(#corr)" stroke="#5a3d1e" stroke-width="1.2"/><path d="${poly(f.pts)}" fill="#000" opacity="${(1 - f.light).toFixed(2)}"/>`; if (f.i === 0) { const [p0, p1, p2, p3] = f.pts, m = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k]; g += `<text x="${m(p0, p2, 0.5)[0].toFixed(1)}" y="${m(p0, p2, 0.5)[1].toFixed(1)}" text-anchor="middle" style="font:700 9px Rockwell,serif;fill:#111;opacity:.75">FRAGILE</text>`; } });
+      const top = [P(-hl, -hw, Hh), P(hl, -hw, Hh), P(hl, hw, Hh), P(-hl, hw, Hh)];
+      g += `<path d="${poly(top)}" fill="#d9b585" stroke="#5a3d1e" stroke-width="1.2"/>`;
+      g += `<path d="${poly([P(-hl, -3, Hh + 0.1), P(hl, -3, Hh + 0.1), P(hl, 3, Hh + 0.1), P(-hl, 3, Hh + 0.1)])}" fill="rgba(240,222,180,.75)" stroke="rgba(255,255,255,.5)" stroke-width=".6"/>`;
+      g += `<path d="${poly([P(-hl + 4, hw - 16, Hh + 0.2), P(-hl + 18, hw - 16, Hh + 0.2), P(-hl + 18, hw - 4, Hh + 0.2), P(-hl + 4, hw - 4, Hh + 0.2)])}" fill="#fff" stroke="#999" stroke-width=".5"/>`;
+      // dimension call-outs on the near edges
+      const dim = (u, v, label, off) => { const mx = (u[0] + v[0]) / 2 + off[0], my = (u[1] + v[1]) / 2 + off[1]; return `<path d="M${(u[0] + off[0]).toFixed(1)} ${(u[1] + off[1]).toFixed(1)}L${(v[0] + off[0]).toFixed(1)} ${(v[1] + off[1]).toFixed(1)}" stroke="#111" stroke-width=".8" marker-start="" /><circle cx="${(u[0] + off[0]).toFixed(1)}" cy="${(u[1] + off[1]).toFixed(1)}" r="1.6" fill="#111"/><circle cx="${(v[0] + off[0]).toFixed(1)}" cy="${(v[1] + off[1]).toFixed(1)}" r="1.6" fill="#111"/><text x="${mx.toFixed(1)}" y="${(my + 12).toFixed(1)}" text-anchor="middle" style="font:400 9px Andale Mono,monospace;fill:#111">${label}</text>`; };
+      const near = faces.slice(2);
+      near.forEach((f, k) => { const [p0, p1] = f.pts; g += dim(p0, p1, `${f.i % 2 ? W : L} cm`, [0, 10 + k * 2]); });
+      const [b0] = near[0].pts; g += `<path d="M${(b0[0] - 10).toFixed(1)} ${b0[1].toFixed(1)}L${(b0[0] - 10).toFixed(1)} ${(b0[1] - Hh * s).toFixed(1)}" stroke="#111" stroke-width=".8"/><text x="${(b0[0] - 14).toFixed(1)}" y="${(b0[1] - Hh * s / 2).toFixed(1)}" text-anchor="end" style="font:400 9px Andale Mono,monospace;fill:#111">${Hh} cm</text>`;
+      this.$('svg').innerHTML = g;
+      this.$('svg').setAttribute('aria-label', `Box ${L} by ${W} by ${Hh} centimetres, ${this.props.weight} kilograms`);
+    }
+    tick(t, dt) { if (!this.ang.settled) { this.ang.step(dt); this.paint(); } }
+  }
+  BW.define(Package);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-warehouse",
+  "name": "Depot Sortation",
+  "category": "Live operations",
+  "summary": "The depot’s sorter, live: parcels ride the main belt (rollers turning underneath), are scanned under the arch, and are pushed off by diverters into their destination chutes; each chute counts up. Throughput per hour across the shift sits below. Pause the belt to inspect.",
+  "preview": [640, 300],
+  "props": {
+    "lanes": {"type": "{code, name}[]", "desc": "Destination chutes"},
+    "throughput": {"type": "number[]", "desc": "Parcels per hour across the shift"},
+    "rate": {"type": "number", "desc": "Parcels per minute shown on the belt"}
+  },
+  "events": {"sorted": "{lane, id}", "pausechange": "{paused}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-warehouse></lg-warehouse>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Warehouse extends BW.Widget {
+    static tag = 'lg-warehouse';
+    static defaults = { lanes: [], throughput: [], rate: 36 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-rows:1fr auto;gap:8px;margin-top:8px}
+.belt{position:relative;min-height:0;border-radius:4px;background:#e9e3d8;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.belt canvas{position:absolute;inset:0;width:100%;height:100%}
+.tp{height:56px;position:relative}
+.tp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hd .btn{height:26px;padding:0 10px;font-size:11px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Valmont depot · sorter</span><span class="sp"></span><span class="m ph"></span><button class="btn pa" aria-pressed="false">Pause</button></div>
+        <div class="body"><div class="belt"><canvas role="img" aria-label="Sorter belt animation"></canvas></div><div class="tp"><svg aria-hidden="true"></svg></div></div>`;
+      this.parts = []; this.counts = {}; this.spawn = 0; this.roll = 0; this.id = 1; this.paused = false; this.R = BW.rng(5);
+      this.$('.pa').onclick = () => { this.paused = !this.paused; this.$('.pa').textContent = this.paused ? 'Resume' : 'Pause'; this.$('.pa').setAttribute('aria-pressed', String(this.paused)); this.emit('pausechange', { paused: this.paused }); };
+      this.update();
+    }
+    resized() { this.update(); }
+    update() {
+      const p = this.props, svg = this.$('.tp svg'), w = svg.clientWidth, h = svg.clientHeight;
+      p.lanes.forEach((l) => (this.counts[l.code] ??= 140 + Math.round(this.R() * 80)));
+      if (!w || !p.throughput.length) return;
+      const mx = Math.max(...p.throughput), bw = w / p.throughput.length;
+      svg.innerHTML = p.throughput.map((v, i) => `<rect x="${i * bw + 2}" y="${h - 12 - (v / mx) * (h - 18)}" width="${bw - 4}" height="${(v / mx) * (h - 18)}" fill="${i === p.throughput.length - 1 ? 'var(--orange)' : '#111'}" opacity="${i === p.throughput.length - 1 ? 1 : 0.8}"/>`).join('') + `<text x="0" y="${h}" style="font:400 9px Andale Mono,monospace;fill:#4a4640">06:00</text><text x="${w}" y="${h}" text-anchor="end" style="font:400 9px Andale Mono,monospace;fill:#4a4640">now · ${p.throughput[p.throughput.length - 1]}/h</text>`;
+      this.$('.ph').textContent = `${BW.fmt(p.throughput.reduce((a, b) => a + b, 0))} today`;
+    }
+    tick(t, dt) {
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h), p = this.props, L = p.lanes, n = L.length;
+      const beltY = h * 0.3, beltH = 26, laneX = (i) => w * 0.32 + i * ((w * 0.62) / Math.max(1, n - 1)), speed = this.paused || this.reducedMotion ? 0 : 70;
+      if (!this.paused && !this.reducedMotion) { this.spawn -= dt; if (this.spawn <= 0) { this.spawn = 60 / p.rate; const lane = Math.floor(this.R() * n); this.parts.push({ id: this.id++, x: -30, y: beltY + 2, w: 16 + this.R() * 12, h: 14 + this.R() * 8, lane, state: 'belt', c: ['#c8a273', '#d9bb8f', '#b98f5d', '#fbfaf6'][Math.floor(this.R() * 4)] }); } }
+      this.roll = (this.roll + speed * dt) % 12;
+      ctx.clearRect(0, 0, w, h);
+      // chutes
+      L.forEach((l, i) => { const x = laneX(i); ctx.fillStyle = '#d8cdbb'; ctx.fillRect(x - 20, beltY + beltH, 40, h - beltY - beltH - 18); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.strokeRect(x - 20, beltY + beltH, 40, h - beltY - beltH - 18); ctx.fillStyle = '#111'; ctx.font = '700 11px Rockwell, serif'; ctx.textAlign = 'center'; ctx.fillText(l.code, x, h - 5); ctx.font = '400 9.5px Andale Mono, monospace'; ctx.fillText(String(this.counts[l.code] || 0), x, beltY + beltH + 14); });
+      // belt with rollers
+      ctx.fillStyle = '#2b2a28'; ctx.fillRect(0, beltY, w, beltH);
+      ctx.strokeStyle = '#4a4744'; ctx.lineWidth = 2; for (let x = -12 + this.roll; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x, beltY + 2); ctx.lineTo(x, beltY + beltH - 2); ctx.stroke(); }
+      // scanner arch
+      const sx = w * 0.18; ctx.fillStyle = '#111'; ctx.fillRect(sx - 3, beltY - 22, 6, beltH + 26); ctx.fillRect(sx - 14, beltY - 24, 28, 6); ctx.fillStyle = 'rgba(255,106,19,.35)'; ctx.fillRect(sx - 1, beltY, 2, beltH);
+      // parcels
+      this.parts = this.parts.filter((q) => {
+        if (q.state === 'belt') { q.x += speed * dt; const tx = laneX(q.lane); if (q.x + q.w / 2 >= tx) { q.state = 'drop'; q.vy = 0; } }
+        else if (q.state === 'drop') { q.vy += 400 * dt; q.y += q.vy * dt; if (q.y > h - 40) { this.counts[L[q.lane].code]++; this.emit('sorted', { lane: L[q.lane].code, id: q.id }); return false; } }
+        ctx.fillStyle = q.c; ctx.fillRect(q.x - q.w / 2, q.y + (beltH - 4 - q.h), q.w, q.h); ctx.strokeStyle = '#5a3d1e'; ctx.lineWidth = 1; ctx.strokeRect(q.x - q.w / 2, q.y + (beltH - 4 - q.h), q.w, q.h);
+        ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 4, q.y + (beltH - 4 - q.h) + 3, 8, 5);
+        if (Math.abs(q.x - sx) < 10 && q.state === 'belt') { ctx.fillStyle = 'rgba(255,106,19,.5)'; ctx.fillRect(q.x - q.w / 2 - 2, q.y + (beltH - 6 - q.h), q.w + 4, q.h + 4); }
+        return true;
+      });
+      // diverter paddles
+      L.forEach((l, i) => { const x = laneX(i), hit = this.parts.some((q) => q.state === 'drop' && q.lane === i && q.y < beltY + 40); ctx.fillStyle = hit ? '#111' : '#ff6a13'; ctx.save(); ctx.translate(x - 22, beltY - 6); ctx.rotate(hit ? 0.5 : 0); ctx.fillRect(0, 0, 4, 10); ctx.restore(); });
+    }
+  }
+  BW.define(Warehouse);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-vehicle",
+  "name": "Delivery Vehicle",
+  "category": "Device control",
+  "summary": "The courier’s electric van in side elevation with its cargo bay cut away: parcels on the shelves empty out stop by stop and the load line falls; the side door slides open while the driver is at a drop. Battery, cargo temperature and next stop beneath.",
+  "preview": [440, 300],
+  "props": {
+    "load": {"type": "number", "desc": "Cargo fill 0–1"},
+    "battery": {"type": "number", "desc": "0–1"},
+    "cargoTemp": {"type": "number", "desc": "°C"},
+    "doorsOpen": {"type": "boolean", "desc": "Side door open (at a stop)"},
+    "next": {"type": "string", "desc": "Next stop text"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<lg-vehicle></lg-vehicle>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Vehicle extends BW.Widget {
+    static tag = 'lg-vehicle';
+    static defaults = { load: 0.6, battery: 0.6, cargoTemp: 15, doorsOpen: false, next: '' };
+    static styles = A.CSS + `
+.van{flex:1;min-height:0;position:relative;margin-top:8px}
+.van svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.door{transition:transform .8s cubic-bezier(.4,0,.2,1)}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:2px solid #111;padding-top:8px}
+.k b{display:block;font:700 18px/1 var(--fs)}
+.k span{font:400 10.5px/1.2 var(--fm);color:var(--ink2)}
+.bar{height:6px;border-radius:1px;box-shadow:inset 0 0 0 1.5px #111;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Van 12</span><span class="sp"></span><span class="m nx"></span></div><div class="van"><svg viewBox="0 0 230 112" role="img"></svg></div>
+        <div class="k"><div><b class="ld"></b><span>cargo</span></div><div><b class="bt"></b><span>battery</span><div class="bar"><i></i></div></div><div><b class="tc"></b><span>cargo temp</span></div></div>`;
+      this.loadS = new BW.Spring(this.props.load, { k: 30, c: 9 });
+      this.update(Object.keys(this.props));
+    }
+    update() {
+      const p = this.props;
+      this.loadS.to(p.load); if (this.reducedMotion || !this._i) { this.loadS.set(p.load); this._i = true; }
+      this.$('.nx').textContent = p.next; this.$('.ld').textContent = `${Math.round(p.load * 100)}%`;
+      this.$('.bt').textContent = `${Math.round(p.battery * 100)}%`; this.$('.bar i').style.width = `${p.battery * 100}%`;
+      this.$('.tc').textContent = `${p.cargoTemp.toFixed(1)}°`;
+      this.paint();
+    }
+    paint() {
+      const p = this.props;
+      this.$('svg').innerHTML = A.vanSide(this.loadS.x) + `<g class="door" style="transform:translateX(${p.doorsOpen ? -46 : 0}px)"><rect x="92" y="22" width="40" height="56" rx="2" fill="#efebe2" stroke="#111" stroke-width="1.5"/><rect x="96" y="26" width="32" height="20" rx="2" fill="#2e3c45" opacity=".7"/><rect x="96" y="56" width="10" height="3" rx="1.5" fill="#111"/></g>
+        ${p.doorsOpen ? '<g transform="translate(118 56)"><circle r="5" fill="#ff6a13"/><path d="M-2 0l1.6 1.6L2.4-1.8" stroke="#111" stroke-width="1.4" fill="none"/></g>' : ''}`;
+      this.$('svg').setAttribute('aria-label', `Van ${Math.round(p.load * 100)} percent loaded, ${p.doorsOpen ? 'at a stop' : 'driving'}`);
+    }
+    tick(t, dt) { if (!this.loadS.settled) { this.loadS.step(dt); this.paint(); } }
+  }
+  BW.define(Vehicle);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "lg-handling",
+  "name": "Handling Sensors",
+  "category": "Status & alerts",
+  "summary": "What the parcel felt in transit, from the logger inside the box: every shock as a stem on a 50-hour timeline with the drop-alert threshold marked and breaches flagged, the temperature trace against its allowed band (excursions shaded), and a live spirit-level showing current tilt.",
+  "preview": [440, 320],
+  "props": {
+    "shocks": {"type": "{t, g}[]", "desc": "Shock events (g)"},
+    "temps": {"type": "{t, c}[]", "desc": "Temperature log (°C)"},
+    "tilt": {"type": "{x, y}", "desc": "Current tilt, degrees"},
+    "range": {"type": "[min, max]", "desc": "Allowed temperature band"},
+    "shockLimit": {"type": "number", "desc": "Alert threshold (g)"}
+  },
+  "events": {"eventselect": "{t, g}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<lg-handling></lg-handling>"
+}
+@meta*/
+(function () {
+  const A = window.LogiArt;
+  class Handling extends BW.Widget {
+    static tag = 'lg-handling';
+    static defaults = { shocks: [], temps: [], tilt: { x: 0, y: 0 }, range: [10, 25], shockLimit: 6 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 96px;gap:12px;margin-top:8px}
+.ch{position:relative;min-height:0}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lev{display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center}
+.lev svg{width:90px;height:90px}
+.lev span{font:400 10.5px/1.2 var(--fm);color:var(--ink2);text-align:center}
+.sum{display:flex;gap:14px;font:400 11px/1.2 var(--fm);color:var(--ink2);margin-top:8px}
+.sum b{color:var(--ink);font:700 13px var(--f)}
+.sum .al b{color:var(--red)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">In-box logger</span><span class="sp"></span><span class="m">50 h</span></div>
+        <div class="body"><div class="ch"><svg role="img"></svg></div><div class="lev"><svg viewBox="-45 -45 90 90" aria-hidden="true"></svg><span class="tl"></span></div></div><div class="sum"></div>`;
+      this.bub = { x: new BW.Spring(0, { k: 50, c: 8 }), y: new BW.Spring(0, { k: 50, c: 8 }) };
+      this.update(['shocks']);
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props;
+      this.bub.x.to(BW.clamp(p.tilt.x * 4, -28, 28)); this.bub.y.to(BW.clamp(p.tilt.y * 4, -28, 28));
+      const br = p.shocks.filter((s) => s.g >= p.shockLimit), out = p.temps.filter((t) => t.c < p.range[0] || t.c > p.range[1]).length;
+      this.$('.sum').innerHTML = `<span class="${br.length ? 'al' : ''}"><b>${br.length}</b> shock alert${br.length === 1 ? '' : 's'} (max ${Math.max(0, ...p.shocks.map((s) => s.g)).toFixed(1)} g)</span><span class="${out ? 'al' : ''}"><b>${out} h</b> outside ${p.range[0]}–${p.range[1]} °C</span>`;
+      this.$('.tl').textContent = `tilt ${Math.hypot(p.tilt.x, p.tilt.y).toFixed(1)}°`;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('.ch svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w || !p.shocks.length) return;
+      const t0 = p.temps[0].t, t1 = p.temps[p.temps.length - 1].t, X = (t) => ((t - t0) / (t1 - t0)) * w;
+      const sh = h * 0.48, sy = (g) => sh - (Math.min(10, g) / 10) * (sh - 10);
+      let g = `<text x="0" y="8" style="font:700 9px Helvetica Neue,Arial;letter-spacing:.1em">SHOCK (g)</text><line x1="0" x2="${w}" y1="${sy(p.shockLimit)}" y2="${sy(p.shockLimit)}" stroke="var(--red)" stroke-dasharray="3 3"/><line x1="0" x2="${w}" y1="${sh}" y2="${sh}" stroke="#111"/>`;
+      p.shocks.forEach((s) => { const x = X(s.t), b = s.g >= p.shockLimit; g += `<line x1="${x}" x2="${x}" y1="${sh}" y2="${sy(s.g)}" stroke="${b ? 'var(--red)' : '#111'}" stroke-width="${b ? 2 : 1}"/><circle cx="${x}" cy="${sy(s.g)}" r="${b ? 3.4 : 1.8}" fill="${b ? 'var(--red)' : '#111'}"/>`; if (b) g += `<text x="${x + 5}" y="${sy(s.g) + 3}" style="font:700 9px Andale Mono,monospace;fill:var(--red)">${s.g} g</text>`; });
+      const ty0 = sh + 18, th = h - ty0 - 12, lo = 0, hi = 35, ty = (c) => ty0 + th - ((c - lo) / (hi - lo)) * th;
+      g += `<text x="0" y="${ty0 - 4}" style="font:700 9px Helvetica Neue,Arial;letter-spacing:.1em">TEMP (°C)</text><rect x="0" y="${ty(p.range[1])}" width="${w}" height="${ty(p.range[0]) - ty(p.range[1])}" fill="rgba(47,138,87,.1)"/>`;
+      const pts = p.temps.map((x) => [X(x.t), ty(x.c)]);
+      g += `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="#111" stroke-width="1.4"/>`;
+      p.temps.forEach((x) => { if (x.c > p.range[1] || x.c < p.range[0]) g += `<circle cx="${X(x.t)}" cy="${ty(x.c)}" r="2.4" fill="var(--red)"/>`; });
+      g += `<text x="0" y="${h}" style="font:400 9px Andale Mono,monospace;fill:#4a4640">−50 h</text><text x="${w}" y="${h}" text-anchor="end" style="font:400 9px Andale Mono,monospace;fill:#4a4640">now</text>`;
+      svg.innerHTML = g; svg.setAttribute('aria-label', this.$('.sum').textContent);
+    }
+    tick(t, dt) {
+      this.bub.x.step(dt); this.bub.y.step(dt);
+      this.$('.lev svg').innerHTML = `<circle r="40" fill="#fff" stroke="#111" stroke-width="2"/><circle r="14" fill="none" stroke="#111" stroke-width="1" stroke-dasharray="2 2"/><path d="M-40 0H40M0 -40V40" stroke="#111" stroke-width=".6" opacity=".4"/><circle cx="${this.bub.x.x.toFixed(1)}" cy="${this.bub.y.x.toFixed(1)}" r="9" fill="rgba(160,200,120,.55)" stroke="#5f7a52" stroke-width="1.2"/><circle cx="${(this.bub.x.x - 3).toFixed(1)}" cy="${(this.bub.y.x - 3).toFixed(1)}" r="2.4" fill="#fff" opacity=".8"/>`;
+    }
+  }
+  BW.define(Handling);
+})();
+
+</script><script>
+/*
+ * Collection 08 · Logistics — shipment simulation.
+ *
+ * SIMULATED. One parcel's journey: label created → collected → linehaul to a
+ * hub → depot sort → out for delivery on a 7-stop last-mile run. The courier
+ * moves along real polyline geometry (map units), stops for a few seconds at
+ * each drop, the ETA is recomputed from remaining distance, and on arrival the
+ * shipment waits for proof of delivery (signature). Sensors in the box log
+ * shocks, tilt and temperature. Carrier, people and places are fictional.
+ */
+(function () {
+  const { rng, clamp } = BW;
+  const R = rng(808);
+  const T0 = Date.now();
+  const H = 3600e3;
+  const tracking = 'PW441722091863';
+  const places = { dc: { name: 'Harbourgate DC', x: 110, y: 560 }, hub: { name: 'Kesteren Hub', x: 420, y: 400 }, depot: { name: 'Valmont Depot', x: 700, y: 250 }, home: { name: '14 Linden Row', x: 880, y: 150 } };
+  // last-mile: grid-ish streets from the depot to the recipient with 6 other drops on the way
+  const lm = [[700, 250], [740, 250], [740, 300], [790, 300], [790, 230], [830, 230], [830, 280], [870, 280], [870, 200], [910, 200], [910, 150], [880, 150]];
+  const stopsAt = [2, 4, 5, 7, 8, 10, 11]; // indices in lm that are drops; last = recipient
+  const cum = [0]; for (let i = 1; i < lm.length; i++) cum.push(cum[i - 1] + Math.hypot(lm[i][0] - lm[i - 1][0], lm[i][1] - lm[i - 1][1]));
+  const total = cum[cum.length - 1];
+  const events = [
+    { t: T0 - 50 * H, code: 'created', title: 'Label created', where: 'Seed & Sprout, Harbourgate', icon: 'box' },
+    { t: T0 - 44 * H, code: 'collected', title: 'Collected from sender', where: 'Harbourgate', icon: 'truck' },
+    { t: T0 - 41 * H, code: 'dc', title: 'Sorted at distribution centre', where: 'Harbourgate DC', icon: 'warehouse' },
+    { t: T0 - 30 * H, code: 'hub', title: 'Arrived at hub', where: 'Kesteren Hub', icon: 'warehouse' },
+    { t: T0 - 22 * H, code: 'linehaul', title: 'Departed hub · linehaul', where: 'Kesteren → Valmont', icon: 'truck' },
+    { t: T0 - 7 * H, code: 'depot', title: 'At delivery depot', where: 'Valmont Depot', icon: 'warehouse' },
+    { t: T0 - 0.6 * H, code: 'out', title: 'Out for delivery', where: 'Van 12 · Tomás', icon: 'truck' },
+  ];
+  const shocks = []; for (let i = 0; i < 40; i++) { const g = R() < 0.08 ? 3 + R() * 6 : 0.4 + R() * 1.6; shocks.push({ t: T0 - (50 - i * 1.25) * H, g: +g.toFixed(1) }); }
+  shocks[27].g = 8.4; // a hard drop at the hub
+  const temps = []; for (let i = 0; i <= 50; i++) temps.push({ t: T0 - (50 - i) * H, c: +(16 + 4 * Math.sin(i / 7) + (i > 22 && i < 30 ? 6 : 0) + R()).toFixed(1) });
+
+  const state = { d: total * 0.08, dwell: 0, status: 'out', signedBy: null, deliveredAt: null, conveyor: [], throughput: [], tilt: { x: 2, y: -1 } };
+  for (let h = 0; h < 12; h++) state.throughput.push(Math.round(820 + 380 * Math.sin((h / 11) * Math.PI) + R() * 90));
+  function stopIndexAhead() { let i = stopsAt.findIndex((si) => cum[si] > state.d + 0.1); return i < 0 ? stopsAt.length : i; }
+  function pos() { let i = 0; while (i < lm.length - 2 && cum[i + 1] < state.d) i++; const k = clamp((state.d - cum[i]) / (cum[i + 1] - cum[i] || 1)); return { x: lm[i][0] + (lm[i + 1][0] - lm[i][0]) * k, y: lm[i][1] + (lm[i + 1][1] - lm[i][1]) * k, heading: Math.atan2(lm[i + 1][1] - lm[i][1], lm[i + 1][0] - lm[i][0]) }; }
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0, last = 0;
+    const snap = () => {
+      const p = pos(), ahead = stopIndexAhead(), stopsAway = Math.max(0, stopsAt.length - ahead), remain = total - state.d;
+      const etaMs = state.status === 'delivered' ? 0 : remain * 2600 + stopsAway * 6000;
+      const evs = events.slice();
+      if (state.status === 'arriving' || state.status === 'awaiting' || state.status === 'delivered') evs.push({ t: Date.now(), code: 'nearby', title: 'Courier is nearby', where: 'Linden Row', icon: 'pin' });
+      if (state.status === 'delivered') evs.push({ t: state.deliveredAt, code: 'delivered', title: 'Delivered', where: `Signed by ${state.signedBy}`, icon: 'check' });
+      return {
+        tracking, places, lastMile: lm, stops: stopsAt.map((i, n) => ({ x: lm[i][0], y: lm[i][1], n: n + 1, done: cum[i] <= state.d + 0.1, you: n === stopsAt.length - 1 })), courier: p, progress: state.d / total,
+        status: state.status, stopsAway, eta: new Date(Date.now() + etaMs).toISOString(), window: { from: new Date(T0 + 0.2 * H).toISOString(), to: new Date(T0 + 2.2 * H).toISOString() },
+        events: evs.reverse(), signedBy: state.signedBy, deliveredAt: state.deliveredAt,
+        shocks, temps, tilt: state.tilt, conveyor: state.conveyor, throughput: state.throughput, load: clamp(0.82 - (ahead / stopsAt.length) * 0.5, 0.1, 1), dwell: state.dwell > 0,
+      };
+    };
+    const feed = {
+      on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() {
+        if (timer) return; last = performance.now();
+        timer = setInterval(() => {
+          const now = performance.now(), dt = (now - last) / 1000; last = now;
+          if (state.status === 'out' || state.status === 'arriving') {
+            if (state.dwell > 0) state.dwell -= dt;
+            else {
+              const before = stopIndexAhead();
+              state.d = Math.min(total, state.d + dt * 7.5);
+              const after = stopIndexAhead();
+              if (after > before && after < stopsAt.length) state.dwell = 2.4; // stop at a drop
+              if (stopsAt.length - after <= 1) state.status = 'arriving';
+              if (state.d >= total) { state.status = 'awaiting'; }
+            }
+          }
+          state.tilt = { x: +(2 + Math.sin(now / 900) * (state.dwell > 0 ? 0.3 : 3)).toFixed(1), y: +(-1 + Math.cos(now / 1300) * (state.dwell > 0 ? 0.2 : 2)).toFixed(1) };
+          feed.emit();
+        }, 200);
+      },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a) {
+        if (cmd === 'sign' && state.status === 'awaiting') { state.status = 'delivered'; state.signedBy = a.name || 'Recipient'; state.deliveredAt = Date.now(); }
+        if (cmd === 'reset') { state.d = total * 0.08; state.status = 'out'; state.signedBy = null; state.deliveredAt = null; }
+        feed.emit();
+      },
+    };
+    return feed;
+  }
+  const pkg = { contents: 'Live plants · 3 × potted herbs', weight: 4.2, dims: [40, 30, 28], sender: 'Seed & Sprout', service: 'Next-day · Signature', declared: '€48.00', marks: ['fragile', 'up', 'dry', 'temp'], tempRange: [10, 25] };
+  const wire = {
+    'lg-track': (el, f) => f.on((s) => el.set({ places: s.places, lastMile: s.lastMile, stops: s.stops, courier: s.courier, progress: s.progress, status: s.status })),
+    'lg-label': (el, f) => el.set({ tracking, from: { name: 'Seed & Sprout', line: '7 Quay Street, Harbourgate HG2 4RT' }, to: { name: 'Ana Moreau', line: '14 Linden Row, Valmont VM3 8LD' }, service: 'NEXT DAY · SIGNATURE', route: 'VM3-12', weight: pkg.weight, dims: pkg.dims, contents: pkg.contents, declared: pkg.declared }),
+    'lg-eta': (el, f) => f.on((s) => el.set({ eta: s.eta, window: s.window, stopsAway: s.stopsAway, status: s.status, progress: s.progress })),
+    'lg-courier': (el, f) => f.on((s) => el.set({ name: 'Tomás Reyes', vehicle: 'Electric van · 12', rating: 4.9, deliveries: 1842, status: s.status, stopsAway: s.stopsAway, dwell: s.dwell })),
+    'lg-timeline': (el, f) => f.on((s) => el.set({ events: s.events })),
+    'lg-package': (el) => el.set({ ...pkg }),
+    'lg-confirm': (el, f) => { f.on((s) => el.set({ status: s.status, signedBy: s.signedBy, deliveredAt: s.deliveredAt })); el.addEventListener('sign', (e) => f.command('sign', e.detail)); el.addEventListener('reset', () => f.command('reset')); },
+    'lg-vehicle': (el, f) => f.on((s) => el.set({ load: s.load, battery: 0.58 - s.progress * 0.08, cargoTemp: 14.5, doorsOpen: s.dwell, next: s.status === 'awaiting' || s.status === 'delivered' ? 'Returning to depot' : `Stop ${s.stops.find((x) => !x.done)?.n ?? '–'} of ${s.stops.length}` })),
+    'lg-warehouse': (el, f) => f.on((s) => el.set({ throughput: s.throughput, lanes: [{ code: 'VM1', name: 'Valmont north' }, { code: 'VM2', name: 'Valmont centre' }, { code: 'VM3', name: 'Valmont east' }, { code: 'KS', name: 'Kesteren' }] })),
+    'lg-handling': (el, f) => f.on((s) => el.set({ shocks: s.shocks, temps: s.temps, tilt: s.tilt, range: pkg.tempRange, shockLimit: 6 })),
+  };
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 08 · Logistics — composition wiring. One shipment feed: map, arrival window, courier, van and history move
+ * together; when the van reaches the door the proof-of-delivery pad unlocks, and signing writes the final scan. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

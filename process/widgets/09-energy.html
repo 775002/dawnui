@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Energy &amp; Electric Charging</title>
+
+<style>
+/* Collection 09 · Energy — engineering-sheet tokens. */
+:root{
+  --en-ink:#22262b; --en-ink-2:#5b6168; --en-ink-3:#9aa0a6; --en-sheet:#fbfaf6; --en-rule:rgba(34,38,43,.14); --en-page:#e9e7df;
+  --en-solar:#f2b705; --en-battery:#2fa66a; --en-grid:#4f6d8a; --en-load:#e0674b;
+  --en-font:Skia,"Avenir Next","Segoe UI",system-ui,sans-serif; --en-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --play-bg:#e9e7df; --play-fg:#22262b; --art-bg:#fbfaf6;
+}
+
+/* Collection 09 · Energy — a drawing set pinned to a light board. */
+html{background:var(--en-page)}
+body{margin:0;min-height:100vh;color:var(--en-ink);font-family:var(--en-font);background:linear-gradient(rgba(34,38,43,.05) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(34,38,43,.05) 1px,transparent 1px) 0 0/40px 40px,var(--en-page)}
+.set{max-width:1460px;margin:0 auto;padding:28px clamp(14px,2.8vw,44px) 56px}
+.tb{display:grid;grid-template-columns:auto 1fr auto auto;gap:0;border:1px solid var(--en-ink);background:var(--en-sheet);margin:0 0 20px;font:400 11px/1 var(--en-mono)}
+.tb>*{padding:9px 12px;border-left:1px solid var(--en-ink)}
+.tb>*:first-child{border-left:0;font:600 13px/1 var(--en-font);letter-spacing:.04em}
+.tb .lb{color:var(--en-ink-3);margin-right:6px}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:300px 300px 300px 300px;
+  grid-template-areas:
+   "fl fl fl fl fl fl se se se st st st"
+   "fl fl fl fl fl fl cu cu cu me me me"
+   "so so so so so ta ta ta ta th th th"
+   "ch ch ch ch ch ch he he he he he he"}
+.bento>*{min-width:0;min-height:0}
+en-flow{grid-area:fl}en-session{grid-area:se}en-storage{grid-area:st}en-curve{grid-area:cu}en-meter{grid-area:me}en-solar{grid-area:so}en-tariff{grid-area:ta}en-thermal{grid-area:th}en-stations{grid-area:ch}en-health{grid-area:he}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:560px 300px 300px 300px 300px 320px;
+    grid-template-areas:"fl fl fl fl fl fl" "se se se st st st" "cu cu cu me me me" "so so so so so so" "ta ta ta th th th" "ch ch ch he he he"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  en-flow{height:480px}en-session{height:300px}en-storage{height:320px}en-curve{height:280px}en-meter{height:280px}en-solar{height:300px}en-tariff{height:320px}en-thermal{height:320px}en-stations{height:360px}en-health{height:300px}
+  .tb{grid-template-columns:1fr}.tb>*{border-left:0;border-top:1px solid var(--en-ink)}.tb>*:first-child{border-top:0}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Energy &amp; Electric Charging" data-zh-document-title="能源充电">
+<div class="set">
+  <header class="tb"><span>Home energy &amp; vehicle</span><span><span class="lb">SITE</span>14 Ropewalk · 8.4 kWp PV · 13.5 kWh storage</span><span><span class="lb">SHEET</span>1 / 1</span><span title="Values are produced by a local simulation of a PV/battery/EV system"><span class="lb">DATA</span>simulated</span></header>
+  <main class="bento">
+    <en-flow></en-flow><en-session></en-session><en-storage></en-storage><en-curve></en-curve><en-meter></en-meter>
+    <en-solar></en-solar><en-tariff></en-tariff><en-thermal></en-thermal><en-stations></en-stations><en-health></en-health>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Home energy & vehicle": "家庭能源与车辆", "SITE": "站点", "SHEET": "图纸", "DATA": "数据", "simulated": "模拟", "Storage": "储能", "{0:n} kWp PV": "{0} kWp 光伏", "{0:n} kWh storage": "{0} kWh 储能", "Values are produced by a local simulation of a PV/battery/EV system": "数值来自本地光伏、电池和电动车系统模拟", "FIG. {0:n}": "图 {0}", "Power flow": "功率流向", "PV ARRAY": "光伏阵列", "no sun": "无日照", "Grid": "电网", "balanced": "供需平衡", "supplying {0}": "输出 {0}", "charging {0}": "充入 {0}", "EV": "电动车", "Away": "未到家", "DC charging": "直流充电", "Home": "家庭", "busbar": "母线", "Self-sufficiency": "能源自给率", "discharging": "放电", "charging": "充电中", "import": "购电", "export": "送电", "Solar {0}, home {1}, battery {2} {3}, grid {4} {5}": "光伏 {0}，家庭用电 {1}，电池{2} {3}，电网{4} {5}", "Charging": "充电", "Power": "功率", "Added": "已充入", "Cost": "费用", "To target": "距目标", "Stop charging": "停止充电", "Start new session": "开始新一轮充电", "Charge limit": "充电上限", "limit {0:n} percent": "上限 {0}%", "limit {0:n}%": "上限 {0}%", "Idle": "空闲", "Holding charge": "维持电量", "Ready to go · {0:n} km": "已就绪 · 续航 {0} 公里", "Home storage": "家庭储能", "RESERVE {0:n}%": "预留 {0}%", "▼ Supplying home {0}": "▼ 向家庭供电 {0}", "▲ Charging {0}": "▲ 充电 {0}", "Reserve reached": "达到预留电量", "Full": "充满", "{0} in {1:n} h {2:n} min at this rate": "按当前速度，{1} 小时 {2} 分钟后{0}", "Backup reserve {0} · drag to change": "备用电量 {0} · 拖动调整", "Backup reserve": "备用电量", "Power vs. charge": "充电功率曲线", "constant current": "恒流", "taper (CV)": "恒压降流", "Charging at {0:n} kilowatts at {1:n} percent": "电量 {1}%，充电功率 {0} 千瓦", "Electrical": "电气参数", "DC link": "直流母线", "Voltage": "电压", "Current": "电流", "No current flowing — session idle": "无电流 · 充电空闲", "Solar today": "今日光伏发电", "{0:n} panels": "{0} 块光伏板", "generated today": "今日发电", "peak so far": "今日峰值", "Solar {0:n} kilowatts now, {1:n} kilowatt-hours today": "当前光伏功率 {0} 千瓦，今日发电 {1} 千瓦时", "Tonight's charge": "今晚充电计划", "{0:n} kWh needed": "需充入 {0} kWh", "{0} · {1:n} h @ {2}": "{0} · {2} 充电 {1} 小时", "saved vs. now": "比现在充节省", "Cheapest": "最省钱", "Charging start time": "充电开始时间", "start at {0}": "开始于 {0}", "Pack thermal": "电池包温度", "{0:n} modules": "{0} 个模块", "Min": "最低", "Spread": "温差", "Within range": "温度正常", "coolant circulating": "冷却液循环中", "Above {0:n}° — charging power reduced": "高于 {0}°，已降低充电功率", "Approaching the {0:n}° derating limit": "接近 {0}° 降功率阈值", "Pack {0:n} to {1:n} degrees": "电池包温度 {0} 至 {1} 度", "Nearby chargers": "附近充电站", "{0:n} shown": "显示 {0} 座", "{0:n}/{1:n} free": "空闲 {0}/{1}", "{0}, {1:n} kilowatts, {2:n} of {3:n} free": "{0}，{1} 千瓦，{3} 个桩中 {2} 个空闲", "Select a charger": "选择充电站", "Battery health": "电池健康", "vehicle pack": "车辆电池包", "State of health": "健康度", "Usable": "可用容量", "Cycles": "循环次数", "warranty {0:n}% · {1:n} yrs": "质保 {1} 年 · 容量 {0}%", "Battery health {0:n} percent after {1:n} cycles": "已循环 {1} 次，电池健康度 {0}%", "Northgate Supercharge": "北门超级充电站", "Quayside Hub": "码头充电站", "Mill Lane Retail": "磨坊路商场", "Ropewalk Car Park": "绳道停车场", "Station Parade": "车站广场", "Kiln Street": "窑街", "Weir Bridge Services": "堰桥服务站", "DC": "直流", "dir {0}": "方向 {0}"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 09 · Energy — engineering-schematic kit.
+ * Line-art node symbols (PV array, house, storage, pylon, EV, charger) drawn
+ * on a 64-unit grid with consistent 1.6-unit strokes, plus the sheet material:
+ * dot grid, crop marks and a figure label per widget.
+ */
+(function () {
+  const SOL = '#f2b705', BAT = '#2fa66a', GRID = '#4f6d8a', LOAD = '#e0674b', INK = '#22262b';
+  const SYM = {
+    pv: `<path d="M8 46l8-26h40l-8 26z" fill="#fff" stroke="currentColor"/><path d="M12 33h40M14 26.5h40M10 39.5h40M24 20l-6 26M37 20l-6 26M50 20l-6 26" stroke="currentColor" stroke-width="1"/><path d="M30 46v8M22 54h16" stroke="currentColor"/>`,
+    sun: `<circle cx="32" cy="32" r="10" fill="#fff" stroke="currentColor"/>${[...Array(12)].map((_, i) => { const a = (i / 12) * Math.PI * 2; return `<line x1="${32 + Math.cos(a) * 15}" y1="${32 + Math.sin(a) * 15}" x2="${32 + Math.cos(a) * (i % 2 ? 19 : 22)}" y2="${32 + Math.sin(a) * (i % 2 ? 19 : 22)}" stroke="currentColor"/>`; }).join('')}`,
+    house: `<path d="M10 30 32 12l22 18v24H10z" fill="#fff" stroke="currentColor"/><path d="M26 54V40h12v14M16 34h7v6h-7zM41 34h7v6h-7z" stroke="currentColor" fill="none"/><path d="M42 18v-6h6v11" stroke="currentColor" fill="none"/>`,
+    battery: `<rect x="14" y="14" width="36" height="42" rx="4" fill="#fff" stroke="currentColor"/><rect x="26" y="9" width="12" height="5" rx="1.5" fill="currentColor"/><path d="M20 46h24M20 38h24M20 30h24M20 22h24" stroke="currentColor" stroke-width="1" opacity=".5"/>`,
+    grid: `<path d="M32 6 20 58M32 6l12 52M24 24h16M22 36h20M18 50h28M14 16h36M14 16l4 6M50 16l-4 6" stroke="currentColor" fill="none"/><circle cx="14" cy="22" r="1.6" fill="currentColor"/><circle cx="50" cy="22" r="1.6" fill="currentColor"/>`,
+    ev: `<path d="M6 42v-8l6-12h34l9 12h3v8z" fill="#fff" stroke="currentColor"/><path d="M16 24l-3 9h30l-6-9z" stroke="currentColor" fill="none" stroke-width="1"/><circle cx="18" cy="43" r="5" fill="#fff" stroke="currentColor"/><circle cx="46" cy="43" r="5" fill="#fff" stroke="currentColor"/><path d="M29 28l-3 5h4l-2 5" stroke="currentColor" fill="none" stroke-width="1.2"/>`,
+    charger: `<rect x="18" y="8" width="24" height="44" rx="3" fill="#fff" stroke="currentColor"/><rect x="22" y="13" width="16" height="10" rx="1" stroke="currentColor" fill="none"/><path d="M42 30h6a4 4 0 0 1 4 4v14M48 48h8" stroke="currentColor" fill="none"/><path d="M30 30l-3 5h5l-2 5" stroke="currentColor" fill="none"/><path d="M14 56h32" stroke="currentColor"/>`,
+  };
+  const sym = (k, size = 48, color = INK) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" aria-hidden="true">${SYM[k]}</svg>`;
+  const CSS = `
+:host{--ink:var(--en-ink,${INK});--ink2:var(--en-ink-2,#5b6168);--ink3:var(--en-ink-3,#9aa0a6);--sheet:var(--en-sheet,#fbfaf6);--rule:var(--en-rule,rgba(34,38,43,.14));
+  --sol:var(--en-solar,${SOL});--bat:var(--en-battery,${BAT});--grid:var(--en-grid,${GRID});--load:var(--en-load,${LOAD});
+  --f:var(--en-font,Skia,"Avenir Next","Segoe UI",system-ui,sans-serif);--fm:var(--en-mono,ui-monospace,"SF Mono",Menlo,Consolas,monospace);
+  color:var(--ink);font:400 12.5px/1.35 var(--f);--bw-state-bg:color-mix(in srgb,var(--sheet) 90%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--sol);--bw-state-font:var(--f);--bw-state-radius:2px}
+.bw-surface{border-radius:2px;padding:16px 18px 14px;display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(circle,rgba(34,38,43,.13) .8px,transparent 1px) 0 0/12px 12px,var(--sheet);
+  box-shadow:inset 0 0 0 1px var(--ink),0 1px 0 rgba(255,255,255,.7),0 14px 26px -20px rgba(30,35,40,.5)}
+.bw-surface::before,.bw-surface::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;border:0 solid var(--ink)}
+.bw-surface::before{left:5px;top:5px;border-left-width:1px;border-top-width:1px}
+.bw-surface::after{right:5px;bottom:5px;border-right-width:1px;border-bottom-width:1px}
+.hd{display:flex;align-items:baseline;gap:8px;flex:none;padding-bottom:7px;border-bottom:1px solid var(--ink)}
+.hd .fig{font:500 10px/1 var(--fm);color:var(--ink3);letter-spacing:.04em}
+.hd .t{font:600 13px/1 var(--f);letter-spacing:.02em}
+.hd .sp{flex:1}
+.hd .m{font:400 11px/1 var(--fm);color:var(--ink2)}
+.v{font-family:var(--fm);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.u{font:400 .42em var(--fm);color:var(--ink2);margin-left:.15em;letter-spacing:0}
+.lab{font:500 9.5px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:2px;font:600 11.5px/1 var(--f);color:var(--ink);background:var(--sheet);box-shadow:inset 0 0 0 1px var(--ink);transition:background .15s}
+.btn:hover{background:#f0eee6}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.btn.go{background:var(--bat);color:#fff;box-shadow:inset 0 0 0 1px #1d7a4b}
+`;
+  window.EnArt = { SOL, BAT, GRID, LOAD, INK, sym, SYM, CSS };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-flow",
+  "name": "Energy Flow",
+  "category": "Live operations",
+  "summary": "The home’s power system as a live one-line schematic: PV array, storage, grid and EV around the house busbar, joined by orthogonal conduits. Particles stream along each conduit at a rate and density proportional to the power, in the direction it actually flows, coloured by where the energy came from. Each node states what it’s doing in words and kilowatts; the balance is shown at the busbar.",
+  "preview": [720, 560],
+  "props": {
+    "solar": {"type": "number", "desc": "PV output kW (≥ 0)"},
+    "home": {"type": "number", "desc": "House load kW"},
+    "battery": {"type": "number", "desc": "kW: + charging, − discharging"},
+    "grid": {"type": "number", "desc": "kW: + importing, − exporting"},
+    "soc": {"type": "number", "desc": "Home battery 0–1"},
+    "ev": {"type": "{kw, status}", "desc": "EV branch (kW into the car)"}
+  },
+  "events": {"nodeselect": "{node}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<en-flow></en-flow>\n<script>flow.set({ solar:4.2, home:1.1, battery:2.6, grid:-0.5, soc:.62 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  const N = { pv: [110, 96], grid: [490, 96], bat: [110, 330], ev: [490, 330], home: [300, 213] };
+  const BUS = [300, 213];
+  class Flow extends BW.Widget {
+    static tag = 'en-flow';
+    static defaults = { solar: 0, home: 0, battery: 0, grid: 0, soc: 0.5, ev: { kw: 0, status: '' } };
+    static styles = A.CSS + `
+.stage{flex:1;min-height:0;position:relative;margin-top:8px}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.nd{cursor:pointer}
+.nd:hover .ring{stroke-width:2}
+.val{font:600 15px var(--fm)}
+.sub{font:400 9.5px var(--fm);fill:var(--ink2);letter-spacing:.04em}
+.bal{display:flex;gap:18px;margin-top:8px;border-top:1px solid var(--rule);padding-top:8px;font:400 11px/1.2 var(--fm);color:var(--ink2)}
+.bal b{display:block;font:600 16px/1.1 var(--fm);color:var(--ink)}
+.bal i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;vertical-align:-1px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 1</span><span class="t">Power flow</span><span class="sp"></span><span class="m clk"></span></div>
+        <div class="stage"><svg viewBox="0 0 600 420" role="img"></svg></div>
+        <div class="bal"><span><i style="background:var(--sol)"></i>Self-sufficiency<b class="ss"></b></span><span><i style="background:var(--bat)"></i>Storage<b class="sb"></b></span><span><i style="background:var(--grid)"></i>Grid<b class="sg"></b></span></div>`;
+      const path = (a, b) => { const [x0, y0] = a, [x1, y1] = b, r = 18, mx = x1; const dy = Math.sign(y1 - y0), dx = Math.sign(x1 - x0); return `M${x0} ${y0}H${mx - dx * r}Q${mx} ${y0} ${mx} ${y0 + dy * r}V${y1}`; };
+      // conduits: from each node to the busbar, routed horizontally then vertically
+      this.routes = { pv: path([N.pv[0] + 40, N.pv[1]], [BUS[0] - 14, BUS[1] - 10]), grid: path([N.grid[0] - 40, N.grid[1]], [BUS[0] + 14, BUS[1] - 10]), bat: path([N.bat[0] + 40, N.bat[1]], [BUS[0] - 14, BUS[1] + 10]), ev: path([N.ev[0] - 40, N.ev[1]], [BUS[0] + 14, BUS[1] + 10]) };
+      let g = `<defs><marker id="ar" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--ink)"/></marker></defs>`;
+      for (const k in this.routes) g += `<path d="${this.routes[k]}" fill="none" stroke="var(--rule)" stroke-width="9" stroke-linecap="round"/><path class="cd" data-k="${k}" d="${this.routes[k]}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      g += `<g class="parts"></g>`;
+      const node = (k, s, label, x, y, color) => `<g class="nd" data-k="${k}" transform="translate(${x} ${y})" tabindex="0" role="button"><circle class="ring" r="40" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2"/><g transform="translate(-24 -26)">${A.sym(s, 48, color)}</g><text class="lab" y="56" text-anchor="middle" style="font:600 10px var(--fm);letter-spacing:.1em;fill:var(--ink)">${label}</text><text class="val" data-v="${k}" y="74" text-anchor="middle"></text><text class="sub" data-s="${k}" y="88" text-anchor="middle"></text></g>`;
+      g += node('pv', 'pv', 'PV ARRAY', N.pv[0], N.pv[1], A.INK) + node('grid', 'grid', 'GRID', N.grid[0], N.grid[1], A.INK) + node('bat', 'battery', 'STORAGE', N.bat[0], N.bat[1], A.INK) + node('ev', 'ev', 'EV', N.ev[0], N.ev[1], A.INK);
+      g += `<g transform="translate(${BUS[0]} ${BUS[1]})" class="nd" data-k="home"><rect x="-52" y="-58" width="104" height="104" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.6"/><g transform="translate(-26 -52)">${A.sym('house', 52)}</g><rect x="-30" y="6" width="60" height="5" fill="var(--ink)"/><text class="val" data-v="home" y="33" text-anchor="middle"></text><text class="lab" x="60" y="-30" style="font:600 10px var(--fm);letter-spacing:.1em;fill:var(--ink)">HOME</text><text class="lab" x="60" y="-17" style="font:400 9px var(--fm);fill:var(--ink2)">busbar</text></g>`;
+      g += `<g class="socg" transform="translate(${N.bat[0] + 46} ${N.bat[1] - 36})"></g>`;
+      const svg = this.$('svg'); svg.innerHTML = g;
+      this.paths = {}; svg.querySelectorAll('.cd').forEach((p) => (this.paths[p.dataset.k] = { el: p, len: p.getTotalLength() }));
+      this.parts = { pv: [], grid: [], bat: [], ev: [] };
+      svg.querySelectorAll('.nd').forEach((n) => { n.addEventListener('click', () => this.emit('nodeselect', { node: n.dataset.k })); n.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.emit('nodeselect', { node: n.dataset.k }); }); });
+      this.update(Object.keys(this.props));
+    }
+    flows() { const p = this.props; return { pv: p.solar, grid: p.grid, bat: -p.battery, ev: -(p.ev.kw || 0) }; } // + toward busbar
+    update() {
+      const p = this.props, svg = this.$('svg'), kw = (v) => `${Math.abs(v).toFixed(1)} kW`;
+      const set = (k, v, s) => { svg.querySelector(`[data-v="${k}"]`).textContent = v; const e = svg.querySelector(`[data-s="${k}"]`); if (e) e.textContent = s; };
+      set('pv', kw(p.solar), p.solar < 0.05 ? 'no sun' : 'generating');
+      set('grid', kw(p.grid), Math.abs(p.grid) < 0.05 ? 'balanced' : p.grid > 0 ? 'importing' : 'exporting');
+      set('bat', `${Math.round(p.soc * 100)}%`, Math.abs(p.battery) < 0.05 ? 'idle' : p.battery > 0 ? `charging ${kw(p.battery)}` : `supplying ${kw(p.battery)}`);
+      set('ev', p.ev.kw ? kw(p.ev.kw) : '—', (p.ev.status || '').slice(0, 26));
+      set('home', `${p.home.toFixed(2)} kW`);
+      const self = p.home > 0 ? BW.clamp((p.home - Math.max(0, p.grid)) / p.home) : 1;
+      this.$('.ss').textContent = `${Math.round(self * 100)}%`;
+      this.$('.sb').textContent = `${Math.round(p.soc * 100)}% · ${p.battery >= 0 ? '+' : '−'}${Math.abs(p.battery).toFixed(1)} kW`;
+      this.$('.sg').textContent = `${p.grid >= 0 ? '↓' : '↑'} ${Math.abs(p.grid).toFixed(1)} kW`;
+      this.$('.socg').innerHTML = `<rect width="8" height="44" fill="none" stroke="var(--ink)"/><rect y="${44 - 44 * p.soc}" width="8" height="${44 * p.soc}" fill="var(--bat)"/>`;
+      const fl = this.flows();
+      for (const k in this.paths) { const v = fl[k]; this.paths[k].el.setAttribute('stroke', Math.abs(v) < 0.05 ? 'var(--ink3)' : 'var(--ink)'); }
+      this.$('.clk').textContent = new Date().toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+      svg.setAttribute('aria-label', `Solar ${kw(p.solar)}, home ${kw(p.home)}, battery ${p.battery >= 0 ? 'charging' : 'discharging'} ${kw(p.battery)}, grid ${p.grid >= 0 ? 'import' : 'export'} ${kw(p.grid)}`);
+    }
+    tick(t, dt) {
+      if (this.reducedMotion) return;
+      const fl = this.flows(), col = { pv: A.SOL, grid: A.GRID, bat: A.BAT, ev: A.BAT };
+      let out = '';
+      for (const k in this.paths) {
+        const v = fl[k], P = this.paths[k], arr = this.parts[k], n = Math.min(14, Math.round(Math.abs(v) * 2.2));
+        while (arr.length < n) arr.push(Math.random());
+        arr.length = n;
+        const spd = (0.08 + Math.abs(v) * 0.05) * dt * Math.sign(v || 1);
+        // energy into the busbar flows along the path (+); out of it flows backwards. EV draw is fed from busbar sources: tint by dominant source
+        const c = k === 'ev' ? (this.props.solar > this.props.home ? A.SOL : A.GRID) : k === 'bat' && v < 0 ? A.SOL : col[k];
+        for (let i = 0; i < arr.length; i++) {
+          arr[i] = (arr[i] + spd + 1) % 1;
+          const pt = P.el.getPointAtLength(arr[i] * P.len);
+          out += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.2" fill="${c}" stroke="var(--ink)" stroke-width=".6"/>`;
+        }
+      }
+      this.$('.parts').innerHTML = out;
+    }
+  }
+  BW.define(Flow);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-session",
+  "name": "Charging Session",
+  "category": "Goals & progress",
+  "summary": "The EV charging session at a glance: a battery gauge filling toward a target you can drag (60–100 %), live power, energy added, cost so far and time remaining, a charger symbol with its cable, and stop/resume. When the target is reached the session ends with a clear ‘ready to go’.",
+  "preview": [440, 300],
+  "props": {
+    "soc": {"type": "number", "desc": "Vehicle state of charge 0–1"},
+    "target": {"type": "number", "desc": "Charge limit 0–1"},
+    "kw": {"type": "number", "desc": "Charging power"},
+    "kwh": {"type": "number", "desc": "Energy added"},
+    "cost": {"type": "number", "desc": "Cost so far"},
+    "charging": {"type": "boolean", "desc": "Session active"},
+    "remainingMin": {"type": "number", "desc": "Minutes to target"},
+    "station": {"type": "string", "desc": "Charger name"},
+    "capacity": {"type": "number", "desc": "Pack kWh"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"targetchange": "{target}", "toggle": "{on}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<en-session></en-session>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Session extends BW.Widget {
+    static tag = 'en-session';
+    static defaults = { soc: 0.3, target: 0.8, kw: 0, kwh: 0, cost: 0, charging: false, remainingMin: 0, station: '', capacity: 77, currency: 'EUR' };
+    static styles = A.CSS + `
+.top{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;margin-top:10px}
+.top .v{font-size:40px;line-height:1}
+.top small{display:block;font:400 11px/1.3 var(--fm);color:var(--ink2)}
+.gauge{position:relative;height:40px;margin-top:14px;touch-action:none;cursor:ew-resize}
+.gauge svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--rule)}
+.k b{display:block;font:600 16px/1.1 var(--fm)}
+.row{display:flex;gap:6px;margin-top:10px}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 3</span><span class="t">Charging</span><span class="sp"></span><span class="m st"></span></div>
+        <div class="top"><span class="sy">${A.sym('charger', 52)}</span><div><span class="v sc"></span><small class="ln"></small></div></div>
+        <div class="gauge" role="slider" tabindex="0" aria-label="Charge limit"><svg preserveAspectRatio="none" viewBox="0 0 300 40"></svg></div>
+        <div class="k"><div><span class="lab">Power</span><b class="kw"></b></div><div><span class="lab">Added</span><b class="ad"></b></div><div><span class="lab">Cost</span><b class="co"></b></div><div><span class="lab">To target</span><b class="tm"></b></div></div>
+        <div class="row"><button class="btn tg"></button></div>`;
+      const gg = this.$('.gauge');
+      const go = (e) => { const r = gg.getBoundingClientRect(); const v = BW.clamp(Math.round(((e.clientX - r.left) / r.width) * 20) / 20, 0.6, 1); if (v !== this.props.target) { this.set({ target: v }); this.emit('targetchange', { target: v }); } };
+      BW.drag(gg, { start: go, move: go });
+      gg.addEventListener('keydown', (e) => { const d = { ArrowRight: 0.05, ArrowLeft: -0.05 }[e.key]; if (d) { const v = BW.clamp(+(this.props.target + d).toFixed(2), 0.6, 1); this.set({ target: v }); this.emit('targetchange', { target: v }); } });
+      this.$('.tg').onclick = () => this.emit('toggle', { on: !this.props.charging });
+      this.update();
+    }
+    update() {
+      const p = this.props, done = !p.charging && p.soc >= p.target - 0.001;
+      this.$('.sc').innerHTML = `${Math.round(p.soc * 100)}<span class="u">%</span>`;
+      this.$('.ln').textContent = done ? `Ready to go · ${Math.round(p.soc * p.capacity * 4.6)} km` : `${p.station} · DC`;
+      this.$('.st').textContent = done ? 'complete' : p.charging ? 'charging' : 'paused';
+      this.$('.kw').textContent = `${p.kw.toFixed(0)} kW`; this.$('.ad').textContent = `${p.kwh.toFixed(1)} kWh`;
+      this.$('.co').textContent = new Intl.NumberFormat(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { style: 'currency', currency: p.currency }).format(p.cost);
+      this.$('.tm').textContent = done ? '—' : `${p.remainingMin} min`;
+      const tg = this.$('.tg'); tg.textContent = done ? 'Start new session' : p.charging ? 'Stop charging' : 'Resume'; tg.classList.toggle('go', !p.charging);
+      let g = `<rect x="0" y="6" width="292" height="24" fill="#fff" stroke="var(--ink)" stroke-width="1.2" vector-effect="non-scaling-stroke"/><rect x="292" y="12" width="7" height="12" fill="var(--ink)"/>`;
+      g += `<rect x="2" y="8" width="${288 * p.soc}" height="20" fill="var(--bat)"/>`;
+      if (p.charging) g += `<rect x="${2 + 288 * p.soc - 14}" y="8" width="14" height="20" fill="url(#shine)"/>`;
+      for (let i = 1; i < 10; i++) g += `<line x1="${2 + 28.8 * i}" x2="${2 + 28.8 * i}" y1="8" y2="28" stroke="var(--sheet)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
+      const tx = 2 + 288 * p.target;
+      g += `<defs><linearGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient></defs><line x1="${tx}" x2="${tx}" y1="0" y2="36" stroke="var(--load)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${tx - 5} 0h10l-5 6z" fill="var(--load)"/>`;
+      this.$('.gauge svg').innerHTML = g; this.$('.gauge').setAttribute('aria-valuenow', Math.round(p.target * 100)); this.$('.gauge').setAttribute('aria-valuetext', `limit ${Math.round(p.target * 100)} percent`);
+    }
+  }
+  BW.define(Session);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-storage",
+  "name": "Home Storage",
+  "category": "Gauges & meters",
+  "summary": "The home battery opened up: rows of cylindrical cells, each lit by the state of charge with the top row partially filled, a power arrow showing charge or discharge, and the time to full or to reserve at the current rate. Drag the dashed reserve line to set how much is kept back for outages.",
+  "preview": [340, 320],
+  "props": {
+    "soc": {"type": "number", "desc": "0–1"},
+    "power": {"type": "number", "desc": "kW: + charging, − discharging"},
+    "reserve": {"type": "number", "desc": "Backup reserve 0–1"},
+    "capacity": {"type": "number", "desc": "kWh"}
+  },
+  "events": {"reservechange": "{reserve}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<en-storage></en-storage>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  const ROWS = 8, COLS = 6;
+  class Storage extends BW.Widget {
+    static tag = 'en-storage';
+    static defaults = { soc: 0.5, power: 0, reserve: 0.2, capacity: 13.5 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:16px;margin-top:10px}
+.pack{position:relative;height:100%;aspect-ratio:.72;touch-action:none;cursor:ns-resize}
+.pack svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rd{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.rd .v{font-size:36px;line-height:1}
+.dir{font:600 12px/1.3 var(--f)}
+.dir.ch{color:var(--bat)}.dir.dc{color:var(--load)}
+.small{font:400 11px/1.4 var(--fm);color:var(--ink2)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 2</span><span class="t">Home storage</span><span class="sp"></span><span class="m cap"></span></div>
+        <div class="body"><div class="pack" role="slider" tabindex="0" aria-label="Backup reserve"><svg viewBox="-6 -6 112 152" aria-hidden="true"></svg></div><div class="rd"><span class="v sc"></span><span class="dir"></span><span class="small tt"></span><span class="small rs"></span></div></div>`;
+      const pack = this.$('.pack');
+      const go = (e) => { const r = pack.getBoundingClientRect(); const f = BW.clamp(1 - ((e.clientY - r.top) / r.height - 0.04) / 0.92, 0, 0.8); const v = Math.round(f * 20) / 20; this.set({ reserve: v }); this.emit('reservechange', { reserve: v }); };
+      BW.drag(pack, { start: go, move: go });
+      pack.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key]; if (d) { e.preventDefault(); const v = BW.clamp(this.props.reserve + d, 0, 0.8); this.set({ reserve: +v.toFixed(2) }); this.emit('reservechange', { reserve: +v.toFixed(2) }); } });
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      let g = `<rect x="-4" y="-4" width="108" height="148" rx="4" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.2"/><rect x="38" y="-10" width="24" height="6" rx="1" fill="var(--ink)"/>`;
+      const lit = p.soc * ROWS;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const x = 4 + c * 16, y = 4 + (ROWS - 1 - r) * 17, fill = BW.clamp(lit - r);
+        g += `<rect x="${x}" y="${y}" width="12" height="14" rx="5" fill="#fff" stroke="var(--ink)" stroke-width=".8"/>`;
+        if (fill > 0) g += `<rect x="${x + 1.5}" y="${y + 1.5 + 11 * (1 - fill)}" width="9" height="${11 * fill}" rx="3.5" fill="var(--bat)" opacity="${0.55 + 0.45 * fill}"/>`;
+        g += `<rect x="${x + 2.5}" y="${y + 2}" width="2" height="10" rx="1" fill="#fff" opacity=".5"/>`;
+      }
+      const ry = 4 + (1 - p.reserve) * 136;
+      g += `<line x1="-10" x2="110" y1="${ry}" y2="${ry}" stroke="var(--load)" stroke-width="1.6" stroke-dasharray="4 3"/><rect x="2" y="${ry - 11}" width="58" height="9" fill="var(--sheet)"/><text x="4" y="${ry - 4}" style="font:600 7.5px var(--fm);fill:var(--load)">RESERVE ${Math.round(p.reserve * 100)}%</text>`;
+      this.$('svg').innerHTML = g;
+      this.$('.sc').innerHTML = `${Math.round(p.soc * 100)}<span class="u">%</span>`;
+      this.$('.cap').textContent = `${(p.soc * p.capacity).toFixed(1)} / ${p.capacity} kWh`;
+      const d = this.$('.dir'); d.className = `dir ${p.power > 0.05 ? 'ch' : p.power < -0.05 ? 'dc' : ''}`;
+      d.textContent = p.power > 0.05 ? `▲ Charging ${p.power.toFixed(1)} kW` : p.power < -0.05 ? `▼ Supplying home ${(-p.power).toFixed(1)} kW` : 'Idle';
+      const hrs = p.power > 0.05 ? ((1 - p.soc) * p.capacity) / p.power : p.power < -0.05 ? ((p.soc - p.reserve) * p.capacity) / -p.power : null;
+      this.$('.tt').textContent = hrs == null ? 'Holding charge' : `${p.power > 0 ? 'Full' : 'Reserve reached'} in ${Math.floor(hrs)} h ${Math.round((hrs % 1) * 60)} min at this rate`;
+      this.$('.rs').textContent = `Backup reserve ${(p.reserve * p.capacity).toFixed(1)} kWh · drag to change`;
+      this.$('.pack').setAttribute('aria-valuenow', Math.round(p.reserve * 100));
+    }
+  }
+  BW.define(Storage);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-curve",
+  "name": "Charging Curve",
+  "category": "Time series",
+  "summary": "Power against state of charge for this car on this charger: the constant-current plateau and the tapering constant-voltage tail drawn as a curve, the energy already delivered shaded beneath it up to the live operating point, and the target limit marked. Shows why the last 20 % takes so long.",
+  "preview": [440, 300],
+  "props": {
+    "curve": {"type": "number[101]", "desc": "kW at each % SoC"},
+    "soc": {"type": "number", "desc": "Current SoC 0–1"},
+    "kw": {"type": "number", "desc": "Current power"},
+    "target": {"type": "number", "desc": "Limit 0–1"},
+    "maxKw": {"type": "number", "desc": "Charger rating (axis top)"}
+  },
+  "events": {},
+  "states": ["loading", "empty", "error"],
+  "usage": "<en-curve></en-curve>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Curve extends BW.Widget {
+    static tag = 'en-curve';
+    static defaults = { curve: [], soc: 0, kw: 0, target: 0.8, maxKw: 250 };
+    static styles = A.CSS + `.ch{flex:1;min-height:0;position:relative;margin-top:10px}.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ax{font:400 9px var(--fm);fill:var(--ink2)}`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 4</span><span class="t">Power vs. charge</span><span class="sp"></span><span class="m nw"></span></div><div class="ch"><svg role="img"></svg></div>`; this.update(); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w || !p.curve.length) return;
+      const pl = 30, pb = 16, X = (s) => pl + s * (w - pl - 4), Y = (k) => h - pb - (k / p.maxKw) * (h - pb - 6);
+      let g = '';
+      [0, 50, 100, 150, 200, 250].forEach((k) => { if (k <= p.maxKw) g += `<line x1="${pl}" x2="${w - 4}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--rule)"/><text class="ax" x="${pl - 4}" y="${Y(k) + 3}" text-anchor="end">${k}</text>`; });
+      [0, 20, 40, 60, 80, 100].forEach((s) => (g += `<line x1="${X(s / 100)}" x2="${X(s / 100)}" y1="${h - pb}" y2="${h - pb + 3}" stroke="var(--ink)"/><text class="ax" x="${X(s / 100)}" y="${h - 2}" text-anchor="middle">${s}%</text>`));
+      const pts = p.curve.map((k, i) => [X(i / 100), Y(k)]), cut = Math.round(p.soc * 100);
+      g += `<path d="M${X(0)} ${Y(0)}${pts.slice(0, cut + 1).map((q) => `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}L${X(p.soc)} ${Y(0)}Z" fill="var(--bat)" opacity=".25"/>`;
+      g += `<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+      g += `<text class="ax" x="${X(0.3)}" y="${Y(p.curve[30]) - 8}" text-anchor="middle">constant current</text><text class="ax" x="${X(0.82)}" y="${Y(p.curve[82]) - 10}" text-anchor="middle">taper (CV)</text>`;
+      g += `<line x1="${X(p.target)}" x2="${X(p.target)}" y1="6" y2="${h - pb}" stroke="var(--load)" stroke-width="1.4" stroke-dasharray="4 3"/><text class="ax" x="${X(p.target) + 4}" y="14" style="fill:var(--load)">limit ${Math.round(p.target * 100)}%</text>`;
+      g += `<line x1="${X(p.soc)}" x2="${X(p.soc)}" y1="${Y(p.kw)}" y2="${h - pb}" stroke="var(--bat)" stroke-width="1"/><circle cx="${X(p.soc)}" cy="${Y(p.kw || p.curve[cut] || 0)}" r="5" fill="var(--bat)" stroke="var(--ink)" stroke-width="1.2"/>`;
+      svg.innerHTML = g;
+      this.$('.nw').textContent = `${p.kw.toFixed(0)} kW @ ${Math.round(p.soc * 100)}%`;
+      svg.setAttribute('aria-label', `Charging at ${p.kw.toFixed(0)} kilowatts at ${Math.round(p.soc * 100)} percent`);
+    }
+  }
+  BW.define(Curve);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-meter",
+  "name": "Voltage & Current",
+  "category": "Gauges & meters",
+  "summary": "Pack voltage and charging current as two precise readouts, each with a strip-chart trace of the last minute, and power as their product with the identity P = V × I written out. Voltage climbs with charge while current falls through the taper — visible at a glance.",
+  "preview": [340, 300],
+  "props": {
+    "v": {"type": "number", "desc": "Volts"},
+    "a": {"type": "number", "desc": "Amperes"},
+    "kw": {"type": "number", "desc": "kW"},
+    "charging": {"type": "boolean", "desc": "Session active"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<en-meter></en-meter>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Meter extends BW.Widget {
+    static tag = 'en-meter';
+    static defaults = { v: 0, a: 0, kw: 0, charging: false };
+    static styles = A.CSS + `
+.rows{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:8px;margin-top:10px}
+.r{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;min-height:0}
+.r .v{font-size:28px;line-height:1}
+.r svg{width:100%;height:100%;min-height:30px}
+.eq{font:400 11px/1.3 var(--fm);color:var(--ink2);border-top:1px solid var(--rule);padding-top:8px;margin-top:8px}
+.eq b{color:var(--ink);font-weight:600}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 5</span><span class="t">Electrical</span><span class="sp"></span><span class="m">DC link</span></div>
+        <div class="rows"><div class="r"><div><span class="lab">Voltage</span><div class="v vv"></div></div><svg class="sv" preserveAspectRatio="none" viewBox="0 0 100 40"></svg></div>
+          <div class="r"><div><span class="lab">Current</span><div class="v av"></div></div><svg class="sa" preserveAspectRatio="none" viewBox="0 0 100 40"></svg></div></div><div class="eq"></div>`;
+      this.hv = []; this.ha = [];
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      if (!this.hv.length) { this.hv = Array(119).fill(p.v); this.ha = Array(119).fill(p.a); }
+      this.hv.push(p.v); this.ha.push(p.a); if (this.hv.length > 120) { this.hv.shift(); this.ha.shift(); }
+      this.$('.vv').innerHTML = `${p.v.toFixed(1)}<span class="u">V</span>`; this.$('.av').innerHTML = `${p.a.toFixed(0)}<span class="u">A</span>`;
+      const draw = (arr, el, c) => { if (arr.length < 2) return; const lo = Math.min(...arr) - 2, hi = Math.max(...arr) + 2; el.innerHTML = `${[10, 20, 30].map((y) => `<line x1="0" x2="100" y1="${y}" y2="${y}" stroke="var(--rule)" vector-effect="non-scaling-stroke"/>`).join('')}<path d="${arr.map((v, i) => `${i ? 'L' : 'M'}${(i / 119) * 100} ${38 - ((v - lo) / (hi - lo || 1)) * 36}`).join('')}" fill="none" stroke="${c}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`; };
+      draw(this.hv, this.$('.sv'), 'var(--grid)'); draw(this.ha, this.$('.sa'), 'var(--load)');
+      this.$('.eq').innerHTML = p.charging ? `P = V × I = ${p.v.toFixed(0)} V × ${p.a.toFixed(0)} A = <b>${p.kw.toFixed(1)} kW</b>` : 'No current flowing — session idle';
+    }
+  }
+  BW.define(Meter);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-solar",
+  "name": "Solar Generation",
+  "category": "Time series",
+  "summary": "Today’s PV output: the clear-sky forecast as a dashed envelope, measured generation filled beneath it up to now (dips are passing clouds), the live operating point, peak and energy so far. A small sun rides its arc above the chart at the current hour.",
+  "preview": [560, 300],
+  "props": {
+    "curve": {"type": "{h, forecast, actual|null}[]", "desc": "15-minute points over the day"},
+    "hour": {"type": "number", "desc": "Current hour"},
+    "now": {"type": "number", "desc": "kW now"},
+    "peak": {"type": "number", "desc": "Array rating kWp (axis)"}
+  },
+  "events": {"scrub": "{h, kw}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<en-solar></en-solar>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Solar extends BW.Widget {
+    static tag = 'en-solar';
+    static defaults = { curve: [], hour: 12, now: 0, peak: 8 };
+    static styles = A.CSS + `.k{display:flex;gap:22px;margin-top:10px}.k .v{font-size:28px;line-height:1}.k small{display:block;font:400 11px/1.3 var(--fm);color:var(--ink2)}.ch{flex:1;min-height:0;position:relative;margin-top:10px}.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ax{font:400 9px var(--fm);fill:var(--ink2)}`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 10</span><span class="t">Solar today</span><span class="sp"></span><span class="m">${'8.4 kWp · 21 panels'}</span></div><div class="k"><div><span class="v nw"></span><small>now</small></div><div><span class="v td"></span><small>generated today</small></div><div><span class="v pk"></span><small>peak so far</small></div></div><div class="ch"><svg role="img"></svg></div>`; this.update(); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props, c = p.curve; if (!c.length) return;
+      const act = c.filter((x) => x.actual != null), today = act.reduce((a, b) => a + b.actual * 0.25, 0), pk = Math.max(0, ...act.map((x) => x.actual));
+      this.$('.nw').innerHTML = `${p.now.toFixed(2)}<span class="u">kW</span>`; this.$('.td').innerHTML = `${today.toFixed(1)}<span class="u">kWh</span>`; this.$('.pk').innerHTML = `${pk.toFixed(1)}<span class="u">kW</span>`;
+      const svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
+      const top = 22, base = h - 14, X = (hh) => (hh / 24) * w, Y = (k) => base - (k / p.peak) * (base - top);
+      let g = '';
+      for (let k = 2; k <= p.peak; k += 2) g += `<line x1="0" x2="${w}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--rule)"/><text class="ax" x="${w}" y="${Y(k) - 2}" text-anchor="end">${k} kW</text>`;
+      g += `<path d="${c.map((x, i) => `${i ? 'L' : 'M'}${X(x.h).toFixed(1)} ${Y(x.forecast).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink2)" stroke-width="1.1" stroke-dasharray="4 3"/>`;
+      if (act.length > 1) { const pts = act.map((x) => [X(x.h), Y(x.actual)]); g += `<path d="M${pts[0][0]} ${base}${pts.map((q) => `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}L${pts[pts.length - 1][0]} ${base}Z" fill="var(--sol)" opacity=".55"/><path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`; }
+      const nx = X(p.hour); g += `<line x1="${nx}" x2="${nx}" y1="${top - 6}" y2="${base}" stroke="var(--ink)" stroke-dasharray="2 2"/><circle cx="${nx}" cy="${Y(p.now)}" r="4.5" fill="var(--sol)" stroke="var(--ink)" stroke-width="1.2"/>`;
+      // sun arc
+      const sx = (hh) => X(hh), sy = (hh) => top - 4 - Math.max(0, Math.sin(Math.PI * (hh - 7) / 11.5)) * 12;
+      g += `<path d="${[...Array(47)].map((_, i) => { const hh = 7 + i * 0.25; return `${i ? 'L' : 'M'}${sx(hh).toFixed(1)} ${sy(hh).toFixed(1)}`; }).join('')}" fill="none" stroke="var(--ink3)" stroke-width=".8" stroke-dasharray="1 3"/>`;
+      if (p.hour > 7 && p.hour < 18.5) g += `<circle cx="${sx(p.hour)}" cy="${sy(p.hour)}" r="5" fill="var(--sol)" stroke="var(--ink)" stroke-width="1"/>`;
+      [0, 6, 12, 18, 24].forEach((hh) => (g += `<text class="ax" x="${X(hh)}" y="${h}" text-anchor="${hh ? (hh === 24 ? 'end' : 'middle') : 'start'}">${BW.pad(hh % 24)}:00</text>`));
+      svg.innerHTML = g; svg.setAttribute('aria-label', `Solar ${p.now.toFixed(1)} kilowatts now, ${today.toFixed(1)} kilowatt-hours today`);
+    }
+  }
+  BW.define(Solar);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-tariff",
+  "name": "Smart Charging Cost",
+  "category": "Planning",
+  "summary": "Tonight’s charge planned against the time-of-use tariff: 24 hourly price columns, the hours needed to deliver the energy at the home charger’s rate shown as a window you can drag along the night, and the cost of that window compared with charging right now. ‘Cheapest’ snaps the window to the lowest-cost hours.",
+  "preview": [560, 300],
+  "props": {
+    "prices": {"type": "number[24]", "desc": "Price per kWh by hour"},
+    "hour": {"type": "number", "desc": "Current hour"},
+    "kwhNeeded": {"type": "number", "desc": "Energy to add"},
+    "chargerKw": {"type": "number", "desc": "Home charger power"},
+    "start": {"type": "number", "desc": "Planned start hour"},
+    "currency": {"type": "string", "desc": "ISO currency"}
+  },
+  "events": {"schedule": "{start, end, cost}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<en-tariff></en-tariff>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Tariff extends BW.Widget {
+    static tag = 'en-tariff';
+    static defaults = { prices: [], hour: 12, kwhNeeded: 30, chargerKw: 7.4, start: 1, currency: 'EUR' };
+    static styles = A.CSS + `.k{display:flex;gap:20px;margin-top:10px;align-items:flex-end}.k .v{font-size:28px;line-height:1}.k small{display:block;font:400 11px/1.3 var(--fm);color:var(--ink2)}.k .sv{color:var(--bat)}.k .btn{margin-left:auto}.ch{flex:1;min-height:0;position:relative;margin-top:10px;touch-action:none;cursor:ew-resize}.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ax{font:400 9px var(--fm);fill:var(--ink2)}`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 8</span><span class="t">Tonight's charge</span><span class="sp"></span><span class="m nd"></span></div>
+        <div class="k"><div><span class="v co"></span><small class="wn"></small></div><div><span class="v sv"></span><small>saved vs. now</small></div><button class="btn ch2">Cheapest</button></div><div class="ch" role="slider" tabindex="0" aria-label="Charging start time"><svg></svg></div>`;
+      const ch = this.$('.ch');
+      const go = (e) => { const r = ch.getBoundingClientRect(); this.setStart(Math.round(BW.clamp((e.clientX - r.left) / r.width) * 24 - this.dur() / 2)); };
+      BW.drag(ch, { start: go, move: go });
+      ch.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); this.setStart(this.props.start + d); } });
+      this.$('.ch2').onclick = () => { let best = 0, bc = Infinity; for (let s = 0; s < 24; s++) { const c = this.cost(s); if (c < bc) { bc = c; best = s; } } this.setStart(best); };
+      this.update();
+    }
+    dur() { return Math.ceil(this.props.kwhNeeded / this.props.chargerKw); }
+    cost(s) { const p = this.props, d = this.dur(); let c = 0, left = p.kwhNeeded; for (let i = 0; i < d; i++) { const e = Math.min(p.chargerKw, left); c += e * p.prices[(s + i + 24) % 24]; left -= e; } return c; }
+    setStart(s) { s = ((s % 24) + 24) % 24; this.set({ start: s }); this.emit('schedule', { start: s, end: (s + this.dur()) % 24, cost: +this.cost(s).toFixed(2) }); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props; if (!p.prices.length) return;
+      const fm = (v) => new Intl.NumberFormat(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { style: 'currency', currency: p.currency }).format(v);
+      const d = this.dur(), c = this.cost(p.start), now = this.cost(Math.floor(p.hour));
+      this.$('.co').textContent = fm(c); this.$('.sv').textContent = fm(Math.max(0, now - c));
+      this.$('.wn').textContent = `${BW.pad(p.start)}:00 → ${BW.pad((p.start + d) % 24)}:00 · ${d} h @ ${p.chargerKw} kW`;
+      this.$('.nd').textContent = `${p.kwhNeeded} kWh needed`;
+      const svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
+      const mx = Math.max(...p.prices), bw = w / 24, base = h - 14;
+      let g = '';
+      const inWin = (i) => ((i - p.start + 24) % 24) < d;
+      g += `<rect x="${p.start * bw}" y="0" width="${Math.min(d, 24 - p.start) * bw}" height="${base}" fill="var(--bat)" opacity=".12"/>`;
+      if (p.start + d > 24) g += `<rect x="0" y="0" width="${(p.start + d - 24) * bw}" height="${base}" fill="var(--bat)" opacity=".12"/>`;
+      p.prices.forEach((v, i) => { const hh = (v / mx) * (base - 14); g += `<rect x="${i * bw + 2}" y="${base - hh}" width="${bw - 4}" height="${hh}" fill="${inWin(i) ? 'var(--bat)' : v >= 0.35 ? 'var(--load)' : '#fff'}" stroke="var(--ink)" stroke-width=".8"/>`; if (i % 3 === 0) g += `<text class="ax" x="${i * bw + bw / 2}" y="${h}" text-anchor="middle">${BW.pad(i)}</text>`; });
+      const nx = (p.hour / 24) * w; g += `<line x1="${nx}" x2="${nx}" y1="0" y2="${base}" stroke="var(--ink)" stroke-dasharray="2 2"/><text class="ax" x="${nx + 3}" y="9">now</text>`;
+      [0.11, 0.27, 0.41].forEach((v) => (g += `<text class="ax" x="${w}" y="${base - (v / mx) * (base - 14) - 2}" text-anchor="end">${v.toFixed(2)}</text>`));
+      svg.innerHTML = g; this.$('.ch').setAttribute('aria-valuenow', p.start); this.$('.ch').setAttribute('aria-valuetext', `start at ${p.start}:00`);
+    }
+  }
+  BW.define(Tariff);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-thermal",
+  "name": "Battery Temperature",
+  "category": "Gauges & meters",
+  "summary": "A plan of the vehicle pack — 24 modules in their tray — each coloured on a thermal scale from cool to the derating limit, with the hottest module outlined and min/max/spread read out. Coolant channels animate while charging; a note explains when charging power will be reduced for heat.",
+  "preview": [340, 320],
+  "props": {
+    "temps": {"type": "number[24]", "desc": "Module temperatures °C (4 × 6, front to rear)"},
+    "charging": {"type": "boolean", "desc": "Coolant pump active"},
+    "limit": {"type": "number", "desc": "Derating threshold °C"}
+  },
+  "events": {"moduleselect": "{index, temp}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<en-thermal></en-thermal>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  const ramp = (t) => { const k = BW.clamp((t - 18) / 30); const stops = [[0, [79, 109, 138]], [0.35, [47, 166, 106]], [0.65, [242, 183, 5]], [1, [224, 103, 75]]]; let i = 0; while (i < stops.length - 2 && stops[i + 1][0] < k) i++; const [a, ca] = stops[i], [b, cb] = stops[i + 1], u = (k - a) / (b - a); return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * u)).join(',')})`; };
+  class Thermal extends BW.Widget {
+    static tag = 'en-thermal';
+    static defaults = { temps: Array(24).fill(25), charging: false, limit: 45 };
+    static styles = A.CSS + `.pk{flex:1;min-height:0;position:relative;margin-top:10px}.pk svg{position:absolute;inset:0;width:100%;height:100%}.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.k b{display:block;font:600 16px/1.1 var(--fm)}.note{font:400 11px/1.3 var(--fm);color:var(--ink2);margin-top:6px;min-height:1.3em}.md{cursor:pointer}`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 6</span><span class="t">Pack thermal</span><span class="sp"></span><span class="m">24 modules</span></div><div class="pk"><svg viewBox="0 0 240 140" role="img"></svg></div><div class="k"><div><span class="lab">Min</span><b class="mn"></b></div><div><span class="lab">Max</span><b class="mx"></b></div><div><span class="lab">Spread</span><b class="sd"></b></div></div><div class="note"></div>`; this.flow = 0; this.update(); }
+    update() {
+      const p = this.props, t = p.temps, mx = Math.max(...t), mn = Math.min(...t), hi = t.indexOf(mx);
+      let g = `<rect x="4" y="4" width="232" height="132" rx="10" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.4"/><g class="cool"></g>`;
+      t.forEach((c, i) => { const col = i % 6, row = Math.floor(i / 6), x = 14 + col * 36, y = 14 + row * 30; g += `<g class="md" data-i="${i}"><rect x="${x}" y="${y}" width="32" height="24" rx="3" fill="${ramp(c)}" stroke="${i === hi ? 'var(--ink)' : 'rgba(34,38,43,.4)'}" stroke-width="${i === hi ? 2 : 0.8}"/><text x="${x + 16}" y="${y + 15}" text-anchor="middle" style="font:500 8.5px var(--fm);fill:#fff">${c.toFixed(0)}°</text></g>`; });
+      this.$('svg').innerHTML = g;
+      this.$$('.md').forEach((m) => (m.onclick = () => this.emit('moduleselect', { index: +m.dataset.i, temp: +t[+m.dataset.i].toFixed(1) })));
+      this.$('.mn').textContent = `${mn.toFixed(1)}°`; this.$('.mx').textContent = `${mx.toFixed(1)}°`; this.$('.sd').textContent = `${(mx - mn).toFixed(1)}°`;
+      this.$('.note').textContent = mx > p.limit ? `Above ${p.limit}° — charging power reduced` : mx > p.limit - 5 ? `Approaching the ${p.limit}° derating limit` : p.charging ? 'Within range · coolant circulating' : 'Within range';
+      this.$('svg').setAttribute('aria-label', `Pack ${mn.toFixed(0)} to ${mx.toFixed(0)} degrees`);
+    }
+    tick(t, dt) {
+      if (!this.props.charging || this.reducedMotion) { const c = this.$('.cool'); if (c) c.innerHTML = ''; return; }
+      this.flow = (this.flow + dt * 30) % 16;
+      const c = this.$('.cool'); if (c) c.innerHTML = [38, 68, 98].map((y) => `<line x1="10" x2="230" y1="${y + 3}" y2="${y + 3}" stroke="#7fb3d6" stroke-width="2" stroke-dasharray="6 10" stroke-dashoffset="${-this.flow}" opacity=".7"/>`).join('');
+    }
+  }
+  BW.define(Thermal);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-stations",
+  "name": "Charging Stations",
+  "category": "Spatial & maps",
+  "summary": "Nearby chargers on a schematic street plan: each a symbol sized by its power, with connector availability as small slots (filled = free). Filter by minimum power; select one to see price, distance and free bays and to set it as the destination. Full sites are drawn hollow.",
+  "preview": [440, 320],
+  "props": {
+    "stations": {"type": "{id, name, x, y (0–1), kw, free, total, price, km}[]", "desc": "Stations"},
+    "current": {"type": "string", "desc": "Selected/active station id"},
+    "minKw": {"type": "number", "desc": "Power filter"}
+  },
+  "events": {"select": "{id, name}", "filterchange": "{minKw}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<en-stations></en-stations>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Stations extends BW.Widget {
+    static tag = 'en-stations';
+    static defaults = { stations: [], current: '', minKw: 0 };
+    static styles = A.CSS + `.f{display:flex;gap:4px;margin-top:10px}.f .btn{height:26px;padding:0 9px;font-size:11px}.map{flex:1;min-height:0;position:relative;margin-top:8px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--ink);background:#f3f1ea}.map svg{position:absolute;inset:0;width:100%;height:100%}.st{cursor:pointer}.inf{font:400 11px/1.35 var(--fm);color:var(--ink2);margin-top:8px;min-height:2.7em}.inf b{color:var(--ink);font:600 12.5px var(--f)}`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 9</span><span class="t">Nearby chargers</span><span class="sp"></span><span class="m cnt"></span></div>
+        <div class="f">${[0, 50, 150, 250].map((k) => `<button class="btn" data-k="${k}">${k ? `≥ ${k} kW` : 'All'}</button>`).join('')}</div><div class="map"><svg role="img"></svg></div><div class="inf" aria-live="polite"></div>`;
+      this.$$('.f .btn').forEach((b) => (b.onclick = () => { this.set({ minKw: +b.dataset.k }); this.emit('filterchange', { minKw: +b.dataset.k }); }));
+      this.update(['stations']);
+    }
+    resized() { this.update(); }
+    update() {
+      const p = this.props, mp = this.$('.map'), VH = mp.clientWidth ? Math.round(300 * mp.clientHeight / mp.clientWidth) : 180;
+      this.$('svg').setAttribute('viewBox', `0 0 300 ${VH}`);
+      this.$$('.f .btn').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === p.minKw)));
+      let g = '';
+      const r = BW.rng(4); for (let i = 0; i < 9; i++) { const y = (10 + i * 20 + r() * 6) * VH / 180; g += `<path d="M0 ${y}C100 ${y + (r() - 0.5) * 20} 200 ${y + (r() - 0.5) * 20} 300 ${y}" fill="none" stroke="#fff" stroke-width="${i % 3 ? 3 : 6}"/>`; }
+      for (let i = 0; i < 7; i++) { const x = 20 + i * 45 + r() * 10; g += `<path d="M${x} 0C${x + 10} ${VH / 3} ${x - 10} ${VH * 2 / 3} ${x} ${VH}" fill="none" stroke="#fff" stroke-width="${i % 2 ? 3 : 5}"/>`; }
+      g += `<circle cx="150" cy="${VH / 2}" r="5" fill="var(--grid)" stroke="#fff" stroke-width="2"/><circle cx="150" cy="${VH / 2}" r="11" fill="none" stroke="var(--grid)" stroke-width="1" opacity=".5"/>`;
+      const vis = p.stations.filter((s) => s.kw >= p.minKw);
+      vis.forEach((s) => {
+        const x = s.x * 300, y = 8 + s.y * (VH - 22), rr = 4 + Math.sqrt(s.kw) * 0.3, cur = s.id === p.current, full = s.free === 0;
+        g += `<g class="st" data-id="${s.id}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${s.name}, ${s.kw} kilowatts, ${s.free} of ${s.total} free"><circle r="${rr}" fill="${full ? '#fff' : cur ? 'var(--bat)' : '#fff'}" stroke="var(--ink)" stroke-width="${cur ? 2.4 : 1.4}"/><path d="M1 -${rr * 0.45}L-${rr * 0.25} 1H${rr * 0.25}L-1 ${rr * 0.45}" stroke="${cur ? '#fff' : 'var(--ink)'}" stroke-width="1.4" fill="none"/>`;
+        for (let i = 0; i < Math.min(s.total, 12); i++) g += `<rect x="${-s.total * 1.75 + i * 3.5}" y="${rr + 2.5}" width="2.6" height="3.2" fill="${i < s.free ? 'var(--bat)' : '#fff'}" stroke="var(--ink)" stroke-width=".5"/>`;
+        g += `</g>`;
+      });
+      this.$('svg').innerHTML = g;
+      this.$$('.st').forEach((el) => { const s = p.stations.find((x) => x.id === el.dataset.id); const pick = () => { this.set({ current: s.id }); this.emit('select', { id: s.id, name: s.name }); }; el.onclick = pick; el.onkeydown = (e) => { if (e.key === 'Enter') pick(); }; });
+      const c = p.stations.find((s) => s.id === p.current);
+      this.$('.inf').innerHTML = c ? `<b>${c.name}</b><br>${c.kw} kW · ${c.free}/${c.total} free · €${c.price.toFixed(2)}/kWh · ${c.km} km` : 'Select a charger';
+      this.$('.cnt').textContent = `${vis.length} shown`;
+    }
+  }
+  BW.define(Stations);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "en-health",
+  "name": "Battery Health",
+  "category": "Time series",
+  "summary": "State of health as a single honest number, the usable capacity it implies, cycle count, and three years of measured health plotted against the warranty floor with an expected-ageing band — so a slightly worse month reads as noise, not alarm.",
+  "preview": [440, 300],
+  "props": {
+    "soh": {"type": "number", "desc": "State of health 0–1"},
+    "cycles": {"type": "number", "desc": "Equivalent full cycles"},
+    "capacity": {"type": "number", "desc": "Nominal kWh"},
+    "history": {"type": "{m, soh}[]", "desc": "Monthly measurements (m = months in service)"},
+    "warranty": {"type": "number", "desc": "Warranty floor 0–1"}
+  },
+  "events": {},
+  "states": ["loading", "empty", "error"],
+  "usage": "<en-health></en-health>"
+}
+@meta*/
+(function () {
+  const A = window.EnArt;
+  class Health extends BW.Widget {
+    static tag = 'en-health';
+    static defaults = { soh: 1, cycles: 0, capacity: 77, history: [], warranty: 0.7 };
+    static styles = A.CSS + `.body{flex:1;min-height:0;display:grid;grid-template-columns:120px 1fr;gap:14px;margin-top:10px}.k{display:flex;flex-direction:column;gap:10px;justify-content:center}.k .v{font-size:34px;line-height:1}.k b{display:block;font:600 15px var(--fm)}.ch{position:relative;min-height:0}.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ax{font:400 9px var(--fm);fill:var(--ink2)}`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="fig">FIG. 7</span><span class="t">Battery health</span><span class="sp"></span><span class="m">vehicle pack</span></div><div class="body"><div class="k"><div><span class="lab">State of health</span><div class="v sh"></div></div><div><span class="lab">Usable</span><b class="us"></b></div><div><span class="lab">Cycles</span><b class="cy"></b></div></div><div class="ch"><svg role="img"></svg></div></div>`; this.update(); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props;
+      this.$('.sh').innerHTML = `${(p.soh * 100).toFixed(1)}<span class="u">%</span>`; this.$('.us').textContent = `${(p.capacity * p.soh).toFixed(1)} kWh`; this.$('.cy').textContent = BW.fmt(p.cycles);
+      const svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w || !p.history.length) return;
+      const M = 96, lo = 0.66, X = (m) => 26 + (m / M) * (w - 30), Y = (s) => h - 14 - ((s - lo) / (1.01 - lo)) * (h - 20);
+      let g = '';
+      [0.7, 0.8, 0.9, 1].forEach((s) => (g += `<line x1="26" x2="${w}" y1="${Y(s)}" y2="${Y(s)}" stroke="var(--rule)"/><text class="ax" x="22" y="${Y(s) + 3}" text-anchor="end">${Math.round(s * 100)}</text>`));
+      const band = (k) => [...Array(97)].map((_, m) => [X(m), Y(1 - 0.018 * Math.pow(m / 12, 0.75) * k)]);
+      const up = band(0.75), dn = band(1.35);
+      g += `<path d="M${up.map((q) => q.join(' ')).join('L')}L${dn.reverse().map((q) => q.join(' ')).join('L')}Z" fill="var(--bat)" opacity=".1"/>`;
+      g += `<line x1="26" x2="${w}" y1="${Y(p.warranty)}" y2="${Y(p.warranty)}" stroke="var(--load)" stroke-dasharray="4 3"/><text class="ax" x="${w}" y="${Y(p.warranty) - 4}" text-anchor="end" style="fill:var(--load)">warranty 70% · 8 yrs</text>`;
+      g += `<path d="${p.history.map((q, i) => `${i ? 'L' : 'M'}${X(q.m).toFixed(1)} ${Y(q.soh).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+      p.history.forEach((q) => (g += `<circle cx="${X(q.m)}" cy="${Y(q.soh)}" r="1.6" fill="var(--ink)"/>`));
+      const l = p.history[p.history.length - 1]; g += `<circle cx="${X(l.m)}" cy="${Y(l.soh)}" r="4.5" fill="var(--bat)" stroke="var(--ink)" stroke-width="1.2"/>`;
+      [0, 2, 4, 6, 8].forEach((y) => (g += `<text class="ax" x="${X(y * 12)}" y="${h}" text-anchor="middle">${y}y</text>`));
+      svg.innerHTML = g; svg.setAttribute('aria-label', `Battery health ${(p.soh * 100).toFixed(1)} percent after ${p.cycles} cycles`);
+    }
+  }
+  BW.define(Health);
+})();
+
+</script><script>
+/*
+ * Collection 09 · Energy — home energy system & EV fast-charge simulation.
+ *
+ * SIMULATED. Home: 8.4 kWp PV (diurnal clear-sky shape × cloud noise), a
+ * household load with appliance spikes, a 13.5 kWh battery dispatched by a
+ * self-consumption policy (surplus → battery, deficit ← battery above the
+ * reserve, remainder ↔ grid). Power always balances:
+ *   solar + grid_import + battery_discharge = home + battery_charge + grid_export
+ * EV: a DC fast-charge session on a 77 kWh pack with a constant-current then
+ * tapering (CV) power curve, pack voltage rising with SoC, current = P / V,
+ * and module temperatures that rise with power. Session time runs 8× real time.
+ */
+(function () {
+  const { clamp, noise, rng } = BW;
+  const R = rng(99);
+  const H = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+  const solarAt = (h, t = 0) => (h > 7 && h < 18.5 ? 8.4 * Math.pow(Math.sin(Math.PI * (h - 7) / 11.5), 1.25) * (0.78 + 0.22 * (0.5 + noise(t * 0.05, 4))) : 0);
+  const EV = { cap: 77, maxKw: 190 };
+  const evPower = (soc) => (soc < 0.12 ? 120 + soc * 500 : soc < 0.5 ? EV.maxKw - (soc - 0.12) * 60 : Math.max(8, 167 * Math.pow(1 - (soc - 0.5) / 0.52, 1.35)));
+  const state = {
+    home: { soc: 0.62, reserve: 0.2, cap: 13.5, solar: 0, load: 0.9, bat: 0, grid: 0, today: { solar: 0, home: 0, imp: 0, exp: 0 } },
+    ev: { soc: 0.34, target: 0.8, kw: 0, v: 0, a: 0, kwh: 0, started: Date.now() - 4 * 60000, charging: true, temps: [...Array(24)].map(() => 27 + R() * 2), cost: 0 },
+    solarCurve: [], station: 'Northgate Supercharge',
+  };
+  // today's solar curve (forecast & actual up to now), 15-min resolution
+  for (let i = 0; i <= 96; i++) { const h = i / 4; state.solarCurve.push({ h, forecast: +(8.4 * (h > 7 && h < 18.5 ? Math.pow(Math.sin(Math.PI * (h - 7) / 11.5), 1.25) * 0.92 : 0)).toFixed(2), actual: h <= H() ? +solarAt(h, i * 3).toFixed(2) : null }); }
+  state.home.today.solar = +state.solarCurve.reduce((a, b) => a + (b.actual || 0) * 0.25, 0).toFixed(1);
+  const tariff = [...Array(24)].map((_, h) => +(h < 6 ? 0.11 : h < 7 ? 0.18 : h < 16 ? 0.27 : h < 20 ? 0.41 : h < 23 ? 0.27 : 0.11).toFixed(2));
+  const stations = [
+    { id: 'ng', name: 'Northgate Supercharge', x: 0.62, y: 0.38, kw: 250, free: 3, total: 8, price: 0.49, km: 0.2 },
+    { id: 'qy', name: 'Quayside Hub', x: 0.3, y: 0.62, kw: 150, free: 1, total: 4, price: 0.45, km: 3.1 },
+    { id: 'ml', name: 'Mill Lane Retail', x: 0.18, y: 0.28, kw: 50, free: 2, total: 2, price: 0.39, km: 5.4 },
+    { id: 'rw', name: 'Ropewalk Car Park', x: 0.78, y: 0.72, kw: 22, free: 0, total: 6, price: 0.32, km: 4.2 },
+    { id: 'st', name: 'Station Parade', x: 0.46, y: 0.18, kw: 350, free: 5, total: 10, price: 0.55, km: 6.8 },
+    { id: 'kl', name: 'Kiln Street', x: 0.86, y: 0.22, kw: 11, free: 1, total: 2, price: 0.29, km: 7.9 },
+    { id: 'wb', name: 'Weir Bridge Services', x: 0.12, y: 0.8, kw: 350, free: 2, total: 12, price: 0.52, km: 11.6 },
+  ];
+  const health = { soh: 0.942, cycles: 312, capacity: 77, history: [...Array(37)].map((_, m) => ({ m, soh: +(1 - 0.018 * Math.pow(m / 12, 0.75) - (m > 20 ? 0.004 : 0) + (R() - 0.5) * 0.003).toFixed(4) })) };
+  health.history[36].soh = health.soh;
+
+  function step(dt) {
+    const s = state, hm = s.home, t = performance.now() / 1000, h = H();
+    hm.solar = solarAt(h, t);
+    hm.load = 0.45 + 0.3 * (0.5 + noise(t * 0.08, 2)) + (noise(t * 0.03, 7) > 0.32 ? 2.2 : 0) + (h > 18 && h < 20 ? 0.8 : 0);
+    let net = hm.solar - hm.load; // + surplus
+    let bat = 0;
+    if (net > 0) bat = Math.min(net, 5, (1 - hm.soc) * hm.cap * 3600 / Math.max(dt, 0.001) / 3600);
+    else if (hm.soc > hm.reserve) bat = -Math.min(-net, 5);
+    hm.bat = bat; hm.grid = -(net - bat); // + import, - export
+    hm.soc = clamp(hm.soc + (bat * dt) / 3600 / hm.cap * 30, 0, 1); // ×30 so the demo moves
+    const e = s.ev;
+    if (e.charging && e.soc < e.target) {
+      const tdt = dt * 8;
+      e.kw = evPower(e.soc) * (0.97 + 0.03 * noise(t, 9));
+      e.v = 352 + 78 * e.soc + e.kw * 0.06; e.a = (e.kw * 1000) / e.v;
+      const kwh = (e.kw * tdt) / 3600; e.kwh += kwh; e.soc = Math.min(e.target, e.soc + kwh / EV.cap); e.cost = e.kwh * 0.49;
+      e.temps = e.temps.map((c, i) => c + ((24 + e.kw * 0.09 + (i % 6 === 2 || i % 6 === 3 ? 2.2 : 0) + (i < 6 ? 1.2 : 0)) - c) * tdt * 0.004);
+      if (e.soc >= e.target) { e.charging = false; e.kw = 0; e.a = 0; }
+    } else { e.kw = 0; e.a = 0; e.temps = e.temps.map((c) => c + (24 - c) * dt * 0.01); }
+  }
+  function createFeed() {
+    const subs = new Set(); let timer = 0, last = 0;
+    const snap = () => JSON.parse(JSON.stringify({ home: state.home, ev: { ...state.ev, remainingMin: state.ev.charging ? Math.round(((state.ev.target - state.ev.soc) * EV.cap) / Math.max(20, evPower(state.ev.soc)) * 60 / 8 * 8) : 0 }, solarCurve: state.solarCurve, hour: H(), tariff, stations, health, station: state.station }));
+    const feed = {
+      evPower, EV,
+      on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() { if (timer) return; last = performance.now(); timer = setInterval(() => { const n = performance.now(), dt = (n - last) / 1000; last = n; step(dt); feed.emit(); }, 250); },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a) {
+        const e = state.ev;
+        if (cmd === 'target') { e.target = a.target; if (e.soc < e.target && !e.charging && a.resume !== false) e.charging = true; }
+        if (cmd === 'charging') { e.charging = a.on && e.soc < e.target; if (a.on && e.soc >= e.target) { e.soc = 0.34; e.kwh = 0; e.cost = 0; e.charging = true; } }
+        if (cmd === 'reserve') state.home.reserve = a.reserve;
+        if (cmd === 'station') state.station = a.name;
+        feed.emit();
+      },
+    };
+    step(0.25);
+    return feed;
+  }
+  const wire = {
+    'en-flow': (el, f) => f.on((s) => el.set({ solar: s.home.solar, home: s.home.load, battery: s.home.bat, grid: s.home.grid, soc: s.home.soc, ev: { kw: 0, status: 'Away · DC charging' } })),
+    'en-storage': (el, f) => { f.on((s) => el.set({ soc: s.home.soc, power: s.home.bat, reserve: s.home.reserve, capacity: s.home.cap })); el.addEventListener('reservechange', (e) => f.command('reserve', e.detail)); },
+    'en-session': (el, f) => { f.on((s) => el.set({ soc: s.ev.soc, target: s.ev.target, kw: s.ev.kw, kwh: s.ev.kwh, cost: s.ev.cost, charging: s.ev.charging, remainingMin: s.ev.remainingMin, station: s.station, capacity: f.EV.cap })); el.addEventListener('targetchange', (e) => f.command('target', e.detail)); el.addEventListener('toggle', (e) => f.command('charging', e.detail)); },
+    'en-curve': (el, f) => { el.set({ curve: [...Array(101)].map((_, i) => +f.evPower(i / 100).toFixed(1)), maxKw: 250 }); f.on((s) => el.set({ soc: s.ev.soc, kw: s.ev.kw, target: s.ev.target })); },
+    'en-meter': (el, f) => f.on((s) => el.set({ v: s.ev.v, a: s.ev.a, kw: s.ev.kw, charging: s.ev.charging })),
+    'en-thermal': (el, f) => f.on((s) => el.set({ temps: s.ev.temps, charging: s.ev.charging })),
+    'en-health': (el, f) => el.set({ ...f && {}, soh: 0.942, cycles: 312, capacity: 77, history: [] }),
+    'en-tariff': (el, f) => f.on((s) => el.set({ prices: s.tariff, hour: s.hour, kwhNeeded: 31 })),
+    'en-stations': (el, f) => { f.on((s) => el.set({ stations: s.stations, current: s.stations.find((x) => x.name === s.station)?.id })); el.addEventListener('select', (e) => f.command('station', { name: e.detail.name })); },
+    'en-solar': (el, f) => f.on((s) => el.set({ curve: s.solarCurve, hour: s.hour, now: s.home.solar, peak: 8.4 })),
+  };
+  // health needs the history from the snapshot
+  wire['en-health'] = (el, f) => f.on((s) => el.set({ soh: s.health.soh, cycles: s.health.cycles, capacity: s.health.capacity, history: s.health.history }));
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 09 · Energy — composition wiring. Home system and EV session share one simulation: the target set on the
+ * session moves the curve's limit; choosing another charger renames the session and the EV node in the flow. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

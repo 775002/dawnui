@@ -1,0 +1,1658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Productivity &amp; Workspace</title>
+
+<style>
+/* Collection 11 · Productivity — Swiss stationery tokens. Widgets read --pr-*. */
+:root{
+  --pr-cobalt:#1d3fd6; --pr-cobalt-tint:#e4e9ff; --pr-ink:#111111; --pr-ink-2:#5c5c58; --pr-ink-3:#9a9a94; --pr-paper:#fbfbf7; --pr-rule:#d9d9d2; --pr-alert:#e0412c;
+  --pr-font:Helvetica,Arial,sans-serif;
+  --play-bg:#e6e6e0; --play-fg:#111; --art-bg:#fbfbf7;
+}
+
+:root[lang="zh-CN"]{--pr-now:"现在"}
+
+/* Collection 11 · Productivity — sheets on a grey desk blotter, set on a strict 12-column grid. */
+html{background:#e6e6e0}
+body{margin:0;min-height:100vh;color:#111;font-family:var(--pr-font);background:#e6e6e0}
+.desk{max-width:1460px;margin:0 auto;padding:26px clamp(14px,2.8vw,44px) 56px}
+.mast{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:end;margin-bottom:20px;border-bottom:3px solid #111;padding-bottom:12px}
+.mast h1{grid-column:span 4;margin:0;font:700 44px/.9 var(--pr-font);letter-spacing:-.05em}
+.mast h1 span{color:var(--pr-cobalt)}
+.mast .clk{grid-column:span 4;font:700 44px/.9 var(--pr-font);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.mast .clk small{font:400 12px/1.3 var(--pr-font);letter-spacing:0;color:#5c5c58;margin-left:8px}
+.mast .ctl{grid-column:span 4;display:flex;gap:10px;justify-content:flex-end;align-items:center;font:400 12px/1.3 var(--pr-font);color:#5c5c58;flex-wrap:wrap}
+.mast .ctl #ff{font:700 12px/1 var(--pr-font);padding:8px 10px;box-shadow:inset 0 0 0 1.5px #111;background:none;border:0;cursor:pointer;color:#111}
+.mast .ctl #ff[aria-pressed=true]{background:#111;color:#fbfbf7}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:310px 310px 370px 330px 280px;
+  grid-template-areas:
+   "fo fo fo fo ag ag ag ag mo mo mo mo"
+   "fo fo fo fo ag ag ag ag me me me me"
+   "ta ta ta ta bo bo bo bo bo bo bo bo"
+   "in in in in hr hr hr hr ha ha ha ha"
+   "zo zo zo zo zo zo zo zo zo zo zo zo"}
+.bento>*{min-width:0;min-height:0}
+pr-focus{grid-area:fo}pr-agenda{grid-area:ag}pr-month{grid-area:mo}pr-meeting{grid-area:me}pr-tasks{grid-area:ta}pr-board{grid-area:bo}pr-inbox{grid-area:in}pr-hours{grid-area:hr}pr-habits{grid-area:ha}pr-zones{grid-area:zo}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:600px 310px 310px 380px 380px 330px 330px 300px;
+    grid-template-areas:"fo fo fo ag ag ag" "mo mo mo me me me" "ta ta ta ta ta ta" "bo bo bo bo bo bo" "in in in hr hr hr" "ha ha ha ha ha ha" "zo zo zo zo zo zo" "zo zo zo zo zo zo"}
+  .mast h1,.mast .clk,.mast .ctl{grid-column:span 12;justify-content:flex-start}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  pr-focus{height:600px}pr-agenda{height:520px}pr-month{height:330px}pr-meeting{height:310px}pr-tasks{height:420px}pr-board{height:760px}pr-inbox{height:400px}pr-hours{height:320px}pr-habits{height:340px}pr-zones{height:360px}
+  .mast h1,.mast .clk{font-size:34px}
+}
+
+.gallery-link{color:inherit;font-weight:700;text-underline-offset:3px}
+
+.language-control {
+  display: inline-flex;
+  align-items: stretch;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  padding: 2px;
+  gap: 1px;
+}
+.language-control button {
+  font: 650 12px/1.2 system-ui, sans-serif;
+  min-height: 32px;
+  min-width: 38px;
+  padding: 4px 8px;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.language-control button[aria-pressed="true"] { background: #1d3fd6; color: white; }
+.language-control button:focus-visible { outline: 2px solid #1d3fd6; outline-offset: 2px; }
+[data-embedded] .standalone-only { display: none !important; }
+
+</style>
+</head>
+<body class="" data-en-document-title="Productivity &amp; Workspace" data-zh-document-title="效率工作台">
+<div class="desk">
+  <header class="mast"><h1>Work<span>.</span>day</h1><div class="clk"><span id="clk">--:--</span><small id="cs"></small></div>
+    <div class="ctl">
+      <span data-zh="模拟数据" title="Calendar, tasks, mail, habits and hours are simulated" data-zh-title="日程、任务、邮件、习惯和工时均为模拟数据">Data simulated</span>
+      <button id="ff" aria-pressed="false" data-zh="快进 ×60" title="Run the workspace clock 60× faster to see the day move" data-zh-title="以 60 倍速度运行工作台时钟">Fast-forward ×60</button>
+      <a class="standalone-only gallery-link" href="../widgets.html" data-zh="全部界面">All interfaces</a>
+      <div class="language-control standalone-only" role="group" aria-label="Language" data-zh-aria-label="语言"><button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button><button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button></div>
+    </div></header>
+  <main class="bento">
+    <pr-focus></pr-focus><pr-agenda></pr-agenda><pr-month></pr-month><pr-meeting></pr-meeting><pr-tasks></pr-tasks>
+    <pr-board></pr-board><pr-inbox></pr-inbox><pr-hours></pr-hours><pr-habits></pr-habits><pr-zones></pr-zones>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+/* Localized demo records. Keys stay in English in the workspace model. */
+(() => {
+  const labels = {
+    'Long run': '长跑',
+    'Stand-up': '站会',
+    'Roadmap review': '路线图评审',
+    'Design critique': '设计评审',
+    'Hiring loop': '招聘面试',
+    'Budget sync': '预算沟通',
+    'Vendor call': '供应商通话',
+    'Focus block': '专注时段',
+    'Focus · Atlas spec': '专注 · Atlas 规格文档',
+    'Room Basel · 3F': '巴塞尔会议室 · 3 楼',
+    'Room Zug': '楚格会议室',
+    '1:1 · Ana': '与 Ana 一对一',
+    Video: '视频会议',
+    Lunch: '午餐',
+    'Team sync (proposed)': '团队同步（提议）',
+    'Write Atlas onboarding spec': '撰写 Atlas 新手引导文档',
+    'Review Q3 ledger variances': '审查第三季度账目差异',
+    'Reply to vendor contract notes': '回复供应商合同意见',
+    'Prepare critique slides': '准备设计评审幻灯片',
+    'Renew domain certificates': '续签域名证书',
+    'Draft hiring rubric': '起草招聘评分标准',
+    'Atlas · search filters': 'Atlas · 搜索筛选',
+    'Ledger · CSV export': 'Ledger · 导出 CSV',
+    'Atlas · onboarding spec': 'Atlas · 新手引导文档',
+    'Ops · certificate rotation': '运维 · 轮换证书',
+    'Ledger · variance report': 'Ledger · 差异报告',
+    'Atlas · empty states': 'Atlas · 空状态',
+    'Ops · vendor contract': '运维 · 供应商合同',
+    'Critique agenda': '设计评审议程',
+    'Three flows to look at — onboarding first, then the empty states…': '有三个流程需要评审，先看新手引导，再看空状态……',
+    'Variance > 5% on travel': '差旅费用偏差超过 5%',
+    'Flagging before the sync: travel is 7.2% over plan for July…': '开会前提醒一下，7 月差旅费用超预算 7.2%……',
+    'Rubric draft?': '评分标准初稿',
+    'Could you share the rubric by Thursday so panel leads can comment?': '能在周四前分享评分标准，让各面试组负责人提意见吗？',
+    'Certs rotated ✓': '证书已轮换 ✓',
+    'All 14 domains renewed, next expiry in 89 days. Closing the ticket.': '14 个域名的证书都已续期，下次到期还有 89 天。工单已关闭。',
+    'Filters prototype': '筛选交互原型',
+    'Pushed a clickable prototype, link inside. Would love eyes on the chips.': '可点击原型已上传，链接在邮件里。请帮忙看看筛选标签。',
+    'Empty state copy': '空状态文案',
+    'Two options for the zero-results message, which tone do we want?': '无搜索结果时有两版提示，我们想用哪种语气？',
+    'Moving our 1:1?': '一对一可以改时间吗？',
+    'Something came up — could we do 15 minutes later today?': '临时有点事，今天能晚 15 分钟开始吗？',
+    'Read 20 min': '阅读 20 分钟',
+    Walk: '散步',
+    'No meetings before 10': '10 点前不开会',
+    'Inbox zero': '清空收件箱',
+    You: '你',
+    'Los Angeles': '洛杉矶', 'Mexico City': '墨西哥城', 'New York': '纽约',
+    'São Paulo': '圣保罗', Reykjavík: '雷克雅未克', Accra: '阿克拉',
+    Lagos: '拉各斯', Berlin: '柏林', Cairo: '开罗', Nairobi: '内罗毕',
+    Dubai: '迪拜', Karachi: '卡拉奇', Mumbai: '孟买', Dhaka: '达卡',
+    Bangkok: '曼谷', Singapore: '新加坡', Tokyo: '东京', Sydney: '悉尼',
+    Auckland: '奥克兰', Honolulu: '檀香山', Denver: '丹佛', Shanghai: '上海',
+    Beijing: '北京', London: '伦敦', 'Hong Kong': '香港', Taipei: '台北',
+  };
+
+  window.WorkdayLabels = (text) => Object.hasOwn(labels, text)
+    ? WidgetI18n.t(text, labels[text])
+    : text;
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 11 · Productivity — Swiss office stationery kit.
+ * Paper stock with tooth, black rules, cobalt ballpoint ink (pen strike,
+ * ink stamp), geometric poster portraits seeded by name, project swatches.
+ */
+(function () {
+  const COBALT = '#1d3fd6', INK = '#111111', PAPER = '#fbfbf7';
+  const TOOTH = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .05 0"/></filter><rect width="160" height="160" filter="url(#n)"/></svg>')}")`;
+  const PROJECTS = { atlas: ['Atlas', COBALT], ledger: ['Ledger', INK], ops: ['Ops', '#9a9a94'] };
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  /** Geometric poster portrait — head, shoulders, one hair form, optional glasses. viewBox 0 0 40 40 */
+  function portrait(name) {
+    const r = BW.rng(hash(name)), bg = ['#e7e9f5', '#ececE8', '#dfe5ff', '#f1efe6'][Math.floor(r() * 4)], hair = [INK, COBALT, '#6b6b66', '#3a3a38'][Math.floor(r() * 4)], skin = ['#d9cfc4', '#c8b6a6', '#a88d78', '#e6dcd2', '#8c6f5c'][Math.floor(r() * 5)], style = Math.floor(r() * 4);
+    let g = `<rect width="40" height="40" fill="${bg}"/><path d="M6 40c1-9 7-13 14-13s13 4 14 13z" fill="${r() < 0.5 ? INK : '#cfd3e0'}"/><rect x="17" y="21" width="6" height="7" fill="${skin}"/><circle cx="20" cy="17" r="8" fill="${skin}"/>`;
+    if (style === 0) g += `<path d="M12 17a8 8 0 0 1 16 0c-3-3-10-3-16 0z" fill="${hair}"/>`;
+    if (style === 1) g += `<path d="M11.5 19a8.5 8.5 0 1 1 17 0v6h-3v-8c-3 0-7-1-9-4-1 3-2 4-2 4v8h-3z" fill="${hair}"/>`;
+    if (style === 2) g += `<rect x="12" y="8.5" width="16" height="5" fill="${hair}"/>`;
+    if (style === 3) g += `<circle cx="20" cy="8" r="4" fill="${hair}"/><path d="M12 15a8 8 0 0 1 16 0z" fill="${hair}"/>`;
+    if (r() < 0.4) g += `<g fill="none" stroke="${INK}" stroke-width="1"><circle cx="16.5" cy="18" r="2.4"/><circle cx="23.5" cy="18" r="2.4"/><path d="M18.9 18h2.2"/></g>`;
+    return g;
+  }
+  /** Hand-drawn pen strike across width w (wobbly, slightly rising). */
+  function strike(w, seed = 1) { const r = BW.rng(seed); let d = `M-2 ${7 + r() * 2}`; for (let x = 10; x <= w + 4; x += 10) d += ` L${x} ${6 + r() * 2.4 - x / w}`; return d; }
+  /** Ink date stamp (rotated rectangle stamp with uneven ink). */
+  function stamp(text, sub) { return `<svg viewBox="0 0 120 48" aria-hidden="true"><defs><filter id="ink"><feTurbulence baseFrequency=".8" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.6"/><feComposite in="SourceGraphic" operator="in"/></filter></defs><g filter="url(#ink)" fill="none" stroke="${COBALT}" transform="rotate(-6 60 24)"><rect x="4" y="4" width="112" height="40" rx="3" stroke-width="3"/><rect x="9" y="9" width="102" height="30" rx="1" stroke-width="1"/><text x="60" y="27" text-anchor="middle" fill="${COBALT}" stroke="none" style="font:700 15px Helvetica,Arial,sans-serif;letter-spacing:.12em">${text}</text><text x="60" y="36" text-anchor="middle" fill="${COBALT}" stroke="none" style="font:700 6.5px Helvetica,Arial,sans-serif;letter-spacing:.2em">${sub}</text></g></svg>`; }
+  const fmtT = (m) => { const t = ((Math.floor(m) % 1440) + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  const CSS = `
+:host{--cobalt:var(--pr-cobalt,${COBALT});--cobalt-tint:var(--pr-cobalt-tint,#e4e9ff);--ink:var(--pr-ink,${INK});--ink2:var(--pr-ink-2,#5c5c58);--ink3:var(--pr-ink-3,#9a9a94);--paper:var(--pr-paper,${PAPER});--rule:var(--pr-rule,#d9d9d2);--alert:var(--pr-alert,#e0412c);
+  --f:var(--pr-font,Helvetica,Arial,sans-serif);color:var(--ink);font:400 13px/1.35 var(--f);--bw-state-bg:rgba(251,251,247,.94);--bw-state-fg:var(--ink);--bw-focus:var(--cobalt);--bw-state-font:var(--f);--bw-state-radius:0}
+.bw-surface{border-radius:0;padding:14px 16px 14px;display:flex;flex-direction:column;overflow:hidden;background:${TOOTH},var(--paper);box-shadow:inset 0 3px 0 var(--ink),0 1px 0 rgba(0,0,0,.08),0 10px 24px -18px rgba(0,0,0,.35)}
+.hd{display:flex;align-items:baseline;gap:10px;flex:none;padding-top:4px}
+.hd .no{font:700 11px/1 var(--f);color:var(--cobalt);font-variant-numeric:tabular-nums}
+.hd .t{font:700 13px/1 var(--f);letter-spacing:-.01em}
+.hd .sp{flex:1}
+.hd .m{font:400 11.5px/1 var(--f);color:var(--ink2)}
+.v{font-family:var(--f);font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:.9}
+.lab{font:400 10.5px/1.1 var(--f);color:var(--ink2)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;font:700 12px/1 var(--f);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);transition:background .15s,color .15s}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.pri{background:var(--cobalt);color:#fff;box-shadow:none}.btn.pri:hover{background:var(--ink)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font:400 11px/1 var(--f);color:var(--ink2)}.chip i{width:8px;height:8px;display:inline-block}
+.seg{display:inline-flex;box-shadow:inset 0 0 0 1px var(--ink)}.seg button{font:400 11px/1 var(--f);padding:6px 9px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+`;
+  const t = (en, zh) => window.WidgetI18n?.t(en, zh) ?? en;
+  const escape = (text) => text.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+  class Widget extends BW.Widget {
+    mounted() {
+      const localize = () => window.WidgetI18n?.apply(this.root);
+      localize();
+      this.listen(document, 'widget-language-change', () => {
+        localize();
+        this.update([]);
+        this._renderState();
+      });
+    }
+    stateMessage(state) {
+      const labels = {
+        loading: ['Loading…', '正在加载…'], empty: ['Nothing to show yet', '暂无内容'],
+        error: ['Couldn’t load data', '无法加载数据'], disconnected: ['Connection lost', '连接已断开'],
+      };
+      return labels[state] && t(...labels[state]);
+    }
+    stateAction(action) {
+      return action === 'Retry' ? t(action, '重试') : t(action, '重新连接');
+    }
+  }
+  const projectName = (name = '') => name === 'Ops' ? t(name, '运维') : name;
+  window.ProArt = {
+    COBALT, INK, PAPER, PROJECTS, portrait, strike, stamp, fmtT, CSS, hash, Widget, t, escape, projectName,
+    get locale() { return window.WidgetI18n?.locale || document.documentElement.lang; },
+  };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-focus",
+  "name": "Focus Timer",
+  "category": "Device control",
+  "summary": "A desk timer you set by turning it: drag around the dial to wind up to 60 minutes (snaps to whole minutes, arrow keys work too), and a cobalt disc shows the time left, shrinking as it runs. The task in focus is named underneath; while running, notifications are held and counted. On completion the session is stamped and logged to the task and the hours sheet.",
+  "preview": [460, 640],
+  "props": {
+    "total": {"type": "number", "desc": "Session length, seconds"},
+    "left": {"type": "number", "desc": "Seconds remaining"},
+    "state": {"type": "'idle'|'running'|'paused'|'done'", "desc": "Timer state"},
+    "task": {"type": "string", "desc": "Task title in focus"},
+    "project": {"type": "string", "desc": "Project key (atlas|ledger|ops)"},
+    "held": {"type": "number", "desc": "Notifications held during this session"}
+  },
+  "events": {"control": "{action:'start'|'pause'|'reset'|'set', minutes?}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<pr-focus></pr-focus>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Focus extends A.Widget {
+    static tag = 'pr-focus';
+    static defaults = { total: 1500, left: 1500, state: 'idle', task: '', project: '', held: 0 };
+    static styles = A.CSS + `
+.dial{flex:1;min-height:0;position:relative;margin:8px 0 4px;touch-action:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.dial svg:active{cursor:grabbing}
+.dial svg:focus-visible{outline:none}.dial svg:focus-visible .bez{stroke:var(--cobalt);stroke-width:3}
+.read{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-top:1.5px solid var(--ink);padding-top:10px}
+.read .v{font-size:64px}
+.read .st{font:400 12px/1.3 var(--f);color:var(--ink2);text-align:right}
+.task{margin-top:8px;font:700 15px/1.25 var(--f);min-height:38px}
+.task small{display:block;font:400 11.5px/1.3 var(--f);color:var(--ink2)}
+.ctl{display:flex;gap:8px;margin-top:10px}
+.stamp{position:absolute;right:6%;top:58%;width:42%;opacity:0;transform:scale(1.6) rotate(-14deg);pointer-events:none}
+.stamp.on{animation:st .5s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes st{to{opacity:.92;transform:scale(1) rotate(0)}}
+:host([motion=reduce]) .stamp.on{animation:none;opacity:.92;transform:none}
+`;
+    build() {
+      let ticks = '';
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * BW.TAU - Math.PI / 2, maj = i % 5 === 0, r1 = maj ? 79 : 83, c = Math.cos(a), s = Math.sin(a); ticks += `<line x1="${(c * r1).toFixed(2)}" y1="${(s * r1).toFixed(2)}" x2="${(c * 88).toFixed(2)}" y2="${(s * 88).toFixed(2)}" stroke="#111" stroke-width="${maj ? 1.8 : 0.8}"/>`; if (maj) ticks += `<text x="${(c * 98).toFixed(2)}" y="${(s * 98 + 3.5).toFixed(2)}" text-anchor="middle" style="font:700 10px Helvetica,Arial,sans-serif;fill:#111">${i}</text>`; }
+      this.surface.innerHTML = `<div class="hd"><span class="no">01</span><span class="t" data-zh="专注">Focus</span><span class="sp"></span><span class="m hm"></span></div>
+        <div class="dial"><svg viewBox="-112 -112 224 224" role="slider" tabindex="0" aria-label="Session length in minutes" data-zh-aria-label="专注时长（分钟）" aria-valuemin="1" aria-valuemax="60">
+          <defs><radialGradient id="pl" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f2f2ee"/><stop offset="1" stop-color="#e2e2dc"/></radialGradient>
+          <radialGradient id="kn" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8d8d2"/></radialGradient>
+          <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".18"/></filter></defs>
+          <circle r="108" fill="url(#pl)" filter="url(#sh)"/><circle class="bez" r="108" fill="none" stroke="#111" stroke-width="1.5"/>
+          <path class="sec" fill="#1d3fd6"/><circle r="74" fill="none" stroke="rgba(0,0,0,.06)"/>
+          ${ticks}
+          <g class="kn"><circle r="22" fill="url(#kn)" stroke="#111" stroke-width="1.2" filter="url(#sh)"/><rect x="-2" y="-40" width="4" height="30" rx="2" fill="#111"/></g>
+        </svg><div class="stamp"></div></div>
+        <div class="read"><span class="v t1"></span><span class="st"></span></div>
+        <div class="task"></div>
+        <div class="ctl"><button class="btn pri go"></button><button class="btn rs" data-zh="重置">Reset</button><span class="sp" style="flex:1"></span><span class="seg pre">${[15, 25, 50].map((m) => `<button data-m="${m}">${m}</button>`).join('')}</span></div>`;
+      const svg = this.$('svg');
+      BW.drag(svg, {
+        start: (e) => this.dragTo(e), move: (e) => this.dragTo(e),
+      });
+      svg.addEventListener('keydown', (e) => { if (this.props.state === 'running') return; const m = Math.round(this.props.total / 60); if (e.key === 'ArrowUp' || e.key === 'ArrowRight') this.emit('control', { action: 'set', minutes: Math.min(60, m + 1) }); if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') this.emit('control', { action: 'set', minutes: Math.max(1, m - 1) }); });
+      this.$('.go').onclick = () => this.emit('control', { action: this.props.state === 'running' ? 'pause' : 'start' });
+      this.$('.rs').onclick = () => this.emit('control', { action: 'reset' });
+      this.$$('.pre button').forEach((b) => (b.onclick = () => this.props.state !== 'running' && this.emit('control', { action: 'set', minutes: +b.dataset.m })));
+      this.shown = this.props.left; this.update();
+    }
+    dragTo(e) {
+      if (this.props.state === 'running') return;
+      const r = this.$('svg').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      let a = Math.atan2(y, x) + Math.PI / 2; if (a < 0) a += BW.TAU;
+      const m = Math.max(1, Math.round((a / BW.TAU) * 60)) || 60;
+      if (m !== Math.round(this.props.total / 60)) this.emit('control', { action: 'set', minutes: m });
+    }
+    update(ch = []) {
+      const p = this.props;
+      if (ch.includes('left') && Math.abs(p.left - this.shown) > 30) this.shown = p.left; // jumps (set/reset)
+      const run = p.state === 'running';
+      this.$('.go').textContent = run ? t('Pause', '暂停') : p.state === 'paused' ? t('Resume', '继续') : t('Start', '开始');
+      this.$('.rs').disabled = p.state === 'idle';
+      this.$$('.pre button').forEach((b) => { b.setAttribute('aria-pressed', String(+b.dataset.m * 60 === p.total)); b.disabled = run; });
+      this.$('.st').innerHTML = run ? `${t(`running · ends in ${Math.ceil(p.left / 60)} min`, `专注中 · ${Math.ceil(p.left / 60)} 分钟后结束`)}<br>${p.held ? t(`${p.held} notification${p.held > 1 ? 's' : ''} held`, `暂存 ${p.held} 条通知`) : t('notifications held', '通知暂存中')}`
+        : p.state === 'paused' ? t('paused', '已暂停')
+        : p.state === 'done' ? t('session logged', '本次专注已记录')
+        : t(`${Math.round(p.total / 60)} min session<br>drag the dial to set`, `${Math.round(p.total / 60)} 分钟专注<br>拖动旋钮调整`);
+      const pr = A.PROJECTS[p.project];
+      this.$('.task').innerHTML = p.task ? `${A.escape(p.task)}<small>${A.projectName(pr?.[0])}${pr ? ' · ' : ''}${t('in focus', '专注任务')}</small>` : `<small>${t('No task selected — pick one in Tasks', '请从任务列表选择一项')}</small>`;
+      this.$('.hm').textContent = run ? t('Do not disturb', '勿扰模式') : '';
+      const st = this.$('.stamp'); if (p.state === 'done' && st.dataset.lang !== A.locale + p.total) { st.innerHTML = A.stamp(t('DONE', '已完成'), t(`${Math.round(p.total / 60)} MIN · LOGGED`, `${Math.round(p.total / 60)} 分钟 · 已记录`)); st.dataset.lang = A.locale + p.total; } st.classList.toggle('on', p.state === 'done');
+      this.$('svg').setAttribute('aria-valuenow', Math.round(p.total / 60));
+      this.$('svg').setAttribute('aria-valuetext', t(`${Math.round(p.left / 60)} minutes left`, `还剩 ${Math.round(p.left / 60)} 分钟`));
+      this.draw();
+    }
+    draw() {
+      const left = this.shown, a = (left / 3600) * BW.TAU, sec = this.$('.sec');
+      if (left <= 0.5) sec.setAttribute('d', ''); else if (left >= 3599) sec.setAttribute('d', 'M0 -74A74 74 0 1 1 -0.01 -74Z'); else { const x = Math.sin(a) * 74, y = -Math.cos(a) * 74; sec.setAttribute('d', `M0 0L0 -74A74 74 0 ${a > Math.PI ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z`); }
+      this.$('.kn').setAttribute('transform', `rotate(${(a * 180) / Math.PI})`);
+      const s = Math.max(0, Math.ceil(left)); this.$('.t1').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    tick(t, dt) {
+      const p = this.props, target = p.left;
+      const k = this.reducedMotion ? 1 : Math.min(1, dt * 8);
+      const nxt = this.shown + (target - this.shown) * k;
+      if (Math.abs(nxt - this.shown) > 0.01) { this.shown = nxt; this.draw(); }
+    }
+  }
+  BW.define(Focus);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-agenda",
+  "name": "Day Agenda",
+  "category": "Planning & scheduling",
+  "summary": "The day as a column of hours. Meetings are outlined, focus time is cobalt, personal time is hatched. Drag a block to reschedule it or its lower edge to change its length — both snap to 15 minutes — and overlapping items split side by side and are flagged. A line marks the current time on today.",
+  "preview": [460, 640],
+  "props": {
+    "events": {"type": "{id, title, start (min), dur (min), kind:'meeting'|'focus'|'personal', room?, proposed?}[]", "desc": "Events of the day"},
+    "date": {"type": "number", "desc": "Day (epoch ms)"},
+    "now": {"type": "number|null", "desc": "Current minute of day, or null when not today"},
+    "from": {"type": "number", "desc": "First hour shown"},
+    "to": {"type": "number", "desc": "Last hour shown"}
+  },
+  "events": {"move": "{id, start, dur}", "open": "{id}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-agenda></pr-agenda>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Agenda extends A.Widget {
+    static tag = 'pr-agenda';
+    static defaults = { events: [], date: Date.now(), now: null, from: 7, to: 22 };
+    static styles = A.CSS + `
+.dt{display:flex;align-items:baseline;gap:10px;margin-top:10px;border-bottom:1.5px solid var(--ink);padding-bottom:8px}
+.dt .v{font-size:44px}.dt .w{font:700 14px/1.1 var(--f)}.dt .w small{display:block;font:400 11.5px/1.2 var(--f);color:var(--ink2)}
+.sc{flex:1;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;margin-top:2px}
+.col{position:relative;margin-left:44px}
+.hr{position:absolute;left:-44px;right:0;border-top:1px solid var(--rule);font:400 10.5px/1 var(--f);color:var(--ink3)}
+.hr span{position:absolute;left:0;top:3px}
+.ev{position:absolute;padding:4px 6px;font:700 12px/1.2 var(--f);overflow:hidden;cursor:grab;touch-action:none;transition:left .25s,width .25s,box-shadow .15s;text-align:left}
+.ev small{display:block;font:400 11px/1.2 var(--f);opacity:.8}
+.ev.meeting{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ev.focus{background:var(--cobalt);color:#fff}
+.ev.personal{background:repeating-linear-gradient(-45deg,#ececE6 0 4px,#f7f7f2 4px 8px);color:var(--ink2);box-shadow:inset 3px 0 0 var(--ink3)}
+.ev.past{opacity:.5}
+.ev.proposed{background:var(--cobalt-tint);box-shadow:inset 0 0 0 1.5px var(--cobalt);color:var(--cobalt);border-style:dashed}
+.ev.clash{box-shadow:inset 0 0 0 1.5px var(--ink),inset 4px 0 0 var(--alert)}
+.ev.drag{z-index:3;box-shadow:0 10px 20px -8px rgba(0,0,0,.4),inset 0 0 0 1.5px var(--ink);cursor:grabbing;transition:none}
+.ev .rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
+.now{position:absolute;left:-6px;right:0;height:0;border-top:2px solid var(--ink);z-index:2;pointer-events:none}
+.now::before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.now span{position:absolute;right:0;top:-17px;font:700 10.5px/1 var(--f);background:var(--ink);color:var(--paper);padding:2px 4px}
+.ft{font:400 11px/1.3 var(--f);color:var(--ink2);margin-top:6px;min-height:15px}.ft b{color:var(--alert)}
+.empty{position:absolute;inset:40% 0 auto;text-align:center;font:400 12px var(--f);color:var(--ink3)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">02</span><span class="t" data-zh="日程">Agenda</span><span class="sp"></span><span class="m ct"></span></div><div class="dt"><span class="v dd"></span><span class="w"></span></div><div class="sc"><div class="col"></div></div><div class="ft" aria-live="polite"></div>`; this.update(['date']); }
+    resized() { this.update([]); }
+    get ppm() { return 1.05; } // pixels per minute
+    update(ch) {
+      const p = this.props, col = this.$('.col'), ppm = this.ppm, y = (m) => (m - p.from * 60) * ppm;
+      const d = new Date(p.date), loc = document.documentElement.lang || undefined;
+      this.$('.dd').textContent = d.getDate(); this.$('.w').innerHTML = `${d.toLocaleDateString(loc, { weekday: 'long' })}<small>${d.toLocaleDateString(loc, { month: 'long', year: 'numeric' })}${p.now != null ? t(' · today', ' · 今天') : ''}</small>`;
+      col.style.height = `${(p.to - p.from) * 60 * ppm + 10}px`;
+      // lay out overlaps into lanes
+      const evs = p.events.slice().sort((a, b) => a.start - b.start), lanes = [], clusters = [];
+      let cur = null;
+      evs.forEach((e) => { if (!cur || e.start >= cur.end) { cur = { end: e.start + e.dur, items: [] }; clusters.push(cur); } cur.end = Math.max(cur.end, e.start + e.dur); cur.items.push(e); });
+      clusters.forEach((c) => { const ends = []; c.items.forEach((e) => { let l = ends.findIndex((x) => x <= e.start); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = e.start + e.dur; e._lane = l; }); c.items.forEach((e) => (e._n = ends.length)); });
+      let html = ''; for (let h = p.from; h <= p.to; h++) html += `<div class="hr" style="top:${y(h * 60)}px"><span>${String(h).padStart(2, '0')}:00</span></div>`;
+      html += evs.map((e) => { const w = 100 / e._n, clash = e._n > 1 && e.kind !== 'personal'; return `<button class="ev ${e.kind}${e.proposed ? ' proposed' : ''}${clash ? ' clash' : ''}${p.now != null && e.start + e.dur < p.now ? ' past' : ''}" data-id="${e.id}" style="top:${y(e.start) + 1}px;height:${Math.max(16, e.dur * ppm - 2)}px;left:calc(${e._lane * w}% + 2px);width:calc(${w}% - 4px)" aria-label="${e.title} · ${A.fmtT(e.start)}–${A.fmtT(e.start + e.dur)}">${e.title}${e.dur >= 40 ? `<small>${A.fmtT(e.start)}–${A.fmtT(e.start + e.dur)}${e.room ? ` · ${e.room}` : ''}</small>` : ''}<i class="rz"></i></button>`; }).join('');
+      if (p.now != null) html += `<div class="now"><span></span></div>`;
+      if (!evs.length) html += `<div class="empty">${t('Nothing scheduled', '没有日程安排')}</div>`;
+      const sig = JSON.stringify(evs) + p.date + (p.now != null) + Math.floor((p.now || 0) / 5) + this.clientWidth + A.locale;
+      if (!this.dragging && sig !== this._sig) { this._sig = sig; const f = this.shadowRoot.activeElement?.dataset?.id; col.innerHTML = html; this.bind(); if (f) this.$(`.ev[data-id="${f}"]`)?.focus(); }
+      const nw = this.$('.now'); if (nw) { nw.style.top = `${y(p.now)}px`; nw.firstChild.textContent = A.fmtT(p.now); }
+      const clashes = evs.filter((e) => e._n > 1 && e.kind !== 'personal');
+      const meetings = evs.filter((e) => e.kind === 'meeting');
+      const hours = (meetings.reduce((sum, event) => sum + event.dur, 0) / 60).toFixed(1);
+      this.$('.ct').textContent = `${t(`${meetings.length} meetings · ${hours} h`, `${meetings.length} 场会议 · ${hours} 小时`)}`;
+      if (!this.dragging) this.$('.ft').innerHTML = clashes.length ? `<b>${t('Overlap', '日程冲突')}</b> · ${clashes.map((e) => e.title).join(' / ')}` : t('Drag to reschedule · drag the lower edge to resize', '拖动日程改时间 · 拖动下缘调整时长');
+      if (ch.includes('date') || !this._scrolled) { const sc = this.$('.sc'); if (sc.clientHeight) { sc.scrollTop = Math.max(0, y(p.now != null ? p.now : 540) - sc.clientHeight * 0.3); this._scrolled = true; } }
+    }
+    bind() {
+      const p = this.props, ppm = this.ppm;
+      this.$$('.ev').forEach((el) => {
+        const e = p.events.find((x) => x.id === el.dataset.id); if (!e) return;
+        BW.drag(el, {
+          threshold: 4,
+          start: (ev) => (this.dragging = true, { resize: ev.target.classList.contains('rz'), s0: e.start, d0: e.dur }),
+          move: (ev, dx, dy, c) => {
+            el.classList.add('drag');
+            const dm = Math.round((dy / ppm) / 15) * 15;
+            if (c.resize) { c.dur = Math.max(15, c.d0 + dm); c.start = c.s0; el.style.height = `${c.dur * ppm - 2}px`; }
+            else { c.start = BW.clamp(c.s0 + dm, p.from * 60, p.to * 60 - c.d0); c.dur = c.d0; el.style.top = `${(c.start - p.from * 60) * ppm + 1}px`; }
+            this.$('.ft').textContent = `${e.title} → ${A.fmtT(c.start)}–${A.fmtT(c.start + c.dur)}`;
+          },
+          end: (ev, moved, c) => { this.dragging = false; el.classList.remove('drag'); if (moved && c.start != null && (c.start !== c.s0 || c.dur !== c.d0)) { this.emit('move', { id: e.id, start: c.start, dur: c.dur }); } else if (!moved) this.emit('open', { id: e.id }); this.update([]); },
+        });
+        el.addEventListener('keydown', (k) => { const st = k.key === 'ArrowUp' ? -15 : k.key === 'ArrowDown' ? 15 : 0; if (st) { k.preventDefault(); this.emit('move', { id: e.id, start: e.start + st, dur: e.dur }); } });
+      });
+    }
+  }
+  BW.define(Agenda);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-month",
+  "name": "Month Calendar",
+  "category": "Planning & scheduling",
+  "summary": "A month on a strict grid, weeks starting Monday with ISO week numbers. Each day carries one short bar per meeting so heavy days are visible at a glance; today is ringed and the selected day filled in cobalt. Choose a day to open it in the agenda; arrow keys move the selection.",
+  "preview": [460, 320],
+  "props": {
+    "selected": {"type": "number", "desc": "Selected day, epoch ms"},
+    "today": {"type": "number", "desc": "Today, epoch ms"},
+    "busy": {"type": "{[day:number]: meetings}", "desc": "Meeting count per day of the shown month"}
+  },
+  "events": {"select": "{date}"},
+  "states": ["loading", "error"],
+  "usage": "<pr-month></pr-month>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 86400000 + 1) / 7); };
+  class Month extends A.Widget {
+    static tag = 'pr-month';
+    static defaults = { selected: Date.now(), today: Date.now(), busy: {} };
+    static styles = A.CSS + `
+.top{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+.top .v{font-size:30px}.top .y{font:400 13px var(--f);color:var(--ink2)}.top .sp{flex:1}
+.nav{width:28px;height:28px;box-shadow:inset 0 0 0 1.5px var(--ink);font:700 14px/1 var(--f)}
+.nav:hover{background:var(--ink);color:var(--paper)}
+.g{flex:1;min-height:0;display:grid;grid-template-columns:24px repeat(7,1fr);grid-auto-rows:1fr;margin-top:8px;border-top:1.5px solid var(--ink)}
+.g .h{font:700 10.5px/1 var(--f);color:var(--ink2);padding:6px 0 4px;text-align:left}
+.g .wk{font:400 10px/1 var(--f);color:var(--ink3);padding-top:6px}
+.d{position:relative;text-align:left;padding:4px 0 0 4px;font:700 12.5px/1 var(--f);border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.d.o{color:var(--ink3);font-weight:400}
+.d.we{color:var(--ink2)}
+.d .bars{position:absolute;left:4px;bottom:5px;display:flex;gap:2px}
+.d .bars i{width:5px;height:3px;background:var(--ink)}
+.d.td>span:first-child{box-shadow:0 0 0 1.5px var(--ink);border-radius:50%;padding:3px 4px;margin:-3px -4px}
+.d[aria-selected=true]{background:var(--cobalt);color:#fff}
+.d[aria-selected=true] .bars i{background:#fff}
+.d:hover:not([aria-selected=true]){background:var(--cobalt-tint)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">03</span><span class="t" data-zh="月历">Calendar</span><span class="sp"></span><span class="m" data-zh="短线代表会议">bars = meetings</span></div><div class="top"><span class="v mo"></span><span class="y"></span><span class="sp"></span><button class="nav pv" aria-label="Previous month" data-zh-aria-label="上个月">‹</button><button class="nav nx" aria-label="Next month" data-zh-aria-label="下个月">›</button></div><div class="g" role="grid"></div>`;
+      this.$('.pv').onclick = () => this.shift(-1); this.$('.nx').onclick = () => this.shift(1);
+      this.update(); }
+    shift(n) { const d = new Date(this.props.selected); const t = new Date(d.getFullYear(), d.getMonth() + n, 1); this.pick(+t); }
+    pick(t) { this.emit('select', { date: t }); }
+    update() {
+      const p = this.props, sel = new Date(p.selected), sig = `${p.selected}|${p.today}|${JSON.stringify(p.busy)}|${A.locale}`; if (sig === this._sig) return; this._sig = sig;
+      const loc = document.documentElement.lang || undefined, y = sel.getFullYear(), m = sel.getMonth();
+      this.$('.mo').textContent = sel.toLocaleDateString(loc, { month: 'long' }); this.$('.y').textContent = t(y, `${y} 年`);
+      const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, start = new Date(y, m, 1 - off);
+      let h = '<span></span>' + [...Array(7)].map((_, i) => `<span class="h">${new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'narrow' })}</span>`).join('');
+      for (let w = 0; w < 6; w++) {
+        const ws = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7); if (w === 5 && ws.getMonth() !== m) break;
+        h += `<span class="wk">${isoWeek(ws)}</span>`;
+        for (let i = 0; i < 7; i++) { const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), inM = d.getMonth() === m, n = inM ? p.busy[d.getDate()] || 0 : 0; h += `<button class="d${inM ? '' : ' o'}${i > 4 ? ' we' : ''}${+d === p.today ? ' td' : ''}" role="gridcell" data-t="${+d}" aria-selected="${+d === p.selected}" aria-label="${d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}${n ? t(`, ${n} meetings`, `，${n} 场会议`) : ''}" tabindex="${+d === p.selected ? 0 : -1}"><span>${d.getDate()}</span><span class="bars">${'<i></i>'.repeat(Math.min(n, 6))}</span></button>`; }
+      }
+      const g = this.$('.g'), hadFocus = this.shadowRoot.activeElement?.classList.contains('d'); g.innerHTML = h;
+      g.querySelectorAll('.d').forEach((b) => { b.onclick = () => this.pick(+b.dataset.t); b.onkeydown = (e) => { const st = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (st) { e.preventDefault(); const d = new Date(+b.dataset.t); this.pick(+new Date(d.getFullYear(), d.getMonth(), d.getDate() + st)); } }; });
+      if (hadFocus) g.querySelector('[aria-selected=true]')?.focus();
+    }
+  }
+  BW.define(Month);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-tasks",
+  "name": "Tasks",
+  "category": "Feeds & lists",
+  "summary": "Today’s list. Tick a task and a cobalt pen stroke crosses it out before it settles to the bottom; untick to restore. Each task shows its project and focus sessions done against the estimate; the target button sends a task to the focus timer. Type in the last line and press Enter to add one.",
+  "preview": [460, 380],
+  "props": {
+    "tasks": {"type": "{id, title, project, est, done, complete}[]", "desc": "Tasks"},
+    "current": {"type": "number", "desc": "Task id in focus"},
+    "running": {"type": "boolean", "desc": "Focus session running"},
+    "filter": {"type": "'open'|'all'", "desc": "Show open only or all"}
+  },
+  "events": {"toggle": "{id, complete}", "add": "{title, project}", "focustask": "{id}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-tasks></pr-tasks>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Tasks extends A.Widget {
+    static tag = 'pr-tasks';
+    static defaults = { tasks: [], current: null, running: false, filter: 'all' };
+    static styles = A.CSS + `
+.ls{flex:1;min-height:0;overflow:auto;margin-top:10px;border-top:1.5px solid var(--ink);scrollbar-width:none}
+.r{display:grid;grid-template-columns:22px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);transition:opacity .3s}
+.r.cx{opacity:.55}
+.ck{width:18px;height:18px;box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.ck svg{position:absolute;inset:0;stroke:var(--cobalt);stroke-width:2.4;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s}
+.r.cx .ck svg{stroke-dashoffset:0}
+.ti{position:relative;font:700 13px/1.25 var(--f);min-width:0}
+.ti small{display:flex;gap:8px;align-items:center;font:400 11px/1.2 var(--f);color:var(--ink2);margin-top:2px}
+.ti .pen{position:absolute;left:0;top:0;height:16px;overflow:visible;pointer-events:none}
+.ti .pen path{fill:none;stroke:var(--cobalt);stroke-width:2;stroke-linecap:round}
+.dots{display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.2px var(--ink)}.dots i.f{background:var(--ink)}
+.fo{width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.fo svg{width:16px;height:16px;stroke:var(--ink3);fill:none;stroke-width:1.6}
+.fo:hover svg,.fo[aria-pressed=true] svg{stroke:var(--cobalt)}
+.fo[aria-pressed=true]{background:var(--cobalt-tint)}
+.fo.run svg circle.c{fill:var(--cobalt)}
+.add{display:flex;gap:8px;align-items:center;margin-top:8px}
+.add input{flex:1;border:0;border-bottom:1.5px solid var(--ink);background:transparent;font:400 13px var(--f);padding:6px 0;color:var(--ink);outline:none}
+.add input:focus{border-color:var(--cobalt)}
+.add select{border:0;background:transparent;font:400 11.5px var(--f);color:var(--ink2)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="no">04</span><span class="t" data-zh="任务">Tasks</span><span class="sp"></span><span class="m ct"></span><span class="seg fl"><button data-f="open" data-zh="待完成">Open</button><button data-f="all" data-zh="全部">All</button></span></div><div class="ls" role="list"></div>
+        <form class="add"><input placeholder="Add a task, press Enter" data-zh-placeholder="输入任务，按回车添加" aria-label="New task" data-zh-aria-label="新任务"/><select aria-label="Project" data-zh-aria-label="项目">${Object.entries(A.PROJECTS).map(([k, [n]]) => `<option value="${k}"${n === 'Ops' ? ' data-zh="运维"' : ''}>${n}</option>`).join('')}</select></form>`;
+      this.$('.add').onsubmit = (e) => { e.preventDefault(); const i = this.$('.add input'), v = i.value.trim(); if (!v) return; this.emit('add', { title: v, project: this.$('.add select').value }); i.value = ''; };
+      this.$$('.fl button').forEach((b) => (b.onclick = () => this.set({ filter: b.dataset.f })));
+      this.anim = new Set(); this.update();
+    }
+    update() {
+      const p = this.props;
+      this.$$('.fl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === p.filter)));
+      const list = p.tasks.filter((t) => p.filter === 'all' || !t.complete || this.anim.has(t.id)).sort((a, b) => (a.complete && !this.anim.has(a.id)) - (b.complete && !this.anim.has(b.id)));
+      const open = p.tasks.filter((task) => !task.complete).length;
+      this.$('.ct').textContent = t(`${open} open`, `${open} 项待完成`);
+      const sig = JSON.stringify([list, p.current, p.running, [...this.anim], A.locale]); if (sig === this._sig) return; this._sig = sig;
+      const ls = this.$('.ls'), f = this.shadowRoot.activeElement?.dataset?.k;
+      if (!list.length) { ls.innerHTML = `<p style="color:var(--ink3);font-size:12px">${t('Nothing open. Add a task below.', '没有待完成任务，可以在下方新增。')}</p>`; return; }
+      ls.innerHTML = list.map((t) => { const pr = A.PROJECTS[t.project] || ['', '#999'], title = A.escape(t.title); return `<div class="r${t.complete ? ' cx' : ''}" role="listitem" data-id="${t.id}">
+        <button class="ck" role="checkbox" aria-checked="${t.complete}" aria-label="${title}" data-k="c${t.id}"><svg viewBox="0 0 18 18"><path d="M4 9.5l3.2 3L14 5"/></svg></button>
+        <span class="ti"><span style="position:relative;display:inline-block">${title}${t.complete ? `<svg class="pen" width="100%" viewBox="0 0 200 16" preserveAspectRatio="none"><path d="${A.strike(200, t.id)}" ${this.anim.has(t.id) ? `pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:dr .45s ease-out forwards"` : ''} vector-effect="non-scaling-stroke"/></svg>` : ''}</span><small><span class="chip"><i style="background:${pr[1]}"></i>${A.projectName(pr[0])}</span>${t.est ? `<span class="dots" aria-label="${A.t(`${t.done} of ${t.est} sessions`, `已完成 ${t.done} / ${t.est} 次专注`)}">${[...Array(Math.max(t.est, t.done))].map((_, i) => `<i class="${i < t.done ? 'f' : ''}"></i>`).join('')}</span>` : ''}</small></span>
+        <span></span>
+        <button class="fo${t.id === p.current && p.running ? ' run' : ''}" aria-pressed="${t.id === p.current}" aria-label="${A.t(`Focus on ${title}`, `专注于 ${title}`)}" data-k="f${t.id}" ${t.complete ? 'disabled style="opacity:.3"' : ''}><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="3.5"/><circle class="c" cx="8" cy="8" r="1"/></svg></button></div>`; }).join('');
+      if (!this.$('style.k')) { const st = document.createElement('style'); st.className = 'k'; st.textContent = '@keyframes dr{to{stroke-dashoffset:0}}'; this.shadowRoot.appendChild(st); }
+      ls.querySelectorAll('.r').forEach((r) => {
+        const id = +r.dataset.id, t = p.tasks.find((x) => x.id === id);
+        r.querySelector('.ck').onclick = () => { const c = !t.complete; if (c) { this.anim.add(id); setTimeout(() => { this.anim.delete(id); this._sig = null; this.update(); }, this.reducedMotion ? 0 : 1100); } this.emit('toggle', { id, complete: c }); };
+        r.querySelector('.fo').onclick = () => this.emit('focustask', { id });
+      });
+      if (f) this.$(`[data-k="${f}"]`)?.focus();
+    }
+  }
+  BW.define(Tasks);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-board",
+  "name": "Work Board",
+  "category": "Planning & scheduling",
+  "summary": "Work in four lanes — Next, Doing, Review, Done — as index cards with project colour and owner. Pick a card up and drop it in another lane; Doing has a work-in-progress limit and refuses a fourth card. Keyboard: focus a card and use ← → to move it. Cards linked to tasks stay in step with the task list.",
+  "preview": [900, 380],
+  "props": {
+    "cards": {"type": "{id, title, col:'next'|'doing'|'review'|'done', project, who, task?}[]", "desc": "Cards"},
+    "wip": {"type": "number", "desc": "Limit for Doing"}
+  },
+  "events": {"cardmove": "{id, col}", "refused": "{id, reason}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-board></pr-board>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  const COLS = [['next', 'Next', '待开始'], ['doing', 'Doing', '进行中'], ['review', 'Review', '评审'], ['done', 'Done', '已完成']];
+  const instruction = () => t('Drag cards between lanes · or focus a card and press ← →', '拖动卡片换列，也可选中卡片后按 ← →');
+  class Board extends A.Widget {
+    static tag = 'pr-board';
+    static defaults = { cards: [], wip: 3 };
+    static styles = A.CSS + `
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px;position:relative}
+.c{display:flex;flex-direction:column;min-height:0;border-top:1.5px solid var(--ink);padding-top:8px;transition:background .15s}
+.c h4{margin:0 0 8px;display:flex;justify-content:space-between;font:700 12px/1 var(--f)}
+.c h4 span{font-weight:400;color:var(--ink2)}
+.c h4 span.full{color:var(--alert)}
+.c.over{background:var(--cobalt-tint)}
+.c.no{background:#fbe7e3}
+.c .st{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:none;padding:1px}
+.k{position:relative;background:#fff;padding:8px 9px 8px 13px;box-shadow:0 0 0 1px var(--rule),0 2px 0 rgba(0,0,0,.04);font:700 12px/1.25 var(--f);text-align:left;cursor:grab;touch-action:none;display:grid;grid-template-columns:1fr 22px;gap:8px;align-items:start;width:100%}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc)}
+.k small{display:block;font:400 10.5px/1.2 var(--f);color:var(--ink2);margin-top:3px}
+.k svg{width:22px;height:22px}
+.k.ghost{opacity:.25}
+.k.lift{position:absolute;z-index:5;pointer-events:none;box-shadow:0 18px 30px -12px rgba(0,0,0,.35),0 0 0 1.5px var(--ink);transform:rotate(-2deg)}
+.k.done{color:var(--ink2)}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.ft{font:400 11px/1.3 var(--f);color:var(--ink2);margin-top:6px;min-height:15px}.nar .cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">05</span><span class="t" data-zh="看板">Board</span><span class="sp"></span><span class="m ct"></span></div><div class="cols">${COLS.map(([k, n, zh]) => `<div class="c" data-col="${k}"><h4><b data-zh="${zh}">${n}</b><span></span></h4><div class="st" role="list" aria-label="${n}" data-zh-aria-label="${zh}"></div></div>`).join('')}</div><div class="ft" aria-live="polite"></div>`; this.update(); }
+    resized(w) { this.surface.classList.toggle('nar', w < 600); }
+    update() {
+      const p = this.props, sig = JSON.stringify(p.cards) + p.wip + A.locale; if (sig === this._sig || this.dragging) return; this._sig = sig;
+      const f = this.shadowRoot.activeElement?.dataset?.id;
+      COLS.forEach(([k, en, zh]) => {
+        const col = this.$(`.c[data-col=${k}]`), list = p.cards.filter((c) => c.col === k), h = col.querySelector('h4 span');
+        h.textContent = k === 'doing' ? `${list.length} / ${p.wip}` : list.length; h.className = k === 'doing' && list.length >= p.wip ? 'full' : '';
+        col.querySelector('.st').innerHTML = list.map((c) => { const pr = A.PROJECTS[c.project] || ['', '#999']; return `<button class="k${k === 'done' ? ' done' : ''}" role="listitem" data-id="${c.id}" style="--pc:${pr[1]}" aria-label="${c.title} · ${t(en, zh)}"><span>${c.title}<small>${c.who.split(' ')[0]}${c.task ? t(' · linked task', ' · 关联任务') : ''}</small></span><svg viewBox="0 0 40 40" aria-hidden="true">${A.portrait(c.who)}</svg></button>`; }).join('');
+      });
+      const active = p.cards.filter((c) => c.col !== 'done').length;
+      this.$('.ft').textContent = this.feedback?.() || instruction();
+      this.$('.ct').textContent = t(`${active} in flight`, `${active} 项在途`);
+      this.$$('.k').forEach((el) => this.bindCard(el));
+      if (f) this.$(`.k[data-id="${f}"]`)?.focus();
+    }
+    tryMove(id, col, el) {
+      const p = this.props, card = p.cards.find((c) => c.id === id); if (!card || card.col === col) return;
+      if (col === 'doing' && p.cards.filter((c) => c.col === 'doing').length >= p.wip) { const cEl = this.$('.c[data-col=doing]'); cEl.classList.remove('shake'); void cEl.offsetWidth; cEl.classList.add('shake'); this.feedback = () => t(`Doing is at its limit of ${p.wip} — finish or move something first`, `进行中已达 ${p.wip} 项上限，请先完成或移走一项`); this.$('.ft').textContent = this.feedback(); this.emit('refused', { id, reason: 'wip' }); return; }
+      const [, en, zh] = COLS.find((lane) => lane[0] === col);
+      this.feedback = () => `${this.props.cards.find((item) => item.id === id)?.title || card.title} → ${t(en, zh)}`;
+      this.$('.ft').textContent = this.feedback();
+      this.emit('cardmove', { id, col });
+    }
+    bindCard(el) {
+      const id = el.dataset.id, cols = this.$('.cols');
+      el.addEventListener('keydown', (e) => { const card = this.props.cards.find((c) => c.id === id), i = COLS.findIndex((c) => c[0] === card.col); if (e.key === 'ArrowRight' && i < 3) this.tryMove(id, COLS[i + 1][0]); if (e.key === 'ArrowLeft' && i > 0) this.tryMove(id, COLS[i - 1][0]); });
+      BW.drag(el, {
+        threshold: 5,
+        start: () => { this.dragging = true; return {}; },
+        move: (e, dx, dy, c) => {
+          if (!c.lift) { const r = el.getBoundingClientRect(), cr = cols.getBoundingClientRect(); c.lift = el.cloneNode(true); c.lift.classList.add('lift'); c.lift.style.width = `${r.width}px`; c.ox = r.left - cr.left; c.oy = r.top - cr.top; cols.appendChild(c.lift); el.classList.add('ghost'); }
+          c.lift.style.left = `${c.ox + dx}px`; c.lift.style.top = `${c.oy + dy}px`;
+          this.$$('.c').forEach((col) => { const r = col.getBoundingClientRect(), on = e.clientX >= r.left && e.clientX <= r.right; col.classList.toggle('over', on); if (on) c.target = col.dataset.col; });
+          const full = c.target === 'doing' && this.props.cards.filter((x) => x.col === 'doing' && x.id !== id).length >= this.props.wip; this.$('.c[data-col=doing]').classList.toggle('no', !!full && c.target === 'doing');
+        },
+        end: (e, moved, c) => { this.$$('.c').forEach((col) => col.classList.remove('over', 'no')); if (c.lift) c.lift.remove(); el.classList.remove('ghost'); this.dragging = false; if (moved && c.target) this.tryMove(id, c.target); this._sig = null; this.update(); },
+      });
+    }
+  }
+  BW.define(Board);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-meeting",
+  "name": "Next Meeting",
+  "category": "Status & alerts",
+  "summary": "What’s next and how long until it starts, in big numerals that count down to the minute. Attendees appear as poster portraits; the Join button wakes up five minutes before the start, shows elapsed time while the meeting runs, and the card hands over to the following meeting when it ends.",
+  "preview": [460, 300],
+  "props": {
+    "meeting": {"type": "{id, title, start, dur, room?, people[]}|null", "desc": "Next or current meeting"},
+    "now": {"type": "number", "desc": "Current minute of day"}
+  },
+  "events": {"join": "{id}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<pr-meeting></pr-meeting>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Meeting extends A.Widget {
+    static tag = 'pr-meeting';
+    static defaults = { meeting: null, now: 600 };
+    static styles = A.CSS + `
+.cd{display:flex;align-items:flex-end;gap:10px;margin-top:10px}
+.cd .v{font-size:76px;color:var(--ink);transition:color .3s}.cd .v.soon{color:var(--cobalt)}
+.cd .u{font:700 15px/1.1 var(--f);padding-bottom:6px}.cd .u small{display:block;font:400 11.5px/1.2 var(--f);color:var(--ink2)}
+.ti{font:700 17px/1.2 var(--f);margin-top:10px;border-top:1.5px solid var(--ink);padding-top:8px}
+.ti small{display:block;font:400 12px/1.3 var(--f);color:var(--ink2);margin-top:2px}
+.ft{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
+.ft{align-items:flex-end}.pp{display:flex;gap:10px}.pp figure{margin:0;font:400 10.5px/1.2 var(--f);color:var(--ink2);text-align:center}.pp svg{display:block;width:40px;height:40px;margin-bottom:4px}
+.pp .more{width:40px;height:40px;display:grid;place-items:center;background:var(--ink);color:var(--paper);font:700 11px var(--f);box-shadow:0 0 0 2px var(--paper)}
+.bar{height:4px;background:var(--rule);margin-top:8px;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--cobalt);transition:width .5s}
+.none{flex:1;display:grid;place-items:center;text-align:center;color:var(--ink2);font:400 13px/1.4 var(--f)}
+.none b{display:block;font:700 40px/1 var(--f);color:var(--ink);letter-spacing:-.04em}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">06</span><span class="t" data-zh="下一场会议">Next meeting</span><span class="sp"></span><span class="m lb"></span></div><div class="body" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`; this.update(); }
+    update() {
+      const p = this.props, m = p.meeting, body = this.$('.body');
+      if (!m) { if (this._id !== 'none' + A.locale) { this._id = 'none' + A.locale; body.innerHTML = `<div class="none"><div><b>${t('Clear', '空闲')}</b>${t('No more meetings today', '今天没有其他会议')}</div></div>`; this.$('.lb').textContent = ''; } return; }
+      const signature = JSON.stringify(m) + A.locale;
+      if (this._id !== signature) {
+        this._id = signature;
+        const ppl = m.people || [], show = ppl.slice(0, 4);
+        body.innerHTML = `<div class="cd"><span class="v n"></span><span class="u"></span></div><div class="ti">${m.title}<small>${A.fmtT(m.start)}–${A.fmtT(m.start + m.dur)} · ${m.room || t('No room', '未安排会议室')}${m.proposed ? t(' · proposed', ' · 提议') : ''}</small></div><div class="bar"><i></i></div>
+          <div class="ft"><span class="pp" aria-label="${ppl.join(', ')}">${show.map((n) => `<figure><svg viewBox="0 0 40 40" aria-hidden="true">${A.portrait(n)}</svg>${n.split(' ')[0]}</figure>`).join('')}${ppl.length > 4 ? `<span class="more">+${ppl.length - 4}</span>` : ''}</span><button class="btn pri jn"></button></div>`;
+        this.$('.jn').onclick = () => this.emit('join', { id: m.id });
+      }
+      const to = m.start - p.now, live = to <= 0, soon = to <= 5;
+      const n = this.$('.n'), u = this.$('.u');
+      if (live) { const el = Math.floor(p.now - m.start); n.textContent = el; u.innerHTML = `${t('min', '分钟')}<small>${t(`in progress · ${Math.ceil(m.start + m.dur - p.now)} left`, `进行中 · 剩余 ${Math.ceil(m.start + m.dur - p.now)} 分钟`)}</small>`; }
+      else if (to >= 60) { n.textContent = `${Math.floor(to / 60)}:${String(Math.floor(to % 60)).padStart(2, '0')}`; u.innerHTML = `${t('h', '小时')}<small>${t('until it starts', '距离开始')}</small>`; }
+      else { n.textContent = Math.ceil(to); u.innerHTML = `${t('min', '分钟')}<small>${t('until it starts', '距离开始')}</small>`; }
+      n.classList.toggle('soon', soon);
+      this.$('.bar i').style.width = live ? `${((p.now - m.start) / m.dur) * 100}%` : '0%';
+      const j = this.$('.jn'); j.disabled = !soon; j.textContent = live ? t('Join now', '立即加入') : soon ? t('Join', '加入') : t('Join opens 5 min before', '开始前 5 分钟可加入');
+      this.$('.lb').textContent = live ? t('Now', '进行中') : soon ? t('Starting soon', '即将开始') : t('Upcoming', '待开始');
+    }
+  }
+  BW.define(Meeting);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-inbox",
+  "name": "Inbox Triage",
+  "category": "Feeds & lists",
+  "summary": "Triage, not reading: each message shows sender, subject and first line. Swipe a row right to archive or left to snooze (or use the buttons, or E / S on a focused row); the row slides away and the count falls. While a focus session runs, new arrivals are held behind a quiet banner. Reaching zero shows a calm empty state and ticks today’s habit.",
+  "preview": [460, 380],
+  "props": {
+    "mail": {"type": "{id, from, subject, snippet, t (min ago), held?, snoozed?}[]", "desc": "Messages, newest first"},
+    "focus": {"type": "boolean", "desc": "Focus session running — hold new mail"}
+  },
+  "events": {"triage": "{id, action:'archive'|'snooze'}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<pr-inbox></pr-inbox>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Inbox extends A.Widget {
+    static tag = 'pr-inbox';
+    static defaults = { mail: [], focus: false };
+    static styles = A.CSS + `
+.ls{flex:1;min-height:0;overflow:hidden auto;margin-top:10px;border-top:1.5px solid var(--ink);scrollbar-width:none}
+.row{position:relative;overflow:hidden;border-bottom:1px solid var(--rule);transition:height .3s,opacity .3s}
+.under{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font:700 11px var(--f);color:#fff}
+.under.ar{background:var(--ink)}.under.sn{background:var(--cobalt)}
+.msg{position:relative;display:grid;grid-template-columns:30px 1fr auto;gap:10px;padding:9px 0;background:var(--paper);touch-action:pan-y;cursor:grab;outline-offset:-2px}
+.msg svg.pt{width:30px;height:30px}
+.msg .tx{min-width:0;font:400 12px/1.3 var(--f)}
+.msg .tx b{display:flex;justify-content:space-between;font:700 12.5px/1.25 var(--f)}
+.msg .tx b span{font-weight:400;color:var(--ink3);font-size:11px}
+.msg .tx .s{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .tx .sn{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .ac{display:flex;flex-direction:column;gap:4px;opacity:0;transition:opacity .15s}
+.msg:hover .ac,.msg:focus-within .ac{opacity:1}
+.msg .ac button{font:400 10.5px var(--f);color:var(--ink2);padding:2px 4px}.msg .ac button:hover{color:var(--cobalt)}
+.held{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--cobalt-tint);color:var(--cobalt);font:700 11.5px var(--f);margin-top:8px}
+.zero{flex:1;display:grid;place-items:center;text-align:center;font:400 12px/1.4 var(--f);color:var(--ink2)}
+.zero b{display:block;font:700 120px/.8 var(--f);letter-spacing:-.08em;color:var(--ink)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">07</span><span class="t" data-zh="收件箱">Inbox</span><span class="sp"></span><span class="m ct"></span></div><div class="hb"></div><div class="ls" role="list"></div>`; this.update(); }
+    update() {
+      const p = this.props, vis = p.mail.filter((m) => !m.held), held = p.mail.filter((m) => m.held);
+      this.$('.ct').textContent = t(`${vis.length} to triage`, `${vis.length} 封待处理`);
+      this.$('.hb').innerHTML = held.length ? `<div class="held">● ${t(`${held.length} held during focus — delivered when the session ends`, `暂存 ${held.length} 封邮件，专注结束后送达`)}</div>` : p.focus ? `<div class="held">● ${t('Focus on — new mail will wait', '专注中，新邮件将暂存')}</div>` : '';
+      const sig = JSON.stringify(vis) + A.locale; if (sig === this._sig || this.busy) return; this._sig = sig;
+      const ls = this.$('.ls');
+      if (!vis.length) { ls.innerHTML = `<div class="zero"><div><b>0</b>${t('Inbox zero. Nothing needs you.', '收件箱已清空')}</div></div>`; ls.style.display = 'grid'; return; }
+      ls.style.display = '';
+      const f = this.shadowRoot.activeElement?.dataset?.id;
+      ls.innerHTML = vis.map((m) => `<div class="row" role="listitem" data-id="${m.id}"><div class="under"></div><div class="msg" tabindex="0" data-id="${m.id}" aria-label="${m.from}: ${m.subject}${t('. E to archive, S to snooze', '。E 归档，S 稍后处理')}"><svg class="pt" viewBox="0 0 40 40" aria-hidden="true">${A.portrait(m.from)}</svg><div class="tx"><b>${m.from}<span>${m.snoozed ? t('snoozed', '已延后') : m.t === 0 ? t('now', '刚刚') : t(`${Math.abs(m.t)} min`, `${Math.abs(m.t)} 分钟前`)}</span></b><div class="s">${m.subject}</div><div class="sn">${m.snippet}</div></div><div class="ac"><button data-a="archive">${t('Archive', '归档')}</button><button data-a="snooze">${t('Snooze', '稍后处理')}</button></div></div></div>`).join('');
+      ls.querySelectorAll('.row').forEach((row) => this.bind(row));
+      if (f) this.$(`.msg[data-id="${f}"]`)?.focus();
+    }
+    out(row, action) {
+      const id = row.dataset.id, m = row.querySelector('.msg'), dir = action === 'archive' ? 1 : -1; this.busy = true;
+      row.querySelector('.under').className = `under ${action === 'archive' ? 'ar' : 'sn'}`; row.querySelector('.under').innerHTML = action === 'archive' ? `<span>${t('Archived', '已归档')}</span><span></span>` : `<span></span><span>${t('Snoozed · back later', '已延后，稍后送达')}</span>`;
+      const done = () => { this.busy = false; this.emit('triage', { id, action }); };
+      if (this.reducedMotion) return done();
+      m.style.transition = 'transform .25s ease-in'; m.style.transform = `translateX(${dir * 110}%)`;
+      setTimeout(() => { row.style.height = `${row.offsetHeight}px`; requestAnimationFrame(() => { row.style.height = '0px'; row.style.opacity = '0'; }); setTimeout(done, 300); }, 250);
+    }
+    bind(row) {
+      const m = row.querySelector('.msg'), u = row.querySelector('.under');
+      m.querySelectorAll('.ac button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.out(row, b.dataset.a); }));
+      m.addEventListener('keydown', (e) => { if (e.key === 'e' || e.key === 'E') this.out(row, 'archive'); if (e.key === 's' || e.key === 'S') this.out(row, 'snooze'); });
+      BW.drag(m, {
+        threshold: 6,
+        start: (e) => (e.target.closest('button') ? false : {}),
+        move: (e, dx) => { m.style.transition = 'none'; m.style.transform = `translateX(${dx}px)`; u.className = `under ${dx > 0 ? 'ar' : 'sn'}`; u.innerHTML = dx > 0 ? `<span>${t('Archive', '归档')}</span><span></span>` : `<span></span><span>${t('Snooze', '稍后处理')}</span>`; },
+        end: (e, moved) => { if (!moved) return; const dx = e.clientX - m.getBoundingClientRect().left - m.offsetWidth / 2, t = new DOMMatrix(getComputedStyle(m).transform).m41; if (Math.abs(t) > m.offsetWidth * 0.3) this.out(row, t > 0 ? 'archive' : 'snooze'); else { m.style.transition = 'transform .25s cubic-bezier(.3,1.4,.5,1)'; m.style.transform = ''; } },
+      });
+    }
+  }
+  BW.define(Inbox);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-hours",
+  "name": "Hours",
+  "category": "Charts & analytics",
+  "summary": "The working week as stacked columns by project against a 40-hour pace line, total hours set large. Today’s column is open at the top and grows as focus sessions are logged; hover or focus a day to read its breakdown.",
+  "preview": [460, 300],
+  "props": {
+    "week": {"type": "{atlas, ledger, ops}[] (Mon–Sun, hours)", "desc": "Hours per project per day"},
+    "today": {"type": "number", "desc": "Index of today (0 = Monday)"},
+    "target": {"type": "number", "desc": "Weekly hours target"}
+  },
+  "events": {"dayselect": "{day, hours}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-hours></pr-hours>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Hours extends A.Widget {
+    static tag = 'pr-hours';
+    static defaults = { week: [], today: 0, target: 40 };
+    static styles = A.CSS + `
+.top{display:flex;align-items:flex-end;gap:12px;margin-top:10px}
+.top .v{font-size:52px}.top small{font:400 11.5px/1.3 var(--f);color:var(--ink2);padding-bottom:4px}
+.ch{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px;position:relative;border-bottom:1.5px solid var(--ink)}
+.d{position:relative;display:flex;flex-direction:column-reverse;cursor:default;outline-offset:2px}
+.d i{display:block;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.d.td{box-shadow:inset 0 0 0 1px var(--ink)}
+.d span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font:400 10.5px var(--f);color:var(--ink2)}
+.d.td span{color:var(--ink);font-weight:700}
+.pace{position:absolute;left:0;right:0;border-top:1px dashed var(--ink);pointer-events:none}
+.pace b{position:absolute;right:0;top:-14px;font:400 10px var(--f);color:var(--ink2);background:var(--paper);padding:0 3px}
+.lg{display:flex;gap:12px;margin-top:22px;min-height:14px}
+.tip{font:400 11px var(--f);color:var(--ink2);margin-left:auto}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">08</span><span class="t" data-zh="工时">Hours</span><span class="sp"></span><span class="m" data-zh="本周">this week</span></div><div class="top"><span class="v tt"></span><small class="pc"></small></div><div class="ch"></div><div class="lg">${Object.values(A.PROJECTS).map(([n, c]) => `<span class="chip"><i style="background:${c}"></i><span${n === 'Ops' ? ' data-zh="运维"' : ''}>${n}</span></span>`).join('')}<span class="tip"></span></div>`; this.update(); }
+    update() {
+      const p = this.props, sig = JSON.stringify(p.week) + p.today + p.target + A.locale; if (sig === this._sig || !p.week.length) return; this._sig = sig;
+      const tot = p.week.reduce((a, d) => a + d.atlas + d.ledger + d.ops, 0), max = 10, ch = this.$('.ch'), loc = document.documentElement.lang || undefined;
+      this.$('.tt').innerHTML = `${tot.toFixed(1)}<span style="font-size:.4em;letter-spacing:0;margin-left:4px">${t('h', '小时')}</span>`;
+      const pace = p.target / 5 * Math.min(5, p.today + 1); this.$('.pc').innerHTML = `${t(`of ${p.target} h`, `目标 ${p.target} 小时`)}<br>${tot >= pace ? t('on pace', '进度正常') : t(`${(pace - tot).toFixed(1)} h behind pace`, `落后 ${(pace - tot).toFixed(1)} 小时`)}`;
+      if (!ch.childElementCount) ch.innerHTML = p.week.map((_, i) => `<div class="d" tabindex="0" data-i="${i}">${Object.keys(A.PROJECTS).map((k) => `<i data-k="${k}" style="background:${A.PROJECTS[k][1]};height:0"></i>`).join('')}<span></span></div>`).join('') + `<div class="pace"><b></b></div>`;
+      ch.querySelector('.pace b').textContent = t('8 h / day', '每天 8 小时');
+      ch.querySelector('.pace').style.bottom = `${(8 / max) * 100}%`;
+      p.week.forEach((d, i) => { const el = ch.children[i]; el.querySelector('span').textContent = new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'short' }); el.classList.toggle('td', i === p.today); el.querySelectorAll('i').forEach((b) => (b.style.height = `${(d[b.dataset.k] / max) * 100}%`)); const sum = d.atlas + d.ledger + d.ops; el.setAttribute('aria-label', `${el.querySelector('span').textContent}: ${t(`${sum.toFixed(1)} hours`, `${sum.toFixed(1)} 小时`)}`); el.onmouseenter = el.onfocus = () => { this.$('.tip').textContent = `${el.querySelector('span').textContent} · ${t(`${sum.toFixed(1)} h`, `${sum.toFixed(1)} 小时`)} — ${Object.entries(A.PROJECTS).map(([k, [n]]) => `${A.projectName(n)} ${d[k].toFixed(1)}`).join(' · ')}`; this.emit('dayselect', { day: i, hours: +sum.toFixed(2) }); }; el.onmouseleave = el.onblur = () => (this.$('.tip').textContent = ''); });
+    }
+  }
+  BW.define(Hours);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-habits",
+  "name": "Habits",
+  "category": "Progress & goals",
+  "summary": "Three weeks of habits as rows of squares — filled for kept, empty for missed — with the current streak in large numerals. Tap today’s square to mark it; the streak recounts immediately. Weekly completion is shown as a ratio per habit.",
+  "preview": [460, 300],
+  "props": {
+    "habits": {"type": "{name, days:boolean[]}[]", "desc": "Habits; the last day is today"}
+  },
+  "events": {"habit": "{index, value}"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-habits></pr-habits>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  const streak = (d) => { let n = 0, i = d.length - 1; if (!d[i]) i--; for (; i >= 0 && d[i]; i--) n++; return n; };
+  class Habits extends A.Widget {
+    static tag = 'pr-habits';
+    static defaults = { habits: [] };
+    static styles = A.CSS + `
+.ls{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;margin-top:10px;border-top:1.5px solid var(--ink)}
+.h{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:end;padding:6px 0}
+.h .n{font:700 12.5px/1.2 var(--f)}
+.h .n small{font:400 11px var(--f);color:var(--ink2);margin-left:6px}
+.h .s{grid-row:span 2;text-align:right}.h .s .v{font-size:34px}.h .s small{display:block;font:400 10px/1 var(--f);color:var(--ink2);margin-top:2px}
+.sq{display:grid;grid-template-columns:repeat(21,1fr);gap:2px}
+.sq i{aspect-ratio:1;box-shadow:inset 0 0 0 1px var(--rule)}
+.sq i.k{background:var(--ink);box-shadow:none}
+.sq i.wk{margin-left:3px}
+.sq button{aspect-ratio:1;box-shadow:inset 0 0 0 1.5px var(--cobalt);transition:background .2s}
+.sq button[aria-pressed=true]{background:var(--cobalt)}
+.sq button:hover{background:var(--cobalt-tint)}.sq button[aria-pressed=true]:hover{background:var(--cobalt)}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">09</span><span class="t" data-zh="习惯">Habits</span><span class="sp"></span><span class="m" data-zh="最近 21 天 · 蓝色列为今天">last 21 days · today in blue</span></div><div class="ls"></div>`; this.update(); }
+    update() {
+      const p = this.props, sig = JSON.stringify(p.habits) + A.locale; if (sig === this._sig) return; this._sig = sig;
+      const f = this.shadowRoot.activeElement?.dataset?.i;
+      this.$('.ls').innerHTML = p.habits.map((h, i) => { const last7 = h.days.slice(-7).filter(Boolean).length, s = streak(h.days); return `<div class="h"><span class="n">${h.name}<small>${t(`${last7}/7 this week`, `近 7 天完成 ${last7} 次`)}</small></span><span class="s"><span class="v">${s}</span><small>${t('day streak', '连续天数')}</small></span><span class="sq">${h.days.map((d, j) => (j === h.days.length - 1 ? `<button data-i="${i}" aria-pressed="${d}" aria-label="${t(`${h.name} today`, `今天：${h.name}`)}"></button>` : `<i class="${d ? 'k' : ''}"></i>`)).join('')}</span></div>`; }).join('');
+      this.$$('.sq button').forEach((b) => (b.onclick = () => this.emit('habit', { index: +b.dataset.i, value: b.getAttribute('aria-pressed') !== 'true' })));
+      if (f) this.$(`button[data-i="${f}"]`)?.focus();
+    }
+  }
+  BW.define(Habits);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "pr-zones",
+  "name": "Team Time Zones",
+  "category": "Planning & scheduling",
+  "summary": "Everyone’s day on one 24-hour ruler aligned to your time: each person’s working hours are a black band in their own city, sleep is shaded, and the hours when everyone is working are highlighted. Move along the ruler to read every local time at once; click inside the shared window to propose a 30-minute sync on today’s agenda. Offsets come from the browser’s time-zone database.",
+  "preview": [1200, 260],
+  "props": {
+    "team": {"type": "{name, city, tz, offset (min from UTC)}[]", "desc": "People; first is you"},
+    "now": {"type": "number", "desc": "Your current minute of day"},
+    "work": {"type": "[number, number]", "desc": "Working hours (local), e.g. [9, 17]"}
+  },
+  "events": {"propose": "{start} (minute of your day)"},
+  "states": ["loading", "empty", "error"],
+  "usage": "<pr-zones></pr-zones>"
+}
+@meta*/
+(function () {
+  const A = window.ProArt;
+  const { t } = A;
+  class Zones extends A.Widget {
+    static tag = 'pr-zones';
+    static defaults = { team: [], now: 600, work: [9, 17], live: true };
+    static styles = A.CSS + `
+.rul{flex:1;min-height:0;position:relative;margin-top:10px;display:grid;grid-template-columns:150px 1fr;row-gap:6px;align-content:start}
+.who{display:flex;align-items:center;gap:8px;font:700 12px/1.15 var(--f);min-width:0}
+.who svg{width:26px;height:26px;flex:none}
+.who small{display:block;font:400 10.5px var(--f);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr{position:relative;height:26px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),var(--rule) calc(100%/24 - 1px) calc(100%/24))}
+.tr .sl{position:absolute;top:0;bottom:0;background:#ededE7}
+.tr .wk{position:absolute;top:5px;bottom:5px;background:var(--ink)}
+.tr .lt{position:absolute;top:50%;transform:translate(-50%,-50%);font:700 10.5px var(--f);background:var(--paper);padding:1px 3px;box-shadow:0 0 0 1px var(--ink);pointer-events:none;white-space:nowrap}
+.ax{grid-column:2;position:relative;height:16px;font:400 10px var(--f);color:var(--ink3)}
+.ax span{position:absolute;transform:translateX(-50%)}
+.ov{position:absolute;top:-4px;bottom:20px;background:rgba(29,63,214,.14);box-shadow:inset 0 0 0 1.5px var(--cobalt);cursor:copy;z-index:1}
+.ov b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font:700 10.5px var(--f);color:var(--cobalt);white-space:nowrap}
+.cur,.nw{position:absolute;top:-4px;bottom:20px;width:0;border-left:1.5px solid var(--ink);pointer-events:none;z-index:2}
+.cur{border-left:1px dashed var(--ink2);display:none}
+.nw::before{content:var(--pr-now,"NOW");position:absolute;top:-14px;left:-12px;font:700 9.5px var(--f);color:var(--ink)}
+.over{position:absolute;inset:0;left:150px}
+.ft{font:400 11px var(--f);color:var(--ink2);margin-top:4px;min-height:15px}.nar .rul{grid-template-columns:84px 1fr}.nar .over{left:84px}.nar .who svg{display:none}.nar .who small{font-size:9.5px}.nar .ov b{display:none}.nar .tr .lt{font-size:9px}
+`;
+    build() { this.surface.innerHTML = `<div class="hd"><span class="no">10</span><span class="t" data-zh="团队时区">Team hours</span><span class="sp"></span><span class="m md"></span></div><div class="rul"></div><div class="ft" aria-live="polite"></div>`; this.update(); }
+    local(minYou, person) { const me = this.props.team[0]; return ((minYou - me.offset + person.offset) % 1440 + 1440) % 1440; }
+    window() { // your-minute ranges where everyone is inside working hours
+      const p = this.props, [w0, w1] = p.work, ok = [];
+      for (let m = 0; m < 1440; m += 15) ok.push(p.team.every((q) => { const l = this.local(m, q); return l >= w0 * 60 && l < w1 * 60; }));
+      const i = ok.indexOf(true); if (i < 0) return null; let j = i; while (j < ok.length && ok[j]) j++; return [i * 15, j * 15];
+    }
+    resized(w) { this.surface.classList.toggle('nar', w < 640); }
+    update() {
+      const p = this.props; if (!p.team.length) return;
+      const X = (m) => `${(m / 1440) * 100}%`, sig = JSON.stringify(p.team) + p.work + A.locale;
+      if (sig !== this._sig) {
+        this._sig = sig; const [w0, w1] = p.work;
+        let h = p.team.map((q, i) => { const sh = (q.offset - p.team[0].offset), seg = (a, b, cls) => { const s = ((a * 60 - sh) % 1440 + 1440) % 1440, len = (b - a) * 60; return s + len <= 1440 ? `<i class="${cls}" style="left:${X(s)};width:${X(len)}"></i>` : `<i class="${cls}" style="left:${X(s)};width:${X(1440 - s)}"></i><i class="${cls}" style="left:0;width:${X(s + len - 1440)}"></i>`; }; return `<div class="who"><svg viewBox="0 0 40 40" aria-hidden="true">${A.portrait(q.name)}</svg><span>${q.name}<small>${q.city} · UTC${q.offset >= 0 ? '+' : '−'}${Math.abs(q.offset / 60)}</small></span></div><div class="tr" data-i="${i}">${seg(23, 31, 'sl')}${seg(w0, w1, 'wk')}<span class="lt"></span></div>`; }).join('');
+        h += `<div class="ax">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map((x) => `<span style="left:${X(x * 60)}">${String(x % 24).padStart(2, '0')}</span>`).join('')}</div>`;
+        const wn = this.window();
+        h += `<div class="over">${wn ? `<button class="ov" style="left:${X(wn[0])};width:${X(wn[1] - wn[0])}" aria-label="${t(`Shared working window ${A.fmtT(wn[0])} to ${A.fmtT(wn[1])} your time. Activate to propose a sync.`, `共同工作时段为你的当地时间 ${A.fmtT(wn[0])} 至 ${A.fmtT(wn[1])}，点击提议开会。`)}"><b><span class="l">${t('everyone working · ', '共同工作 · ')}</span>${A.fmtT(wn[0])}–${A.fmtT(wn[1])}</b></button>` : ''}<div class="cur"></div><div class="nw"></div></div>`;
+        this.$('.rul').innerHTML = h;
+        const over = this.$('.over'), cur = this.$('.cur');
+        this.$('.rul').onpointermove = (e) => { const r = over.getBoundingClientRect(), k = (e.clientX - r.left) / r.width; if (k < 0 || k > 1) return this.hideCur(); this.showAt(Math.round((k * 1440) / 15) * 15); };
+        this.$('.rul').onpointerleave = () => this.hideCur();
+        const ov = this.$('.ov'); if (ov) ov.onclick = (e) => { const r = over.getBoundingClientRect(), k = e.detail ? (e.clientX - r.left) / r.width : (wn[0] / 1440); let m = Math.round((k * 1440) / 15) * 15; m = BW.clamp(m, wn[0], wn[1] - 30); this.emit('propose', { start: m }); this.proposedAt = m; this.update(); };
+        this.$('.md').textContent = wn ? `${t(`${((wn[1] - wn[0]) / 60).toFixed(1)} h shared`, `重叠 ${((wn[1] - wn[0]) / 60).toFixed(1)} 小时`)} · ${A.fmtT(wn[0])}–${A.fmtT(wn[1])}` : t('no shared hours', '没有重叠时段');
+      }
+      this.$('.nw').style.left = X(p.now);
+      if (!this.hovering) this.labels(p.now);
+      this.$('.ft').textContent = this.proposedAt == null
+        ? t('Move along the ruler to read local times · click the blue window to propose a sync', '沿时间轴查看各地时间，点击蓝色时段提议开会')
+        : t(`Proposed a 30-minute sync at ${A.fmtT(this.proposedAt)} your time — added to today’s agenda`, `已提议在当地时间 ${A.fmtT(this.proposedAt)} 开一场 30 分钟的会，已添加到今日日程`);
+    }
+    labels(m) { this.props.team.forEach((q, i) => { const l = this.local(m, q), el = this.$(`.tr[data-i="${i}"] .lt`); el.textContent = A.fmtT(l); el.style.left = `${(m / 1440) * 100}%`; }); }
+    showAt(m) { this.hovering = true; const c = this.$('.cur'); c.style.display = 'block'; c.style.left = `${(m / 1440) * 100}%`; this.labels(m); }
+    hideCur() { this.hovering = false; this.$('.cur').style.display = 'none'; this.labels(this.props.now); }
+  }
+  BW.define(Zones);
+})();
+
+</script><script>
+/*
+ * Collection 11 · Productivity — workspace model.
+ *
+ * CLOCK: the real local date and time when it falls inside 08:00–17:00;
+ * otherwise a simulated work-day clock starting 10:20 today (the page header
+ * says which). Calendar, tasks, mail, habits and hours are SIMULATED.
+ * All widgets read time from the feed, never from Date directly, so the
+ * fast-forward control moves everything together.
+ */
+(function () {
+  const { rng } = BW;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const realMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; })();
+  const live = realMin >= 480 && realMin <= 1020;
+  const clock = { day: +today, min: live ? realMin : 620, live, speed: 1, last: performance.now() };
+  const key = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const PEOPLE = ['Ana Duarte', 'Kofi Mensah', 'Lea Brunner', 'Tomás Ibarra', 'Mei Lin', 'Rafael Costa', 'Ines Vogt'];
+  const events = {};
+  function dayEvents(t) {
+    const k = key(t); if (events[k]) return events[k];
+    const r = rng(ProArt.hash(k)), dow = new Date(t).getDay(), list = [];
+    if (dow === 0 || dow === 6) { if (r() < 0.5) list.push({ id: `${k}-w`, title: 'Long run', start: 540, dur: 75, kind: 'personal' }); return (events[k] = list); }
+    list.push({ id: `${k}-s`, title: 'Stand-up', start: 555, dur: 15, kind: 'meeting', people: PEOPLE.slice(0, 5) });
+    const n = 2 + Math.floor(r() * 3), slots = [600, 690, 780, 840, 900, 960];
+    for (let i = 0; i < n; i++) { const s = slots.splice(Math.floor(r() * slots.length), 1)[0]; list.push({ id: `${k}-${i}`, title: ['Roadmap review', 'Design critique', 'Hiring loop', 'Budget sync', 'Vendor call', 'Focus block'][Math.floor(r() * 6)], start: s, dur: [30, 45, 60][Math.floor(r() * 3)], kind: r() < 0.25 ? 'focus' : 'meeting', people: PEOPLE.slice(Math.floor(r() * 3), 3 + Math.floor(r() * 3)) }); }
+    return (events[k] = list.sort((a, b) => a.start - b.start));
+  }
+  // today: build around the clock so the "next meeting" is meaningful
+  (function seedToday() {
+    const k = key(clock.day), m = Math.ceil(clock.min / 15) * 15;
+    events[k] = [
+      { id: 't-s', title: 'Stand-up', start: 555, dur: 15, kind: 'meeting', people: PEOPLE.slice(0, 5) },
+      { id: 't-f', title: 'Focus · Atlas spec', start: Math.max(480, m - 120), dur: 90, kind: 'focus' },
+      { id: 't-r', title: 'Design critique', start: m + 15, dur: 45, kind: 'meeting', room: 'Room Basel · 3F', people: ['Lea Brunner', 'Mei Lin', 'Tomás Ibarra', 'Kofi Mensah'] },
+      { id: 't-o', title: '1:1 · Ana', start: m + 120, dur: 30, kind: 'meeting', room: 'Video', people: ['Ana Duarte'] },
+      { id: 't-l', title: 'Lunch', start: 735, dur: 45, kind: 'personal' },
+      { id: 't-b', title: 'Budget sync', start: m + 195, dur: 45, kind: 'meeting', room: 'Room Zug', people: ['Rafael Costa', 'Ines Vogt'] },
+    ].filter((e) => e.start + e.dur <= 1320).sort((a, b) => a.start - b.start);
+  })();
+  const tasks = [
+    { id: 1, title: 'Write Atlas onboarding spec', project: 'atlas', est: 4, done: 1, complete: false },
+    { id: 2, title: 'Review Q3 ledger variances', project: 'ledger', est: 2, done: 0, complete: false },
+    { id: 3, title: 'Reply to vendor contract notes', project: 'ops', est: 1, done: 0, complete: false },
+    { id: 4, title: 'Prepare critique slides', project: 'atlas', est: 2, done: 2, complete: false },
+    { id: 5, title: 'Renew domain certificates', project: 'ops', est: 1, done: 1, complete: true },
+    { id: 6, title: 'Draft hiring rubric', project: 'ledger', est: 3, done: 0, complete: false },
+  ];
+  const board = [
+    { id: 'b1', title: 'Atlas · search filters', col: 'next', project: 'atlas', who: 'Mei Lin' }, { id: 'b2', title: 'Ledger · CSV export', col: 'next', project: 'ledger', who: 'Rafael Costa' },
+    { id: 'b3', title: 'Atlas · onboarding spec', col: 'doing', project: 'atlas', who: 'Lea Brunner', task: 1 }, { id: 'b4', title: 'Ops · certificate rotation', col: 'done', project: 'ops', who: 'Kofi Mensah', task: 5 },
+    { id: 'b5', title: 'Ledger · variance report', col: 'doing', project: 'ledger', who: 'Ines Vogt', task: 2 }, { id: 'b6', title: 'Atlas · empty states', col: 'review', project: 'atlas', who: 'Tomás Ibarra' },
+    { id: 'b7', title: 'Ops · vendor contract', col: 'next', project: 'ops', who: 'Ana Duarte', task: 3 },
+  ];
+  const mail = [
+    { id: 'm1', from: 'Lea Brunner', subject: 'Critique agenda', snippet: 'Three flows to look at — onboarding first, then the empty states…', t: -14 },
+    { id: 'm2', from: 'Rafael Costa', subject: 'Variance > 5% on travel', snippet: 'Flagging before the sync: travel is 7.2% over plan for July…', t: -48 },
+    { id: 'm3', from: 'Ines Vogt', subject: 'Rubric draft?', snippet: 'Could you share the rubric by Thursday so panel leads can comment?', t: -95 },
+    { id: 'm4', from: 'Kofi Mensah', subject: 'Certs rotated ✓', snippet: 'All 14 domains renewed, next expiry in 89 days. Closing the ticket.', t: -180 },
+  ];
+  const later = [
+    { from: 'Mei Lin', subject: 'Filters prototype', snippet: 'Pushed a clickable prototype, link inside. Would love eyes on the chips.' },
+    { from: 'Tomás Ibarra', subject: 'Empty state copy', snippet: 'Two options for the zero-results message, which tone do we want?' },
+    { from: 'Ana Duarte', subject: 'Moving our 1:1?', snippet: 'Something came up — could we do 15 minutes later today?' },
+  ];
+  const r = rng(1111), habitDays = 21;
+  const habits = [['Read 20 min', 0.8], ['Walk', 0.7], ['No meetings before 10', 0.5], ['Inbox zero', 0.45]].map(([name, p]) => ({ name, days: [...Array(habitDays)].map((_, i) => i < habitDays - 1 && r() < p) }));
+  const hours = [...Array(7)].map((_, i) => ({ atlas: 0, ledger: 0, ops: 0 }));
+  const dow = (new Date(clock.day).getDay() + 6) % 7;
+  for (let i = 0; i < dow; i++) hours[i] = { atlas: +(2 + r() * 3).toFixed(1), ledger: +(1 + r() * 2.5).toFixed(1), ops: +(0.5 + r() * 1.5).toFixed(1) };
+  hours[dow] = { atlas: +(Math.max(0, clock.min - 540) / 60 * 0.45).toFixed(1), ledger: +(Math.max(0, clock.min - 540) / 60 * 0.2).toFixed(1), ops: 0.3 };
+  // Team: you in your real time zone, plus four colleagues in real cities chosen within −4…+3 h of you so a shared
+  // working window exists wherever the page is opened. Offsets come from the browser's time-zone database.
+  const CITIES = [['Los Angeles', 'America/Los_Angeles'], ['Mexico City', 'America/Mexico_City'], ['New York', 'America/New_York'], ['São Paulo', 'America/Sao_Paulo'], ['Reykjavík', 'Atlantic/Reykjavik'], ['Accra', 'Africa/Accra'], ['Lagos', 'Africa/Lagos'], ['Berlin', 'Europe/Berlin'], ['Cairo', 'Africa/Cairo'], ['Nairobi', 'Africa/Nairobi'], ['Dubai', 'Asia/Dubai'], ['Karachi', 'Asia/Karachi'], ['Mumbai', 'Asia/Kolkata'], ['Dhaka', 'Asia/Dhaka'], ['Bangkok', 'Asia/Bangkok'], ['Singapore', 'Asia/Singapore'], ['Tokyo', 'Asia/Tokyo'], ['Sydney', 'Australia/Sydney'], ['Auckland', 'Pacific/Auckland'], ['Honolulu', 'Pacific/Honolulu'], ['Denver', 'America/Denver']];
+  const me = (() => { let tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { /* default UTC */ } return { name: 'You', city: tz.split('/').pop().replace(/_/g, ' '), tz, offset: tzOffset(tz) }; })();
+  const near = CITIES.map(([city, tz]) => ({ city, tz, offset: tzOffset(tz) })).filter((c) => c.city !== me.city && c.offset - me.offset >= -240 && c.offset - me.offset <= 180).sort((a, b) => a.offset - b.offset);
+  const pick = []; const want = [-240, -120, 60, 180]; want.forEach((w) => { const c = near.filter((x) => !pick.includes(x)).sort((a, b) => Math.abs(a.offset - me.offset - w) - Math.abs(b.offset - me.offset - w))[0]; if (c) pick.push(c); });
+  const team = [me, ...pick.sort((a, b) => a.offset - b.offset).map((c, i) => ({ name: ['Kofi Mensah', 'Tomás Ibarra', 'Mei Lin', 'Rafael Costa'][i], ...c }))];
+  function tzOffset(tz) { try { const d = new Date(), s = d.toLocaleString('en-US', { timeZone: tz, hour12: false }), l = new Date(s); return Math.round((l - new Date(d.toLocaleString('en-US', { timeZone: 'UTC', hour12: false }))) / 60000); } catch (e) { return 0; } }
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0, sel = clock.day;
+    const focus = { state: 'idle', task: 1, total: 25 * 60, left: 25 * 60, held: 0 };
+    const label = window.WorkdayLabels || ((text) => text);
+    const localizedEvents = (date) => dayEvents(date).map((event) => ({
+      ...event, title: label(event.title), room: label(event.room),
+    }));
+    const snap = () => JSON.parse(JSON.stringify({
+      clock: { day: clock.day, min: clock.min, live: clock.live, speed: clock.speed },
+      selected: sel, events: localizedEvents(sel), todayEvents: localizedEvents(clock.day), busy: busyMap(),
+      tasks: tasks.map((task) => task.custom ? task : { ...task, title: label(task.title) }),
+      board: board.map((card) => ({ ...card, title: label(card.title) })),
+      mail: mail.map((item) => ({ ...item, subject: label(item.subject), snippet: label(item.snippet) })),
+      habits: habits.map((habit) => ({ ...habit, name: label(habit.name) })),
+      hours, team: team.map((person) => ({ ...person, city: label(person.city), name: label(person.name) })),
+      focus, people: PEOPLE,
+    }));
+    function busyMap() { const out = {}; const d = new Date(sel); const y = d.getFullYear(), mo = d.getMonth(); for (let i = 1; i <= 31; i++) { const t = new Date(y, mo, i); if (t.getMonth() !== mo) break; out[i] = dayEvents(+t).filter((e) => e.kind === 'meeting').length; } return out; }
+    const feed = {
+      on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() {
+        if (timer) return; clock.last = performance.now();
+        timer = setInterval(() => {
+          const n = performance.now(), dt = (n - clock.last) / 1000 * clock.speed; clock.last = n; clock.min += dt / 60;
+          if (focus.state === 'running') { focus.left = Math.max(0, focus.left - dt); if (focus.left === 0) feed.command('focusdone'); }
+          if (r() < 0.004 * clock.speed && later.length) { const m = { ...later.shift(), id: `m${Date.now()}`, t: 0 }; if (focus.state === 'running') { focus.held++; m.held = true; } mail.unshift(m); }
+          feed.emit();
+        }, 250);
+      },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a = {}) {
+        const t = tasks.find((x) => x.id === a.id);
+        if (cmd === 'select') sel = a.date;
+        if (cmd === 'speed') clock.speed = a.speed;
+        if (cmd === 'move') { const e = dayEvents(sel).find((x) => x.id === a.id); if (e) { e.start = a.start; if (a.dur) e.dur = a.dur; dayEvents(sel).sort((x, y) => x.start - y.start); } }
+        if (cmd === 'propose') { dayEvents(clock.day).push({ id: `p${Date.now()}`, title: 'Team sync (proposed)', start: a.start, dur: 30, kind: 'meeting', proposed: true, people: team.slice(1).map((p) => p.name) }); dayEvents(clock.day).sort((x, y) => x.start - y.start); }
+        if (cmd === 'toggle' && t) { t.complete = a.complete; const c = board.find((b) => b.task === t.id); if (c) c.col = t.complete ? 'done' : 'doing'; }
+        if (cmd === 'add') tasks.push({ id: Math.max(...tasks.map((x) => x.id)) + 1, title: a.title, custom: true, project: a.project || 'atlas', est: 1, done: 0, complete: false });
+        if (cmd === 'focustask' && t) { focus.task = t.id; }
+        if (cmd === 'focus') { if (a.action === 'start') { focus.state = 'running'; if (a.minutes) focus.total = focus.left = a.minutes * 60; } if (a.action === 'pause') focus.state = 'paused'; if (a.action === 'reset') { focus.state = 'idle'; focus.left = focus.total; } if (a.action === 'set') { focus.total = focus.left = a.minutes * 60; } }
+        if (cmd === 'focusdone') { focus.state = 'done'; const ft = tasks.find((x) => x.id === focus.task); if (ft) { ft.done++; hours[dow][ft.project] = +(hours[dow][ft.project] + focus.total / 3600).toFixed(2); } mail.forEach((m) => delete m.held); focus.held = 0; setTimeout(() => { focus.state = 'idle'; focus.left = focus.total; feed.emit(); }, 6000); }
+        if (cmd === 'card') { const c = board.find((b) => b.id === a.id); if (c) { c.col = a.col; const tk = tasks.find((x) => x.id === c.task); if (tk) tk.complete = a.col === 'done'; } }
+        if (cmd === 'mail') { const i = mail.findIndex((m) => m.id === a.id); if (i >= 0) { const [m] = mail.splice(i, 1); if (a.action === 'snooze') setTimeout(() => { mail.push({ ...m, t: 0, snoozed: true }); feed.emit(); }, 20000 / clock.speed); } if (!mail.length) { const h = habits.find((x) => x.name === 'Inbox zero'); h.days[habitDays - 1] = true; } }
+        if (cmd === 'habit') { habits[a.index].days[habitDays - 1] = a.value; }
+        feed.emit();
+      },
+    };
+    document.addEventListener('widget-language-change', () => feed.emit());
+    return feed;
+  }
+  const wire = {
+    'pr-focus': (el, f) => { f.on((s) => { const t = s.tasks.find((x) => x.id === s.focus.task); el.set({ total: s.focus.total, left: s.focus.left, state: s.focus.state, task: t ? t.title : '', project: t ? t.project : '', held: s.focus.held }); }); el.addEventListener('control', (e) => f.command('focus', e.detail)); },
+    'pr-agenda': (el, f) => { f.on((s) => el.set({ events: s.events, now: s.selected === s.clock.day ? s.clock.min : null, date: s.selected })); el.addEventListener('move', (e) => f.command('move', e.detail)); },
+    'pr-month': (el, f) => { f.on((s) => el.set({ selected: s.selected, today: s.clock.day, busy: s.busy })); el.addEventListener('select', (e) => f.command('select', e.detail)); },
+    'pr-meeting': (el, f) => f.on((s) => { const nx = s.todayEvents.filter((e) => e.kind === 'meeting' && e.start + e.dur > s.clock.min)[0]; el.set({ meeting: nx || null, now: s.clock.min }); }),
+    'pr-tasks': (el, f) => { f.on((s) => el.set({ tasks: s.tasks, current: s.focus.task, running: s.focus.state === 'running' })); el.addEventListener('toggle', (e) => f.command('toggle', e.detail)); el.addEventListener('add', (e) => f.command('add', e.detail)); el.addEventListener('focustask', (e) => f.command('focustask', e.detail)); },
+    'pr-board': (el, f) => { f.on((s) => el.set({ cards: s.board })); el.addEventListener('cardmove', (e) => f.command('card', e.detail)); },
+    'pr-inbox': (el, f) => { f.on((s) => el.set({ mail: s.mail, focus: s.focus.state === 'running' })); el.addEventListener('triage', (e) => f.command('mail', e.detail)); },
+    'pr-habits': (el, f) => { f.on((s) => el.set({ habits: s.habits })); el.addEventListener('habit', (e) => f.command('habit', e.detail)); },
+    'pr-hours': (el, f) => f.on((s) => el.set({ week: s.hours, today: (new Date(s.clock.day).getDay() + 6) % 7 })),
+    'pr-zones': (el, f) => { f.on((s) => el.set({ team: s.team, now: s.clock.min, live: s.clock.live })); el.addEventListener('propose', (e) => f.command('propose', e.detail)); },
+  };
+  window.DEMO = { createFeed, wire, clock };
+})();
+
+</script><script>
+/* Collection 11 · Productivity — composition wiring. One workspace model: the calendar picks the agenda's day; dragging a
+ * meeting changes the "next meeting" countdown; Tasks chooses what the timer focuses on; a running session holds new mail;
+ * a finished session adds a dot to the task and hours to the sheet; ticking a task moves its card to Done (and back);
+ * clicking the shared window in Team hours proposes a sync on today's agenda; clearing the inbox ticks the habit. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  const clk = $('#clk'), cs = $('#cs'), ff = $('#ff');
+  feed.on((s) => { const m = s.clock.min; clk.textContent = `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; cs.textContent = s.clock.live ? ProArt.t('live local time', '当地时间') : ProArt.t('demo clock — outside working hours here', '演示时钟 · 当前为非工作时段'); });
+  ff.onclick = () => { const on = ff.getAttribute('aria-pressed') !== 'true'; ff.setAttribute('aria-pressed', String(on)); feed.command('speed', { speed: on ? 60 : 1 }); };
+  const gallery = $('.gallery-link');
+  const linkToGallery = () => {
+    if (WidgetI18n.embedded) return;
+    if (location.protocol === 'blob:') {
+      gallery.href = '#';
+      gallery.onclick = event => { event.preventDefault(); window.close(); };
+      return;
+    }
+    const url = new URL('../widgets.html', location.href);
+    url.searchParams.set('lang', ProArt.locale);
+    url.hash = '11-productivity';
+    gallery.href = url.href;
+  };
+  linkToGallery();
+  document.addEventListener('widget-language-change', linkToGallery);
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>System &amp; Hardware Monitoring</title>
+
+<style>
+/* Collection 10 · System — printed-circuit tokens. Widgets read --sy-*; override any to re-theme (e.g. a red or black soldermask). */
+:root{
+  --sy-mask:#0e3b36; --sy-mask-2:#0b2f2b; --sy-gold:#d6aa55; --sy-silk:#e8efe9;
+  --sy-ok:#4be38c; --sy-warn:#ffb02e; --sy-err:#ff5a4a; --sy-info:#5cc8ff;
+  --sy-font:Monaco,"PT Mono",Menlo,Consolas,monospace;
+  --play-bg:#2b3236; --play-fg:#e8efe9; --art-bg:#0e3b36;
+}
+
+/* Collection 10 · System — boards laid out on a grey-blue anti-static bench mat. */
+html{background:#2b3236}
+body{margin:0;min-height:100vh;color:#e8efe9;font-family:var(--sy-font);
+  background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/25px 25px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/25px 25px,radial-gradient(140% 90% at 50% 0%,#353d42,#262c30)}
+.bench{max-width:1460px;margin:0 auto;padding:26px clamp(14px,2.8vw,44px) 56px}
+.top{display:flex;align-items:center;gap:18px;margin:0 0 18px;font:400 11px/1.2 var(--sy-font);color:rgba(232,239,233,.6);flex-wrap:wrap}
+.top h1{margin:0;font:400 15px/1 var(--sy-font);letter-spacing:.22em;text-transform:uppercase;color:#e8efe9}
+.top .snap{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e6e9eb,#8c9499);box-shadow:0 0 0 3px #1c2226}
+.top .tag{border:1px solid rgba(232,239,233,.3);padding:3px 6px;border-radius:3px}
+.top .tag b{color:#d6aa55;font-weight:400}
+.top .sp{flex:1}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;grid-template-rows:300px 300px 330px 380px;
+  grid-template-areas:
+   "cp cp cp cp cp cp gp gp gp me me me"
+   "cp cp cp cp cp cp st st st ne ne ne"
+   "fa fa fa th th th pw pw pw dg dg dg"
+   "pr pr pr pr pr pr sv sv sv sv sv sv"}
+.bento>*{min-width:0;min-height:0}
+sy-cpu{grid-area:cp}sy-gpu{grid-area:gp}sy-memory{grid-area:me}sy-storage{grid-area:st}sy-network{grid-area:ne}sy-fan{grid-area:fa}sy-thermal{grid-area:th}sy-power{grid-area:pw}sy-diag{grid-area:dg}sy-procs{grid-area:pr}sy-servers{grid-area:sv}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:520px 300px 300px 330px 330px 380px 380px;
+    grid-template-areas:"cp cp cp cp cp cp" "gp gp gp me me me" "st st st ne ne ne" "fa fa fa th th th" "pw pw pw dg dg dg" "pr pr pr pr pr pr" "sv sv sv sv sv sv"}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  sy-cpu{height:460px}sy-gpu{height:280px}sy-memory{height:300px}sy-storage{height:300px}sy-network{height:280px}sy-fan{height:300px}sy-thermal{height:320px}sy-power{height:300px}sy-diag{height:320px}sy-procs{height:400px}sy-servers{height:380px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="System &amp; Hardware Monitoring" data-zh-document-title="系统监控">
+<div class="bench">
+  <header class="top"><span class="snap" aria-hidden="true"></span><h1>Workstation · bench</h1><span class="tag">host <b>ws-07</b></span><span class="sp"></span>
+    <span class="tag" title="Marked REAL in each widget: core count, frame timing, JS heap, origin storage, connection, timer and scheduling tests"><b>REAL</b> browser measurements</span>
+    <span class="tag" title="Per-core load, temperatures, fans, rails, processes and servers come from a local simulation">everything else <b>simulated</b></span></header>
+  <main class="bento">
+    <sy-cpu></sy-cpu><sy-gpu></sy-gpu><sy-memory></sy-memory><sy-storage></sy-storage><sy-network></sy-network>
+    <sy-fan></sy-fan><sy-thermal></sy-thermal><sy-power></sy-power><sy-diag></sy-diag><sy-procs></sy-procs><sy-servers></sy-servers>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Workstation · bench": "工作站 · 监测台", "host": "主机", "REAL": "实测", "browser measurements": "浏览器测量值", "everything else": "其余数据", "simulated": "模拟", "Marked REAL in each widget: core count, frame timing, JS heap, origin storage, connection, timer and scheduling tests": "各组件的「实测」指标包括核心数、帧时间、JS 堆、站点存储、网络连接、计时器与调度测试", "Per-core load, temperatures, fans, rails, processes and servers come from a local simulation": "各核心负载、温度、风扇、电源、进程和服务器均为本地模拟", "Memory {0:n} of {1:n} gigabytes used": "内存已用 {0} GB，共 {1} GB", "CPU package": "CPU 封装", "{0:n} CORES · DETECTED": "检测到 {0} 个核心", "{0:n} CORES": "{0} 个核心", "shared": "共享", "Utilisation": "利用率", "Package": "封装温度", "Clock": "频率", "Power": "功耗", "CPU {0:n} percent across {1:n} cores, {2:n} degrees": "CPU 利用率 {0}%，{1} 个核心，温度 {2} 度", "frames": "帧监测", "FRAMES · REAL": "帧数据 · 实测", "Avg FPS": "平均帧率", "1% low": "1% 低帧", "frame time · last {0:n} frames": "帧时间 · 最近 {0} 帧", "— {0:n} ms budget": "— {0} 毫秒上限", "Frame time chart": "帧时间图", "Memory": "内存", "used": "已用", "cached": "缓存", "free": "空闲", "this page’s JS heap": "本页 JS 堆", "of {0:n} GB": "总计 {0} GB", "JS heap not exposed by this browser": "当前浏览器未公开 JS 堆数据", "Storage": "存储", "Read": "读取", "Write": "写入", "this site": "本站", "/ {0:n} GB quota": "/ {0} GB 配额", "Origin storage estimate unavailable here": "无法获取当前站点的估算存储用量", "Network": "网络", "link up": "连接正常", "link down": "连接断开", "▼ Down": "▼ 下载", "▲ Up": "▲ 上传", "Peak ▼": "峰值 ▼", "link": "连接", "Download {0:n}, upload {1:n} megabits per second": "下载 {0} Mbps，上传 {1} Mbps", "Connection details not exposed by this browser": "当前浏览器未公开连接详情", "Cooling": "散热", "Speed": "转速", "silent": "静音", "balanced": "均衡", "performance": "性能", "Board thermals": "主板温度", "hotspot {0:n}°C": "热点 {0}°C", "AIRFLOW →": "气流 →", "Board heat map": "主板热力图", "η {0:n}% · loss {1:n} W": "效率 {0}% · 损耗 {1} W", "at the wall": "插座侧功率", "≈ €{0:n} / hour": "约 €{0} / 小时", "FANS": "风扇", "BOARD": "主板", "wall power · last {0:n} s": "插座功率 · 最近 {0} 秒", "min {0:n} · max {1:n} W": "最低 {0} · 最高 {1} W", "Diagnostics": "诊断", "idle": "待机", "Ready. Two tests run for real in this browser.": "就绪。两项测试会在当前浏览器实际运行。", "▶ Run self-test": "▶ 运行自检", "▶ Run again": "▶ 再次运行", "done · {0:n}/{1:n} pass": "已完成 · {0}/{1} 项通过", "Main-thread latency p95": "主线程延迟 P95", "Memory march": "内存读写遍历测试", "memory march · {0:n}/{1:n} banks": "内存遍历 · {0}/{1} 个存储体", "memtest: march C− …": "内存测试：March C− …", "NVMe seq. read": "NVMe 顺序读取", "nvme seq read · {0:n} MB/s": "NVMe 顺序读取 · {0} MB/s", "nvme: sequential read 1 GiB …": "NVMe：顺序读取 1 GiB …", "scheduling latency p95 · {0:n} ms": "调度延迟 P95 · {0} 毫秒", "Timer resolution": "计时器分辨率", "timer resolution · {0:n} µs": "计时器分辨率 · {0} 微秒", "PASS": "通过", "NOTE": "说明", "Processes": "进程", "{0:n} running": "{0} 个运行中", "NAME": "名称", "MEM": "内存", "cargo build": "Cargo 构建", "photo export": "照片导出", "browser": "浏览器", "renderer": "渲染进程", "dev-server": "开发服务器", "Spotlight indexer": "Spotlight 索引", "backup agent": "备份服务", "Select a process to manage it": "选择要管理的进程", "End process": "结束进程", "End…": "结束…", "End {0}? Unsaved work may be lost.": "结束 {0}？未保存的工作可能丢失。", "{0} is a system process — locked": "{0} 是系统进程，无法结束", "Rack · eu-west": "机架 · 欧洲西部", "{0:n}/{1:n} healthy": "{0}/{1} 台正常", "web": "网页服务", "db-primary": "主数据库", "db-replica": "副本数据库", "cache": "缓存", "queue": "队列", "All nodes nominal": "全部节点正常", "{0} needs attention": "{0} 需要检查", "{0} {1} ok": "{0} {1} 正常", "Restart": "重启", "rebooting…": "正在重启…", "replication lag above 2 s": "复制延迟超过 2 秒", "api": "接口服务", "{0} · {1} · CPU {2:n}% {3}": "{0} · {1} · CPU {2}% {3}", "{0} · {1:n}% CPU": "{0} · CPU {1}%"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 10 · System — printed-circuit-board material kit.
+ * Soldermask (teal, glass-fibre weave texture), ENIG gold pads/traces,
+ * white silkscreen with reference designators, SMD LEDs, and component
+ * drawings: DIMM module, M.2 SSD. Heat colour ramp shared by thermal views.
+ */
+(function () {
+  const MASK = '#0e3b36', MASK2 = '#0b2f2b', GOLD = '#d6aa55', SILK = '#e8efe9';
+  const WEAVE = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="M0 2h8M0 6h8" stroke="#000" stroke-opacity=".06"/><path d="M2 0v8M6 0v8" stroke="#fff" stroke-opacity=".025"/></svg>')}")`;
+  const TRACES = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><g fill="none" stroke="#1a5a52" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M0 30h60l20 20h80l20-20h60"/><path d="M0 120h40l30-30h50"/><path d="M240 100h-50l-20 20H90"/><path d="M130 0v20l20 20v40"/></g><g fill="#174f48"><circle cx="60" cy="30" r="3"/><circle cx="120" cy="90" r="3"/><circle cx="150" cy="80" r="3"/><circle cx="90" cy="120" r="3"/></g></svg>')}")`;
+  /** heat ramp 0..1 → colour (cool blue → green → amber → red) */
+  function heat(k) { const S = [[0, [40, 90, 160]], [0.35, [40, 170, 120]], [0.65, [240, 180, 40]], [0.85, [235, 100, 40]], [1, [210, 40, 50]]]; k = BW.clamp(k); let i = 0; while (i < S.length - 2 && S[i + 1][0] < k) i++; const [a, ca] = S[i], [b, cb] = S[i + 1], u = (k - a) / (b - a); return `rgb(${ca.map((v, j) => Math.round(v + (cb[j] - v) * u)).join(',')})`; }
+  /** DIMM stick (front), 8 DRAM packages whose fill shows usage. viewBox 0 0 300 70 */
+  function dimm(fill = 0.5, label = 'DIMM_A1') {
+    let g = `<rect x="2" y="6" width="296" height="52" rx="3" fill="#1d6a4e" stroke="#0a3a2a"/><rect x="2" y="6" width="296" height="6" fill="#2a7d5e"/>`;
+    for (let i = 0; i < 8; i++) { const x = 14 + i * 35 + (i > 3 ? 8 : 0), on = BW.clamp(fill * 8 - i); g += `<rect x="${x}" y="17" width="28" height="26" rx="1.5" fill="#15181b" stroke="#000"/><rect x="${x + 2}" y="${19 + 22 * (1 - on)}" width="24" height="${22 * on}" fill="${GOLD}" opacity="${0.18 + 0.5 * on}"/><text x="${x + 14}" y="35" text-anchor="middle" style="font:6px Monaco,monospace;fill:#7f8a86">D${i}</text>`; }
+    for (let i = 0; i < 70; i++) { const x = 8 + i * 4.1 + (i > 34 ? 6 : 0); g += `<rect x="${x.toFixed(1)}" y="50" width="2.6" height="12" fill="${GOLD}"/>`; }
+    g += `<rect x="146" y="50" width="8" height="14" fill="#0b2f2b"/><text x="292" y="14.5" text-anchor="end" style="font:6px Monaco,monospace;fill:${SILK};opacity:.8">${label}</text>`;
+    return g;
+  }
+  /** M.2 2280 SSD top view. viewBox 0 0 300 80 */
+  function m2(used = 0.5, active = 0) {
+    let g = `<path d="M8 10h270a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H8z" fill="#123d38" stroke="#061e1b"/><circle cx="278" cy="40" r="7" fill="none" stroke="${GOLD}" stroke-width="2.5"/>`;
+    for (let i = 0; i < 9; i++) g += `<rect x="${-2 + i * 4.2}" y="16" width="3" height="48" fill="${GOLD}"/>`;
+    g += `<rect x="18" y="12" width="5" height="56" fill="#061e1b"/>`;
+    g += `<rect x="46" y="20" width="44" height="40" rx="2" fill="#1b1e21"/><text x="68" y="44" text-anchor="middle" style="font:7px Monaco,monospace;fill:#8a9590">CTRL</text><circle cx="84" cy="26" r="2.4" fill="${active > 0.05 ? '#4be38c' : '#1f4b3f'}" ${active > 0.05 ? 'style="filter:drop-shadow(0 0 3px #4be38c)"' : ''}/>`;
+    [104, 158, 212].forEach((x, i) => { const on = BW.clamp(used * 3 - i); g += `<rect x="${x}" y="18" width="46" height="44" rx="2" fill="#16191c"/><rect x="${x + 3}" y="${21 + 38 * (1 - on)}" width="40" height="${38 * on}" fill="${GOLD}" opacity="${0.15 + 0.45 * on}"/><text x="${x + 23}" y="44" text-anchor="middle" style="font:7px Monaco,monospace;fill:#8a9590">NAND${i}</text>`; });
+    return g;
+  }
+  const CSS = `
+:host{--mask:var(--sy-mask,${MASK});--mask2:var(--sy-mask-2,${MASK2});--gold:var(--sy-gold,${GOLD});--silk:var(--sy-silk,${SILK});--silk2:var(--sy-silk-2,rgba(232,239,233,.62));--silk3:var(--sy-silk-3,rgba(232,239,233,.36));
+  --ok:var(--sy-ok,#4be38c);--warn:var(--sy-warn,#ffb02e);--err:var(--sy-err,#ff5a4a);--info:var(--sy-info,#5cc8ff);--f:var(--sy-font,Monaco,"PT Mono",Menlo,monospace);
+  color:var(--silk);font:400 11.5px/1.35 var(--f);--bw-state-bg:rgba(9,40,36,.9);--bw-state-fg:var(--silk);--bw-focus:var(--gold);--bw-state-font:var(--f);--bw-state-radius:6px}
+.bw-surface{border-radius:10px;padding:15px 17px;display:flex;flex-direction:column;overflow:hidden;
+  background:${TRACES},${WEAVE},radial-gradient(120% 90% at 20% 0%,#134a43,var(--mask) 55%,var(--mask2));
+  box-shadow:inset 0 0 0 1px rgba(214,170,85,.35),inset 0 0 0 4px var(--mask2),inset 0 0 0 5px rgba(232,239,233,.12),0 18px 32px -20px rgba(0,0,0,.8)}
+.hole{position:absolute;width:12px;height:12px;border-radius:50%;background:#0a0d0c;box-shadow:0 0 0 3px var(--gold),0 0 0 4px rgba(0,0,0,.3);z-index:3;pointer-events:none}
+.hd{display:flex;align-items:center;gap:8px;flex:none;padding:0 14px}
+.hd .rd{font:400 10px/1 var(--f);color:var(--gold);border:1px solid var(--silk3);padding:2px 4px}
+.hd .t{font:400 11.5px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--silk)}
+.hd .sp{flex:1}
+.hd .m{font:400 10.5px/1 var(--f);color:var(--silk2)}
+.v{font-family:var(--f);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.u{font-size:.45em;color:var(--silk2);margin-left:.15em;letter-spacing:0}
+.lab{font:400 9.5px/1 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--silk2)}
+.led{display:inline-block;width:7px;height:7px;border-radius:1.5px;background:#1f4b3f;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
+.led.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}.led.w{background:var(--warn);box-shadow:0 0 6px var(--warn)}.led.e{background:var(--err);box-shadow:0 0 6px var(--err)}.led.i{background:var(--info);box-shadow:0 0 6px var(--info)}
+.real{font:400 9px/1 var(--f);letter-spacing:.1em;color:var(--mask);background:var(--gold);padding:2px 4px 1px;border-radius:2px}
+.sw{display:inline-flex;border:1px solid var(--silk3);border-radius:4px;overflow:hidden}
+.sw button{font:400 10px/1 var(--f);letter-spacing:.08em;padding:5px 8px;color:var(--silk2)}
+.sw button[aria-pressed=true]{background:var(--gold);color:var(--mask)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:4px;font:400 10.5px/1 var(--f);letter-spacing:.08em;color:var(--silk);box-shadow:inset 0 0 0 1px var(--silk3)}
+.btn:hover{box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+`;
+  const holes = () => `<i class="hole" style="left:7px;top:7px"></i><i class="hole" style="right:7px;top:7px"></i>`;
+  window.SysArt = { MASK, GOLD, SILK, heat, dimm, m2, CSS, holes };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-cpu",
+  "name": "CPU Package",
+  "category": "Gauges & meters",
+  "summary": "The processor as a die shot: a silicon die on its package substrate with decoupling capacitors, one tile per logical core (count read from this browser) with drawn cache and execution blocks, the shared L3 band, memory controller and I/O. Each core glows with its live load; below, per-core bars, package temperature, clock and power. Hover a core for its numbers.",
+  "preview": [720, 560],
+  "props": {
+    "cores": {"type": "number", "desc": "Logical cores"},
+    "load": {"type": "number[]", "desc": "Per-core utilisation 0–1"},
+    "temp": {"type": "number", "desc": "Package °C"},
+    "freq": {"type": "number", "desc": "Average GHz"},
+    "power": {"type": "number", "desc": "Package W"},
+    "realCores": {"type": "boolean", "desc": "Core count is measured (shows a badge)"}
+  },
+  "events": {"coreselect": "{core, load}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<sy-cpu></sy-cpu>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class CPU extends BW.Widget {
+    static tag = 'sy-cpu';
+    static defaults = { cores: 8, load: [], temp: 45, freq: 3.2, power: 20, realCores: false };
+    static styles = A.CSS + `
+.die{flex:1;min-height:0;position:relative;margin-top:10px}
+.die svg{position:absolute;inset:0;width:100%;height:100%}
+.core{cursor:pointer}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.k .v{font-size:24px;line-height:1.05}.nar .k{grid-template-columns:repeat(2,1fr);gap:6px 10px}.nar .k .v{font-size:20px}
+.bars{display:grid;gap:3px;height:46px;margin-top:10px;align-items:end}
+.bars div{position:relative;height:100%;background:rgba(232,239,233,.07);border-radius:2px;overflow:hidden}
+.bars i{position:absolute;left:0;right:0;bottom:0;border-radius:2px;transition:height .45s cubic-bezier(.2,.8,.2,1),background .45s}
+.bars span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:400 8px/1 var(--f);color:var(--mask);mix-blend-mode:normal}
+.tip{position:absolute;pointer-events:none;background:var(--silk);color:var(--mask);font:400 10.5px/1.3 var(--f);padding:5px 7px;border-radius:3px;opacity:0;transition:opacity .15s;white-space:nowrap}
+`;
+    build() {
+      this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">U1</span><span class="t">CPU package</span><span class="sp"></span><span class="real ct"></span></div>
+        <div class="die"><svg role="img"></svg><div class="tip"></div></div>
+        <div class="bars" aria-hidden="true"></div>
+        <div class="k"><div><span class="lab">Utilisation</span><div class="v ut"></div></div><div><span class="lab">Package</span><div class="v tp"></div></div><div><span class="lab">Clock</span><div class="v fq"></div></div><div><span class="lab">Power</span><div class="v pw"></div></div></div>`;
+      this.update(['cores']);
+    }
+    resized(w) { this.surface.classList.toggle('nar', w < 460); this.layout(); this.update(['load']); }
+    layout() {
+      const p = this.props, svg = this.$('svg'), w = svg.clientWidth || 600, h = svg.clientHeight || 300;
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const n = p.cores, rows = 2, per = Math.ceil(n / rows), pad = 18;
+      const pkg = { x: pad, y: 6, w: w - pad * 2, h: h - 12 };
+      const die = { x: pkg.x + pkg.w * 0.12, y: pkg.y + pkg.h * 0.14, w: pkg.w * 0.76, h: pkg.h * 0.72 };
+      const l3h = die.h * 0.16, coreH = (die.h - l3h - 18) / 2, ioW = die.w * 0.13, coreW = (die.w - ioW - 14 - (per - 1) * 4) / per;
+      this.geom = { pkg, die, coreW, coreH, l3h, ioW, per };
+      let g = `<defs><linearGradient id="si" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f4a"/><stop offset=".45" stop-color="#22262e"/><stop offset=".55" stop-color="#2b2f3a"/><stop offset="1" stop-color="#1a1d24"/></linearGradient>
+        <linearGradient id="irid" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#7b5cff" stop-opacity=".12"/><stop offset=".4" stop-color="#36e0c0" stop-opacity=".08"/><stop offset=".7" stop-color="#ffc26b" stop-opacity=".1"/><stop offset="1" stop-color="#ff6b9d" stop-opacity=".06"/></linearGradient>
+        <pattern id="sram" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#2a2e37"/><rect width="2" height="2" fill="#343946"/></pattern></defs>`;
+      g += `<rect x="${pkg.x}" y="${pkg.y}" width="${pkg.w}" height="${pkg.h}" rx="10" fill="#2b5a3f" stroke="${A.GOLD}" stroke-opacity=".5"/>`;
+      for (let i = 0; i < 18; i++) { const x = pkg.x + 14 + i * ((pkg.w - 40) / 17); g += `<rect x="${x}" y="${pkg.y + 8}" width="10" height="6" rx="1" fill="#b98a4a"/><rect x="${x + 3}" y="${pkg.y + 8}" width="4" height="6" fill="#ddd2bd"/><rect x="${x}" y="${pkg.y + pkg.h - 14}" width="10" height="6" rx="1" fill="#b98a4a"/><rect x="${x + 3}" y="${pkg.y + pkg.h - 14}" width="4" height="6" fill="#ddd2bd"/>`; }
+      g += `<text x="${pkg.x + 12}" y="${pkg.y + pkg.h - 20}" style="font:9px Monaco,monospace;fill:${A.SILK};opacity:.7">◢ ${n}C · LGA</text>`;
+      g += `<rect x="${die.x - 3}" y="${die.y - 3}" width="${die.w + 6}" height="${die.h + 6}" rx="3" fill="#0d0f12"/><rect x="${die.x}" y="${die.y}" width="${die.w}" height="${die.h}" fill="url(#si)"/>`;
+      // I/O + memory controller strip on the right
+      const iox = die.x + die.w - ioW - 4;
+      g += `<rect x="${iox}" y="${die.y + 4}" width="${ioW}" height="${die.h - 8}" fill="#2a2e37"/>`;
+      for (let y = die.y + 10; y < die.y + die.h - 8; y += 7) g += `<rect x="${iox + 4}" y="${y}" width="${ioW - 8}" height="3" fill="#3a4050"/>`;
+      g += `<text x="${iox + ioW / 2}" y="${die.y + die.h / 2}" text-anchor="middle" style="font:8px Monaco,monospace;fill:#8a93a6" transform="rotate(-90 ${iox + ioW / 2} ${die.y + die.h / 2})">IMC · PCIe · I/O</text>`;
+      // L3 band
+      const l3y = die.y + 6 + coreH + 3;
+      g += `<rect x="${die.x + 6}" y="${l3y}" width="${iox - die.x - 10}" height="${l3h}" fill="url(#sram)"/><text x="${die.x + 12}" y="${l3y + l3h / 2 + 3}" style="font:8px Monaco,monospace;fill:#9aa3b6">L3 · shared</text>`;
+      g += `<g class="cores">`;
+      for (let c = 0; c < n; c++) {
+        const r = Math.floor(c / per), col = c % per, x = die.x + 6 + col * (coreW + 4), y = r === 0 ? die.y + 6 : l3y + l3h + 3;
+        g += `<g class="core" data-c="${c}"><rect x="${x}" y="${y}" width="${coreW}" height="${coreH}" fill="#2c303a" stroke="#454b5a" stroke-width=".6"/>
+          <rect x="${x + 3}" y="${y + (r ? coreH - coreH * 0.32 - 3 : 3)}" width="${coreW - 6}" height="${coreH * 0.32}" fill="url(#sram)"/>
+          <rect x="${x + 3}" y="${y + (r ? 3 : coreH * 0.32 + 6)}" width="${coreW * 0.45}" height="${coreH * 0.5}" fill="#363b48"/><rect x="${x + coreW * 0.52}" y="${y + (r ? 3 : coreH * 0.32 + 6)}" width="${coreW * 0.4}" height="${coreH * 0.22}" fill="#3d4352"/><rect x="${x + coreW * 0.52}" y="${y + (r ? 3 + coreH * 0.26 : coreH * 0.6 + 6)}" width="${coreW * 0.4}" height="${coreH * 0.22}" fill="#323744"/>
+          <rect class="hl" x="${x}" y="${y}" width="${coreW}" height="${coreH}" fill="transparent"/><text x="${x + 4}" y="${y + (r ? coreH - 5 : 11)}" style="font:8px Monaco,monospace;fill:#c9d1e0">C${c}</text></g>`;
+      }
+      g += `</g><rect x="${die.x}" y="${die.y}" width="${die.w}" height="${die.h}" fill="url(#irid)" pointer-events="none"/>`;
+      svg.innerHTML = g;
+      svg.querySelectorAll('.core').forEach((el) => {
+        el.addEventListener('pointerenter', (e) => { const c = +el.dataset.c, tip = this.$('.tip'); tip.textContent = `C${c} · ${Math.round((this.props.load[c] || 0) * 100)}%`; const r = el.getBoundingClientRect(), d = this.$('.die').getBoundingClientRect(); tip.style.left = `${r.left - d.left}px`; tip.style.top = `${r.top - d.top - 24}px`; tip.style.opacity = 1; this.emit('coreselect', { core: c, load: this.props.load[c] || 0 }); });
+        el.addEventListener('pointerleave', () => (this.$('.tip').style.opacity = 0));
+      });
+      this.$('.bars').style.gridTemplateColumns = `repeat(${n},1fr)`;
+      this.$('.bars').innerHTML = [...Array(n)].map((_, c) => `<div><i></i><span>${c}</span></div>`).join('');
+    }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('cores') || !this.geom) this.layout();
+      const util = p.load.length ? p.load.reduce((a, b) => a + b, 0) / p.load.length : 0;
+      this.$$('.core .hl').forEach((r, c) => { const l = p.load[c] || 0; r.setAttribute('fill', A.heat(l)); r.setAttribute('fill-opacity', (0.1 + l * 0.5).toFixed(2)); });
+      this.$$('.bars i').forEach((b, c) => { const l = p.load[c] || 0; b.style.height = `${Math.max(4, l * 100)}%`; b.style.background = A.heat(l); });
+      this.$('.ut').innerHTML = `${Math.round(util * 100)}<span class="u">%</span>`; this.$('.tp').innerHTML = `${p.temp.toFixed(0)}<span class="u">°C</span>`;
+      this.$('.tp').style.color = p.temp > 90 ? 'var(--err)' : p.temp > 80 ? 'var(--warn)' : '';
+      this.$('.fq').innerHTML = `${p.freq.toFixed(2)}<span class="u">GHz</span>`; this.$('.pw').innerHTML = `${p.power.toFixed(0)}<span class="u">W</span>`;
+      this.$('.ct').textContent = p.realCores ? `${p.cores} CORES · DETECTED` : `${p.cores} CORES`;
+      this.$('svg').setAttribute('aria-label', `CPU ${Math.round(util * 100)} percent across ${p.cores} cores, ${p.temp.toFixed(0)} degrees`);
+    }
+  }
+  BW.define(CPU);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-gpu",
+  "name": "GPU & Frame Timing",
+  "category": "Time series",
+  "summary": "GPU utilisation and VRAM, plus a frame-time trace measured for real from this page’s own render loop: each frame’s duration as a bar against the 16.7 ms budget, dropped frames flagged, with 1 % low and average FPS. Shows instantly when the page — or your machine — stutters.",
+  "preview": [440, 300],
+  "props": {
+    "util": {"type": "number", "desc": "GPU utilisation 0–1 (simulated)"},
+    "vram": {"type": "number", "desc": "VRAM used 0–1 (simulated)"},
+    "vramTotal": {"type": "number", "desc": "GB"}
+  },
+  "events": {"jank": "{ms} — a frame over 50 ms was observed"},
+  "states": ["loading", "error"],
+  "usage": "<sy-gpu></sy-gpu>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class GPU extends BW.Widget {
+    static tag = 'sy-gpu';
+    static defaults = { util: 0.3, vram: 0.4, vramTotal: 16 };
+    static styles = A.CSS + `.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.k .v{font-size:20px}.ch{flex:1;min-height:0;position:relative;margin-top:10px}.ch canvas{position:absolute;inset:0;width:100%;height:100%}.lg{display:flex;justify-content:space-between;margin-top:4px;font:400 9.5px/1 var(--f);color:var(--silk3)}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">U7</span><span class="t">GPU · frames</span><span class="sp"></span><span class="real">FRAMES · REAL</span></div><div class="k"><div><span class="lab">GPU</span><div class="v gu"></div></div><div><span class="lab">VRAM</span><div class="v vr"></div></div><div><span class="lab">Avg FPS</span><div class="v fp"></div></div><div><span class="lab">1% low</span><div class="v lo"></div></div></div><div class="ch"><canvas role="img" aria-label="Frame time chart"></canvas></div><div class="lg"><span>frame time · last 240 frames</span><span>— 16.7 ms budget</span></div>`; this.ft = []; this.lastT = null; this.update(); }
+    update() { const p = this.props; this.$('.gu').innerHTML = `${Math.round(p.util * 100)}<span class="u">%</span>`; this.$('.vr').innerHTML = `${(p.vram * p.vramTotal).toFixed(1)}<span class="u">GB</span>`; }
+    tick(t, dt) {
+      const now = performance.now(); if (this.lastT != null) { const d = now - this.lastT; this.ft.push(d); if (this.ft.length > 240) this.ft.shift(); if (d > 50) this.emit('jank', { ms: Math.round(d) }); } this.lastT = now;
+      if (this.ft.length < 10) return;
+      const avg = this.ft.reduce((a, b) => a + b, 0) / this.ft.length, sorted = [...this.ft].sort((a, b) => b - a), p1 = sorted[Math.max(0, Math.floor(this.ft.length * 0.01))];
+      if (!this._lt || t - this._lt > 0.5) { this._lt = t; this.$('.fp').textContent = (1000 / avg).toFixed(0); this.$('.lo').textContent = (1000 / p1).toFixed(0); }
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h), max = 36, bw = w / 240; ctx.clearRect(0, 0, w, h);
+      const Y = (ms) => h - (Math.min(ms, max) / max) * h;
+      ctx.strokeStyle = 'rgba(232,239,233,.12)'; [8.3, 33.3].forEach((m) => { ctx.beginPath(); ctx.moveTo(0, Y(m)); ctx.lineTo(w, Y(m)); ctx.stroke(); });
+      this.ft.forEach((ms, i) => { ctx.fillStyle = ms > 33 ? '#ff5a4a' : ms > 17.5 ? '#ffb02e' : '#4be38c'; ctx.globalAlpha = ms > 17.5 ? 1 : 0.7; ctx.fillRect(i * bw, Y(ms), Math.max(1, bw - 0.5), h - Y(ms)); });
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#d6aa55'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, Y(16.7)); ctx.lineTo(w, Y(16.7)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '9px Monaco, monospace'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(232,239,233,.8)'; [8.3, 33.3].forEach((m) => { ctx.fillStyle = 'rgba(11,47,43,.8)'; ctx.fillRect(w - 44, Y(m) - 11, 44, 11); ctx.fillStyle = 'rgba(232,239,233,.75)'; ctx.fillText(`${m} ms`, w - 2, Y(m) - 2.5); }); ctx.textAlign = 'left';
+    }
+  }
+  BW.define(GPU);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-memory",
+  "name": "Memory",
+  "category": "Gauges & meters",
+  "summary": "System memory as the actual modules: two DIMMs (dual channel, so both fill together) whose DRAM packages fill with gold as memory is used, a segmented bar for used / cached / free, and — measured for real where the browser exposes it — this page’s JavaScript heap against its limit.",
+  "preview": [440, 300],
+  "props": {
+    "total": {"type": "number", "desc": "MB"},
+    "used": {"type": "number", "desc": "MB in use"},
+    "cached": {"type": "number", "desc": "MB cached/reclaimable"},
+    "heap": {"type": "{used, limit}|null", "desc": "JS heap bytes (real, Chromium)"}
+  },
+  "events": {},
+  "states": ["loading", "error"],
+  "usage": "<sy-memory></sy-memory>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class Memory extends BW.Widget {
+    static tag = 'sy-memory';
+    static defaults = { total: 16384, used: 8000, cached: 2000, heap: null };
+    static styles = A.CSS + `.mods{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px;margin-top:8px}.mods svg{width:100%;height:auto;max-height:46%}.bar{display:flex;height:10px;border-radius:2px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--silk3)}.bar i{display:block;height:100%;transition:flex .6s}.lg{display:flex;gap:12px;margin-top:6px;font:400 10px/1 var(--f);color:var(--silk2)}.lg b{color:var(--silk);font-weight:400}.hp{margin-top:8px;font:400 10.5px/1.3 var(--f);color:var(--silk2)}.hp b{color:var(--gold);font-weight:400}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">J4</span><span class="t">Memory</span><span class="sp"></span><span class="m tt"></span></div><div class="mods"><svg viewBox="0 0 300 66" class="m1" aria-hidden="true"></svg><svg viewBox="0 0 300 66" class="m2" aria-hidden="true"></svg></div><div class="bar"><i class="u1" style="background:var(--gold)"></i><i class="u2" style="background:rgba(214,170,85,.4)"></i><i class="u3" style="background:transparent"></i></div><div class="lg"></div><div class="hp"></div>`; this.update(); }
+    update() {
+      const p = this.props, f = p.used / p.total;
+      this.$('.m1').innerHTML = A.dimm(f, 'DIMM_A1 · 16G'); this.$('.m2').innerHTML = A.dimm(f, 'DIMM_B1 · 16G'); // dual-channel: pages interleave across both sticks
+      this.$('.u1').style.flex = p.used; this.$('.u2').style.flex = p.cached; this.$('.u3').style.flex = Math.max(0, p.total - p.used - p.cached);
+      const g = (mb) => (mb / 1024).toFixed(1);
+      this.$('.tt').textContent = `${g(p.total)} GB DDR5`;
+      this.$('.lg').innerHTML = `<span>used <b>${g(p.used)}</b></span><span>cached <b>${g(p.cached)}</b></span><span>free <b>${g(Math.max(0, p.total - p.used - p.cached))}</b> GB</span>`;
+      this.$('.hp').innerHTML = p.heap ? `<span class="real">REAL</span> this page’s JS heap <b>${(p.heap.used / 1048576).toFixed(1)} MB</b> of ${(p.heap.limit / 1073741824).toFixed(1)} GB` : `<span style="opacity:.6">JS heap not exposed by this browser</span>`;
+      this.setAttribute('aria-label', `Memory ${g(p.used)} of ${g(p.total)} gigabytes used`);
+    }
+  }
+  BW.define(Memory);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-storage",
+  "name": "Storage",
+  "category": "Gauges & meters",
+  "summary": "The NVMe drive as an M.2 card: NAND packages fill with capacity used, the controller’s activity LED flickers with I/O, read and write throughput trace beneath, and — for real — how much this site may store in the browser and has used.",
+  "preview": [440, 300],
+  "props": {
+    "total": {"type": "number", "desc": "GB"},
+    "used": {"type": "number", "desc": "GB"},
+    "read": {"type": "number", "desc": "MB/s"},
+    "write": {"type": "number", "desc": "MB/s"},
+    "origin": {"type": "{usage, quota}|null", "desc": "This origin's storage estimate in bytes (real)"}
+  },
+  "events": {},
+  "states": ["loading", "error"],
+  "usage": "<sy-storage></sy-storage>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class Storage extends BW.Widget {
+    static tag = 'sy-storage';
+    static defaults = { total: 1000, used: 500, read: 0, write: 0, origin: null };
+    static styles = A.CSS + `.card{margin-top:10px}.card svg{width:100%;height:auto}.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.k .v{font-size:19px}.ch{flex:1;min-height:30px;position:relative;margin-top:6px}.ch svg{position:absolute;inset:0;width:100%;height:100%}.og{font:400 10.5px/1.3 var(--f);color:var(--silk2);margin-top:6px}.og b{color:var(--gold);font-weight:400}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">M2_1</span><span class="t">Storage</span><span class="sp"></span><span class="m tt"></span></div><div class="card"><svg viewBox="-4 6 300 66" aria-hidden="true"></svg></div><div class="k"><div><span class="lab">Used</span><div class="v us"></div></div><div><span class="lab">Read</span><div class="v rd2"></div></div><div><span class="lab">Write</span><div class="v wr"></div></div></div><div class="ch"><svg preserveAspectRatio="none" viewBox="0 0 100 30"></svg></div><div class="og"></div>`; this.hr = []; this.hw = []; this.update(); }
+    update() {
+      const p = this.props;
+      this.$('.card svg').innerHTML = A.m2(p.used / p.total, p.read + p.write > 200 ? 1 : 0);
+      this.$('.tt').textContent = `${p.total} GB NVMe`; this.$('.us').innerHTML = `${p.used}<span class="u">GB</span>`;
+      this.$('.rd2').innerHTML = `${p.read.toFixed(0)}<span class="u">MB/s</span>`; this.$('.wr').innerHTML = `${p.write.toFixed(0)}<span class="u">MB/s</span>`;
+      if (!this.hr.length) { this.hr = Array(59).fill(p.read); this.hw = Array(59).fill(p.write); }
+      this.hr.push(p.read); this.hw.push(p.write); if (this.hr.length > 60) { this.hr.shift(); this.hw.shift(); }
+      const mx = Math.max(200, ...this.hr, ...this.hw), line = (a) => a.map((v, i) => `${i ? 'L' : 'M'}${(i / 59) * 100} ${30 - (v / mx) * 28}`).join('');
+      this.$('.ch svg').innerHTML = `<path d="${line(this.hr)}" fill="none" stroke="#5cc8ff" stroke-width="1.3" vector-effect="non-scaling-stroke"/><path d="${line(this.hw)}" fill="none" stroke="#d6aa55" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+      const o = p.origin, mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 2 : 0);
+      this.$('.og').innerHTML = o && o.quota ? `<span class="real">REAL</span> this site <b>${mb(o.usage)} MB</b> / ${(o.quota / 1073741824).toFixed(1)} GB quota` : `<span style="opacity:.6">Origin storage estimate unavailable here</span>`;
+    }
+  }
+  BW.define(Storage);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-network",
+  "name": "Network",
+  "category": "Time series",
+  "summary": "Throughput as a mirrored trace — download above the line, upload below — over the last 30 seconds, with live rates and peaks, plus what the browser reports about the real connection (type, round-trip time, downlink) where available.",
+  "preview": [440, 300],
+  "props": {
+    "rx": {"type": "number[]", "desc": "Download Mbit/s samples"},
+    "tx": {"type": "number[]", "desc": "Upload Mbit/s samples"},
+    "conn": {"type": "{type, rtt, down}|null", "desc": "navigator.connection (real, Chromium)"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<sy-network></sy-network>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class Network extends BW.Widget {
+    static tag = 'sy-network';
+    static defaults = { rx: [], tx: [], conn: null };
+    static styles = A.CSS + `.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.k .v{font-size:20px}.ch{flex:1;min-height:0;position:relative;margin-top:10px}.ch svg{position:absolute;inset:0;width:100%;height:100%}.cn{font:400 10.5px/1.3 var(--f);color:var(--silk2);margin-top:6px}.cn b{color:var(--gold);font-weight:400}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">ETH0</span><span class="t">Network</span><span class="sp"></span><span class="led on"></span><span class="m">link up</span></div><div class="k"><div><span class="lab">▼ Down</span><div class="v dn"></div></div><div><span class="lab">▲ Up</span><div class="v up"></div></div><div><span class="lab">Peak ▼</span><div class="v pk"></div></div></div><div class="ch"><svg preserveAspectRatio="none" viewBox="0 0 100 60" role="img"></svg></div><div class="cn"></div>`; this.update(); }
+    update() {
+      const p = this.props; if (!p.rx.length) return;
+      const n = p.rx.length, mx = Math.max(20, ...p.rx), mt = Math.max(10, ...p.tx);
+      const X = (i) => (i / (n - 1)) * 100, top = p.rx.map((v, i) => [X(i), 30 - (v / mx) * 28]), bot = p.tx.map((v, i) => [X(i), 30 + (v / mt) * 28]);
+      const area = (pts, y0) => `M0 ${y0}${pts.map((q) => `L${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join('')}L100 ${y0}Z`;
+      this.$('svg').innerHTML = `<path d="${area(top, 30)}" fill="rgba(92,200,255,.22)"/><path d="${top.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join('')}" fill="none" stroke="#5cc8ff" stroke-width="1.2" vector-effect="non-scaling-stroke"/><path d="${area(bot, 30)}" fill="rgba(214,170,85,.22)"/><path d="${bot.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join('')}" fill="none" stroke="#d6aa55" stroke-width="1.2" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="30" y2="30" stroke="rgba(232,239,233,.4)" vector-effect="non-scaling-stroke"/>`;
+      this.$('.dn').innerHTML = `${p.rx[n - 1].toFixed(1)}<span class="u">Mb/s</span>`; this.$('.up').innerHTML = `${p.tx[n - 1].toFixed(1)}<span class="u">Mb/s</span>`; this.$('.pk').innerHTML = `${Math.max(...p.rx).toFixed(0)}<span class="u">Mb/s</span>`;
+      const c = p.conn; this.$('.cn').innerHTML = c ? `<span class="real">REAL</span> link <b>${c.type || '?'}</b> · RTT <b>${c.rtt ?? '?'} ms</b> · <b>${c.down ?? '?'}</b> Mb/s` : `<span style="opacity:.6">Connection details not exposed by this browser</span>`;
+      this.$('svg').setAttribute('aria-label', `Download ${p.rx[n - 1].toFixed(1)}, upload ${p.tx[n - 1].toFixed(1)} megabits per second`);
+    }
+  }
+  BW.define(Network);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-fan",
+  "name": "Cooling Fan",
+  "category": "Device control",
+  "summary": "A 120 mm fan drawn and spun: seven swept blades, hub sticker, frame with corner mounts. Its rotation follows the reported RPM with inertia, and at speed the blades smear into motion blur as a real fan does. The fan curve (RPM vs. temperature) shows the operating point; choose silent, balanced or performance and the curve, the temperature and the noise all respond.",
+  "preview": [340, 320],
+  "props": {
+    "rpm": {"type": "number", "desc": "Fan speed"},
+    "temp": {"type": "number", "desc": "Controlling temperature °C"},
+    "mode": {"type": "'silent'|'balanced'|'performance'", "desc": "Fan profile"}
+  },
+  "events": {"modechange": "{mode}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<sy-fan></sy-fan>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  const CURVES = { silent: [600, 1600], balanced: [900, 2600], performance: [1400, 3800] };
+  class Fan extends BW.Widget {
+    static tag = 'sy-fan';
+    static defaults = { rpm: 1200, temp: 50, mode: 'balanced' };
+    static styles = A.CSS + `.body{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-top:8px}.fanw{position:relative;min-height:0}.fanw canvas{position:absolute;inset:0;width:100%;height:100%}.side{display:flex;flex-direction:column;gap:8px;min-height:0}.side .v{font-size:24px}.cv{flex:1;min-height:60px;position:relative;margin-bottom:14px}.cv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ft{margin-top:8px}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">FAN1</span><span class="t">Cooling</span><span class="sp"></span><span class="m db"></span></div><div class="body"><div class="fanw"><canvas role="img"></canvas></div><div class="side"><div><span class="lab">Speed</span><div class="v rp"></div></div><div class="cv"><svg aria-hidden="true"></svg></div></div></div><div class="ft"><span class="sw">${Object.keys(CURVES).map((k) => `<button data-m="${k}">${k}</button>`).join('')}</span></div>`; this.$$('.sw button').forEach((b) => (b.onclick = () => this.emit('modechange', { mode: b.dataset.m }))); this.ang = 0; this.vis = this.props.rpm; this.update(); }
+    resized() { this.update(); }
+    update() {
+      const p = this.props, [lo, hi] = CURVES[p.mode];
+      this.$$('.sw button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === p.mode)));
+      this.$('.rp').innerHTML = `${Math.round(p.rpm)}<span class="u">RPM</span>`; this.$('.db').textContent = `≈ ${Math.round(18 + 22 * Math.log10(Math.max(1, p.rpm / 400)))} dBA`;
+      const svg = this.$('.cv svg'), w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
+      const X = (t) => ((t - 30) / 70) * w, Y = (r) => h - (r / 4000) * h;
+      const pts = [[30, lo], [45, lo], [90, hi], [100, hi]];
+      svg.innerHTML = `${[1000, 2000, 3000].map((r) => `<line x1="0" x2="${w}" y1="${Y(r)}" y2="${Y(r)}" stroke="rgba(232,239,233,.1)"/>`).join('')}<path d="${pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0])} ${Y(q[1])}`).join('')}" fill="none" stroke="#d6aa55" stroke-width="1.5"/><circle cx="${X(BW.clamp(p.temp, 30, 100))}" cy="${Y(p.rpm)}" r="4" fill="#4be38c" stroke="#0b2f2b" stroke-width="1.5"/><text x="0" y="${h + 10}" style="font:9px Monaco,monospace;fill:rgba(232,239,233,.5)">30°</text><text x="${w}" y="${h + 10}" text-anchor="end" style="font:9px Monaco,monospace;fill:rgba(232,239,233,.5)">100°C</text>`;
+    }
+    tick(t, dt) {
+      const p = this.props; this.vis += (p.rpm - this.vis) * Math.min(1, dt * 1.5);
+      const rps = this.reducedMotion ? 0 : this.vis / 60, shown = Math.min(rps, 7) * 0.9; this.ang = (this.ang + shown * BW.TAU * dt) % BW.TAU;
+      const cv = this.$('canvas'), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h), s = Math.min(w, h) / 2 - 4, cx = w / 2, cy = h / 2; ctx.clearRect(0, 0, w, h);
+      // frame
+      ctx.fillStyle = '#16191c'; ctx.beginPath(); ctx.roundRect(cx - s, cy - s, s * 2, s * 2, s * 0.14); ctx.fill();
+      ctx.fillStyle = '#0a0c0d'; ctx.beginPath(); ctx.arc(cx, cy, s * 0.94, 0, BW.TAU); ctx.fill();
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { ctx.fillStyle = '#2a2e33'; ctx.beginPath(); ctx.arc(cx + a * s * 0.84, cy + b * s * 0.84, s * 0.07, 0, BW.TAU); ctx.fill(); ctx.fillStyle = '#d6aa55'; ctx.beginPath(); ctx.arc(cx + a * s * 0.84, cy + b * s * 0.84, s * 0.03, 0, BW.TAU); ctx.fill(); });
+      // blades with motion blur: draw ghost copies trailing the rotation
+      const ghosts = Math.min(6, Math.floor(rps / 4)), blade = (a, alpha) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); for (let i = 0; i < 7; i++) { ctx.rotate(BW.TAU / 7); ctx.beginPath(); ctx.moveTo(s * 0.24, -s * 0.06); ctx.bezierCurveTo(s * 0.5, -s * 0.28, s * 0.82, -s * 0.2, s * 0.9, s * 0.02); ctx.bezierCurveTo(s * 0.7, s * 0.12, s * 0.45, s * 0.14, s * 0.24, s * 0.12); ctx.closePath(); ctx.fillStyle = `rgba(48,54,60,${alpha})`; ctx.fill(); ctx.strokeStyle = `rgba(110,120,128,${alpha * 0.6})`; ctx.lineWidth = 1; ctx.stroke(); } ctx.restore(); };
+      for (let g = ghosts; g >= 1; g--) blade(this.ang - g * 0.09, 0.18);
+      blade(this.ang, ghosts ? 0.55 : 1);
+      ctx.fillStyle = '#1f2327'; ctx.beginPath(); ctx.arc(cx, cy, s * 0.26, 0, BW.TAU); ctx.fill();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(this.ang); ctx.fillStyle = '#d6aa55'; ctx.beginPath(); ctx.arc(0, 0, s * 0.19, 0, BW.TAU); ctx.fill(); ctx.fillStyle = '#0e3b36'; ctx.font = `${Math.round(s * 0.1)}px Monaco, monospace`; ctx.textAlign = 'center'; ctx.fillText('12V', 0, s * 0.04); ctx.fillRect(-s * 0.08, s * 0.08, s * 0.16, s * 0.02); ctx.restore();
+    }
+  }
+  BW.define(Fan);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-thermal",
+  "name": "Board Thermals",
+  "category": "Spatial & maps",
+  "summary": "A thermal camera view of the mainboard computed by heat diffusion: CPU, GPU, voltage regulators, memory and SSD inject heat in proportion to their load, heat spreads through the board each frame, and airflow from the fan carries it away. Component outlines are silkscreened on top; hover for the local temperature.",
+  "preview": [440, 320],
+  "props": {
+    "sources": {"type": "{cpu, gpu, vrm, ssd, ram: 0–1}", "desc": "Heat input per component"},
+    "fan": {"type": "number", "desc": "Airflow 0–1"},
+    "cpuTemp": {"type": "number", "desc": "°C (anchors the scale)"}
+  },
+  "events": {},
+  "states": ["loading", "error"],
+  "usage": "<sy-thermal></sy-thermal>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  const GW = 72, GH = 48;
+  const COMP = { cpu: [30, 10, 12, 12, 'U1 CPU'], gpu: [12, 30, 22, 10, 'U7 GPU'], vrm: [24, 4, 4, 20, 'VRM'], ram: [48, 6, 4, 26, 'DIMM'], ssd: [44, 36, 18, 5, 'M.2'] };
+  class Thermal extends BW.Widget {
+    static tag = 'sy-thermal';
+    static defaults = { sources: { cpu: 0.4, gpu: 0.3, vrm: 0.3, ssd: 0.2, ram: 0.2 }, fan: 0.4, cpuTemp: 55 };
+    static styles = A.CSS + `.map{flex:1;min-height:0;position:relative;margin-top:10px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--silk3)}.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%}.sc{display:flex;align-items:center;gap:8px;margin-top:8px;font:400 9.5px/1 var(--f);color:var(--silk2)}.sc i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,rgb(40,90,160),rgb(40,170,120),rgb(240,180,40),rgb(235,100,40),rgb(210,40,50))}.rd2{position:absolute;padding:3px 6px;background:rgba(0,0,0,.6);color:#fff;font:400 10px Monaco,monospace;border-radius:3px;pointer-events:none;opacity:0}`;
+    build() {
+      this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">TH</span><span class="t">Board thermals</span><span class="sp"></span><span class="m mx"></span></div><div class="map"><canvas role="img" aria-label="Board heat map"></canvas><svg viewBox="0 0 ${GW} ${GH}" preserveAspectRatio="none"></svg><div class="rd2"></div></div><div class="sc"><span>25°</span><i></i><span>95°C</span></div>`;
+      this.T = new Float32Array(GW * GH).fill(0.15); this.N = new Float32Array(GW * GH);
+      this.$('svg').innerHTML = Object.values(COMP).map(([x, y, w, h, l]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".25" vector-effect="non-scaling-stroke"/><text x="${x + 0.6}" y="${y + 2.4}" style="font:2px Monaco,monospace;fill:#fff;opacity:.85">${l}</text>`).join('') + `<path d="M68 2v44" stroke="#fff" stroke-opacity=".25" stroke-dasharray="1 1" stroke-width=".3"/><text x="66" y="24" style="font:1.8px Monaco,monospace;fill:#fff;opacity:.6" transform="rotate(90 66 24)">AIRFLOW →</text>`;
+      this.img = null;
+      this.$('.map').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(), gx = Math.floor(((e.clientX - r.left) / r.width) * GW), gy = Math.floor(((e.clientY - r.top) / r.height) * GH), v = this.T[gy * GW + gx] || 0, o = this.$('.rd2'); o.textContent = `${(25 + v * 70).toFixed(0)}°C`; o.style.left = `${e.clientX - r.left + 10}px`; o.style.top = `${e.clientY - r.top - 10}px`; o.style.opacity = 1; });
+      this.$('.map').addEventListener('pointerleave', () => (this.$('.rd2').style.opacity = 0));
+    }
+    tick(t, dt) {
+      const p = this.props, T = this.T, N = this.N, k = 0.22, cool = 0.008 + p.fan * 0.02;
+      for (let it = 0; it < 3; it++) {
+        for (const [key, [x, y, w, h]] of Object.entries(COMP)) { const q = (p.sources[key] || 0) * 0.022; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) T[j * GW + i] += q * (1 - T[j * GW + i] * 0.6); }
+        for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const c = j * GW + i, l = T[c - (i > 0 ? 1 : 0)], r = T[c + (i < GW - 1 ? 1 : 0)], u = T[c - (j > 0 ? GW : 0)], d = T[c + (j < GH - 1 ? GW : 0)]; N[c] = T[c] + k * (l + r + u + d - 4 * T[c]) - cool * (T[c] - 0.08) * (0.6 + i / GW); }
+        T.set(N);
+      }
+      const cv = this.$('canvas'); if (!cv.clientWidth) return;
+      if (!this.off) { this.off = document.createElement('canvas'); this.off.width = GW; this.off.height = GH; this.octx = this.off.getContext('2d'); this.img = this.octx.createImageData(GW, GH); }
+      const d = this.img.data; let mx = 0;
+      for (let c = 0; c < GW * GH; c++) { const v = BW.clamp(T[c]); if (v > mx) mx = v; const col = A.heat(v).match(/\d+/g); d[c * 4] = +col[0]; d[c * 4 + 1] = +col[1]; d[c * 4 + 2] = +col[2]; d[c * 4 + 3] = 255; }
+      this.octx.putImageData(this.img, 0, 0);
+      const ctx = this.fitCanvas(cv, cv.clientWidth, cv.clientHeight); ctx.imageSmoothingEnabled = true; ctx.drawImage(this.off, 0, 0, cv.clientWidth, cv.clientHeight);
+      if (!this._mt || t - this._mt > 0.5) { this._mt = t; this.$('.mx').textContent = `hotspot ${(25 + mx * 70).toFixed(0)}°C`; }
+    }
+  }
+  BW.define(Thermal);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-power",
+  "name": "Power Draw",
+  "category": "Gauges & meters",
+  "summary": "Where the watts go: each rail (CPU, GPU, DRAM, storage, fans, board) as a proportional segment of the DC total, the PSU’s conversion loss stacked on top to give wall power, and a running cost per hour at the configured tariff.",
+  "preview": [440, 300],
+  "props": {
+    "rails": {"type": "{cpu, gpu, dram, ssd, fans, board}", "desc": "Watts per rail"},
+    "wall": {"type": "number", "desc": "AC watts at the wall"},
+    "efficiency": {"type": "number", "desc": "PSU efficiency 0–1"},
+    "tariff": {"type": "number", "desc": "Price per kWh"}
+  },
+  "events": {"railselect": "{rail, watts}"},
+  "states": ["loading", "error"],
+  "usage": "<sy-power></sy-power>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  const RL = [['cpu', 'CPU', '#d6aa55'], ['gpu', 'GPU', '#5cc8ff'], ['dram', 'DRAM', '#4be38c'], ['ssd', 'SSD', '#b28cff'], ['fans', 'FANS', '#e8efe9'], ['board', 'BOARD', '#7a8a86']];
+  class Power extends BW.Widget {
+    static tag = 'sy-power';
+    static defaults = { rails: { cpu: 0, gpu: 0, dram: 0, ssd: 0, fans: 0, board: 0 }, wall: 0, efficiency: 0.9, tariff: 0.3 };
+    static styles = A.CSS + `.top{display:flex;align-items:flex-end;gap:16px;margin-top:10px}.top .v{font-size:34px;line-height:1}.top small{font:400 10.5px/1.3 var(--f);color:var(--silk2)}.stack{display:flex;height:22px;margin-top:12px;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--silk3)}.stack i{display:block;height:100%;transition:flex .5s;position:relative}.stack i.loss{background:repeating-linear-gradient(45deg,rgba(255,90,74,.5) 0 3px,transparent 3px 6px)}.hist{flex:1;min-height:40px;position:relative;margin-top:10px}.hist svg{position:absolute;inset:0;width:100%;height:100%}.hl{display:flex;justify-content:space-between;font:400 9.5px/1 var(--f);color:var(--silk3);margin-top:4px}.rows{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:10px;align-content:start}.rows button{display:flex;align-items:center;gap:6px;text-align:left;font:400 10.5px/1.6 var(--f);color:var(--silk2)}.rows button b{margin-left:auto;color:var(--silk);font-weight:400}.rows i{width:8px;height:8px;border-radius:1px}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">PSU</span><span class="t">Power</span><span class="sp"></span><span class="m ef"></span></div><div class="top"><span class="v wl"></span><small class="co"></small></div><div class="stack"></div><div class="rows"></div><div class="hist"><svg preserveAspectRatio="none" viewBox="0 0 100 40" aria-hidden="true"></svg></div><div class="hl"><span>wall power · last 60 s</span><span class="mm"></span></div>`; this.hw = []; this.update(); }
+    update() {
+      const p = this.props, dc = RL.reduce((a, [k]) => a + (p.rails[k] || 0), 0), loss = Math.max(0, p.wall - dc);
+      this.$('.wl').innerHTML = `${p.wall.toFixed(0)}<span class="u">W</span>`;
+      this.$('.co').innerHTML = `at the wall<br>≈ €${(p.wall / 1000 * p.tariff).toFixed(3)} / hour`;
+      this.$('.ef').textContent = `η ${Math.round(p.efficiency * 100)}% · loss ${loss.toFixed(0)} W`;
+      this.$('.stack').innerHTML = RL.map(([k, , c]) => `<i style="flex:${p.rails[k] || 0};background:${c}"></i>`).join('') + `<i class="loss" style="flex:${loss}"></i>`;
+      this.$('.rows').innerHTML = RL.map(([k, l, c]) => `<button data-k="${k}"><i style="background:${c}"></i>${l}<b>${(p.rails[k] || 0).toFixed(1)} W</b></button>`).join('');
+      if (p.wall) { if (!this.hw.length) this.hw = Array(119).fill(p.wall); this.hw.push(p.wall); if (this.hw.length > 120) this.hw.shift(); const lo = Math.min(...this.hw) * 0.9, hi = Math.max(...this.hw) * 1.05, pts = this.hw.map((v, i) => `${((i / 119) * 100).toFixed(2)} ${(40 - ((v - lo) / (hi - lo || 1)) * 38).toFixed(2)}`); this.$('.hist svg').innerHTML = `<path d="M0 40L${pts.join('L')}L100 40Z" fill="rgba(214,170,85,.18)"/><path d="M${pts.join('L')}" fill="none" stroke="#d6aa55" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`; this.$('.mm').textContent = `min ${Math.min(...this.hw).toFixed(0)} · max ${Math.max(...this.hw).toFixed(0)} W`; }
+      this.$$('.rows button').forEach((b) => (b.onclick = () => this.emit('railselect', { rail: b.dataset.k, watts: +(p.rails[b.dataset.k] || 0).toFixed(1) })));
+    }
+  }
+  BW.define(Power);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-diag",
+  "name": "Diagnostics",
+  "category": "Status & alerts",
+  "summary": "A self-test you can actually run: memory march (a walking pattern visibly sweeps the address grid), a storage read benchmark, a timer-resolution check and a main-thread latency probe — the last two really measured in this browser. Results append to a log with pass/advisory verdicts.",
+  "preview": [440, 320],
+  "props": {
+    "results": {"type": "{name, value, verdict}[]", "desc": "Last results (optional, to seed)"}
+  },
+  "events": {"start": "{}", "complete": "{results}"},
+  "states": ["loading", "error", "disabled"],
+  "usage": "<sy-diag></sy-diag>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class Diag extends BW.Widget {
+    static tag = 'sy-diag';
+    static defaults = { results: [] };
+    static styles = A.CSS + `.body{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr;gap:10px;margin-top:10px}.grid{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}.grid i{aspect-ratio:1;border-radius:1px;background:rgba(232,239,233,.08);transition:background .15s}.grid i.w{background:var(--gold)}.grid i.ok{background:rgba(75,227,140,.55)}.log{font:400 10.5px/1.5 var(--f);color:var(--silk2);overflow:auto;min-height:0;scrollbar-width:none}.log .p{color:var(--ok)}.log .a{color:var(--warn)}.ft{display:flex;align-items:center;gap:8px;margin-top:8px}.bar{flex:1;height:4px;background:rgba(232,239,233,.1);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">POST</span><span class="t">Diagnostics</span><span class="sp"></span><span class="m st">idle</span></div><div class="body"><div class="grid" aria-hidden="true">${'<i></i>'.repeat(144)}</div><div class="log" aria-live="polite">Ready. Two tests run for real in this browser.</div></div><div class="ft"><button class="btn go">▶ Run self-test</button><div class="bar"><i></i></div></div>`; this.$('.go').onclick = () => this.run(); }
+    log(html) { const l = this.$('.log'); if (!this._started) { l.innerHTML = ''; this._started = true; } l.insertAdjacentHTML('beforeend', `<div>${html}</div>`); l.scrollTop = l.scrollHeight; }
+    async run() {
+      if (this.running) return; this.running = true; this._started = false; this.emit('start', {});
+      const go = this.$('.go'); go.disabled = true; this.$('.st').textContent = 'running';
+      const cells = this.$$('.grid i'); cells.forEach((c) => (c.className = ''));
+      const bar = this.$('.bar i'), results = [], wait = (ms) => new Promise((r) => setTimeout(r, this.reducedMotion ? 0 : ms));
+      // 1 memory march (simulated sweep, visual)
+      this.log('memtest: march C− …'); for (let i = 0; i < cells.length; i++) { cells[i].className = 'w'; if (i > 0) cells[i - 1].className = 'ok'; if (i % 6 === 0) { bar.style.width = `${(i / cells.length) * 30}%`; await wait(70); } } cells[cells.length - 1].className = 'ok';
+      results.push({ name: 'Memory march', value: '144/144 banks', verdict: 'pass' }); this.log('<span class="p">PASS</span> memory march · 144/144 banks');
+      // 2 storage read (simulated)
+      this.log('nvme: sequential read 1 GiB …'); await wait(900); bar.style.width = '50%'; const rd = 3100 + Math.round(Math.random() * 400); results.push({ name: 'NVMe seq. read', value: `${rd} MB/s`, verdict: 'pass' }); this.log(`<span class="p">PASS</span> nvme seq read · ${rd} MB/s`);
+      // 3 timer resolution (REAL)
+      await wait(200); const ds = []; let prev = performance.now(); for (let i = 0; i < 2000; i++) { const n = performance.now(); if (n !== prev) { ds.push(n - prev); prev = n; } } const res = ds.length ? Math.min(...ds) : 0;
+      bar.style.width = '75%'; results.push({ name: 'Timer resolution', value: `${(res * 1000).toFixed(0)} µs`, verdict: res <= 0.1 ? 'pass' : 'advisory' }); this.log(`<span class="${res <= 0.1 ? 'p' : 'a'}">${res <= 0.1 ? 'PASS' : 'NOTE'}</span> timer resolution · ${(res * 1000).toFixed(0)} µs <span class="real">REAL</span>`);
+      // 4 main-thread latency (REAL): setTimeout(0) scheduling delay
+      const lat = []; for (let i = 0; i < 20; i++) { const s = performance.now(); await new Promise((r) => setTimeout(r, 0)); lat.push(performance.now() - s); } lat.sort((a, b) => a - b); const p95 = lat[Math.floor(lat.length * 0.95) - 1];
+      bar.style.width = '100%'; results.push({ name: 'Main-thread latency p95', value: `${p95.toFixed(1)} ms`, verdict: p95 < 8 ? 'pass' : 'advisory' }); this.log(`<span class="${p95 < 8 ? 'p' : 'a'}">${p95 < 8 ? 'PASS' : 'NOTE'}</span> scheduling latency p95 · ${p95.toFixed(1)} ms <span class="real">REAL</span>`);
+      this.log(`done · ${results.filter((r) => r.verdict === 'pass').length}/${results.length} pass`);
+      this.$('.st').textContent = 'complete'; go.disabled = false; go.textContent = '▶ Run again'; this.running = false; this.emit('complete', { results });
+    }
+  }
+  BW.define(Diag);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-procs",
+  "name": "Processes",
+  "category": "Feeds & lists",
+  "summary": "Running processes with live CPU (and a 15-second sparkline each) and memory, sortable by either. Select a row to end it: a two-step confirm protects against slips, and system processes are locked. Ending one visibly frees load across the CPU, thermals, fan and power widgets.",
+  "preview": [440, 320],
+  "props": {
+    "procs": {"type": "{pid, name, cpu (% of machine), mem (MB), sys, hist:number[]}[]", "desc": "Processes"},
+    "sort": {"type": "'cpu'|'mem'", "desc": "Sort key"}
+  },
+  "events": {"kill": "{pid, name}", "sortchange": "{sort}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<sy-procs></sy-procs>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  class Procs extends BW.Widget {
+    static tag = 'sy-procs';
+    static defaults = { procs: [], sort: 'cpu' };
+    static styles = A.CSS + `.th,.r{display:grid;grid-template-columns:1fr 54px 52px 58px;gap:8px;align-items:center}.th{font:400 9.5px/1 var(--f);letter-spacing:.12em;color:var(--silk3);margin:10px 0 4px;padding:0 6px}.th button{color:inherit;letter-spacing:inherit;text-align:right}.th button[aria-pressed=true]{color:var(--gold)}.list{flex:1;min-height:0;overflow:auto;scrollbar-width:none}.r{padding:5px 6px;border-radius:4px;width:100%;text-align:left;font:400 11px/1.2 var(--f);color:var(--silk)}.r:hover{background:rgba(232,239,233,.06)}.r[aria-selected=true]{background:rgba(214,170,85,.14)}.r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r .n small{color:var(--silk3)}.r .c,.r .m{text-align:right}.r svg{width:54px;height:14px}.act{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:28px;font:400 10.5px/1.3 var(--f);color:var(--silk2)}.act .btn.d{color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">TOP</span><span class="t">Processes</span><span class="sp"></span><span class="m n"></span></div><div class="th"><span>NAME</span><span>15 s</span><button data-s="cpu">CPU</button><button data-s="mem">MEM</button></div><div class="list" role="listbox" aria-label="Processes"></div><div class="act" aria-live="polite"></div>`; this.$$('.th button').forEach((b) => (b.onclick = () => { this.set({ sort: b.dataset.s }); this.emit('sortchange', { sort: b.dataset.s }); })); this.sel = null; this.armed = false; this.update(); }
+    update() {
+      const p = this.props, list = this.$('.list');
+      this.$$('.th button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === p.sort)));
+      const ps = p.procs.slice().sort((a, b) => (p.sort === 'cpu' ? b.cpu - a.cpu : b.mem - a.mem));
+      list.innerHTML = ps.map((x) => { const mx = Math.max(5, ...x.hist); return `<button class="r" role="option" data-pid="${x.pid}" aria-selected="${x.pid === this.sel}"><span class="n">${x.name} <small>${x.pid}</small></span><svg viewBox="0 0 54 14" preserveAspectRatio="none"><path d="${x.hist.map((v, i) => `${i ? 'L' : 'M'}${(i / (x.hist.length - 1)) * 54} ${14 - (v / mx) * 13}`).join('')}" fill="none" stroke="${x.cpu > 15 ? '#ffb02e' : '#4be38c'}" stroke-width="1.2"/></svg><span class="c">${x.cpu.toFixed(1)}%</span><span class="m">${x.mem >= 1024 ? (x.mem / 1024).toFixed(1) + 'G' : x.mem + 'M'}</span></button>`; }).join('');
+      list.querySelectorAll('.r').forEach((b) => (b.onclick = () => { this.sel = +b.dataset.pid; this.armed = false; this.update(['procs']); }));
+      this.$('.n').textContent = `${p.procs.length} running`;
+      const s = p.procs.find((x) => x.pid === this.sel), act = this.$('.act');
+      if (!s) { act.innerHTML = 'Select a process to manage it'; return; }
+      if (s.sys) { act.innerHTML = `${s.name} is a system process — locked`; return; }
+      act.innerHTML = this.armed ? `End ${s.name}? Unsaved work may be lost. <button class="btn d k2">End process</button><button class="btn c2">Cancel</button>` : `${s.name} · ${s.cpu.toFixed(1)}% CPU <button class="btn d k1">End…</button>`;
+      const k1 = act.querySelector('.k1'), k2 = act.querySelector('.k2'), c2 = act.querySelector('.c2');
+      if (k1) k1.onclick = () => { this.armed = true; this.update(['procs']); };
+      if (c2) c2.onclick = () => { this.armed = false; this.update(['procs']); };
+      if (k2) k2.onclick = () => { this.emit('kill', { pid: s.pid, name: s.name }); this.sel = null; this.armed = false; };
+    }
+  }
+  BW.define(Procs);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "sy-servers",
+  "name": "Server Rack",
+  "category": "Status & alerts",
+  "summary": "A rack elevation of the fleet: each 1U server drawn with drive bays, vents and its front-panel status and activity LEDs (activity blinks with load), role and uptime. Warnings turn the status LED amber and raise a note; select a node to restart it and watch it come back.",
+  "preview": [440, 340],
+  "props": {
+    "servers": {"type": "{id, role, status:'ok'|'warn'|'down'|'restarting', cpu, uptime}[]", "desc": "Fleet"}
+  },
+  "events": {"restart": "{id}", "select": "{id}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<sy-servers></sy-servers>"
+}
+@meta*/
+(function () {
+  const A = window.SysArt;
+  const up = (s) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m ${Math.floor(s % 60)}s`; };
+  class Servers extends BW.Widget {
+    static tag = 'sy-servers';
+    static defaults = { servers: [] };
+    static styles = A.CSS + `.rack{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;margin-top:10px;padding:6px 18px;background:#0a0c0d;border-radius:4px;box-shadow:inset 0 0 0 2px #2a2e33;position:relative}.rack::before,.rack::after{content:"";position:absolute;top:6px;bottom:6px;width:10px;background:repeating-linear-gradient(0deg,#3a3f45 0 3px,#0a0c0d 3px 9px)}.rack::before{left:4px}.rack::after{right:4px}.u{flex:1;min-height:18px;display:grid;grid-template-columns:auto auto 1fr auto auto;gap:8px;align-items:center;padding:0 8px;border-radius:2px;background:linear-gradient(#2a2e33,#1d2024);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);font:400 10px/1 var(--f);color:var(--silk2);text-align:left;width:100%}.u:hover{background:linear-gradient(#33383e,#24282c)}.u[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold)}.bays{display:flex;gap:2px}.bays i{width:10px;height:9px;background:#121416;border-radius:1px;box-shadow:inset 0 0 0 1px #3a3f45}.vent{height:8px;background:repeating-linear-gradient(90deg,#121416 0 2px,transparent 2px 4px);opacity:.8}.u b{color:var(--silk);font-weight:400}.ft{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:28px;font:400 10.5px/1.3 var(--f);color:var(--silk2)}`;
+    build() { this.surface.innerHTML = `${A.holes()}<div class="hd"><span class="rd">R1</span><span class="t">Rack · eu-west</span><span class="sp"></span><span class="m sm"></span></div><div class="rack" role="list"></div><div class="ft" aria-live="polite"></div>`; this.sel = null; this.update(); }
+    update() {
+      const p = this.props, rack = this.$('.rack');
+      if (rack.childElementCount !== p.servers.length) { rack.innerHTML = p.servers.map((s) => `<button class="u" data-id="${s.id}" role="listitem"><span class="bays"><i></i><i></i><i></i><i></i></span><span><span class="led st"></span> <span class="led ac"></span></span><span class="vent"></span><span><b>${s.id}</b> ${s.role}</span><span class="up"></span></button>`).join(''); rack.querySelectorAll('.u').forEach((b) => (b.onclick = () => { this.sel = b.dataset.id; this.emit('select', { id: this.sel }); this.update(); })); }
+      p.servers.forEach((s) => { const b = rack.querySelector(`[data-id="${s.id}"]`); b.setAttribute('aria-pressed', String(s.id === this.sel)); b.querySelector('.st').className = `led st ${s.status === 'ok' ? 'on' : s.status === 'warn' || s.status === 'restarting' ? 'w' : 'e'}`; b.querySelector('.up').textContent = s.status === 'restarting' ? 'rebooting…' : up(s.uptime); b.setAttribute('aria-label', `${s.id} ${s.role} ${s.status}`); });
+      const warn = p.servers.filter((s) => s.status !== 'ok');
+      this.$('.sm').textContent = `${p.servers.length - warn.length}/${p.servers.length} healthy`;
+      const s = p.servers.find((x) => x.id === this.sel), ft = this.$('.ft');
+      ft.innerHTML = s ? `${s.id} · ${s.role} · CPU ${Math.round(s.cpu * 100)}% ${s.status === 'warn' ? '· <span style="color:var(--warn)">replication lag above 2 s</span>' : ''} <button class="btn rs" style="margin-left:auto" ${s.status === 'restarting' ? 'disabled' : ''}>Restart</button>` : warn.length ? `<span style="color:var(--warn)">${warn.map((w) => w.id).join(', ')} needs attention</span>` : 'All nodes nominal';
+      const rs = ft.querySelector('.rs'); if (rs) rs.onclick = () => this.emit('restart', { id: s.id });
+    }
+    tick(t) { if (this.reducedMotion) return; this.props.servers.forEach((s, i) => { const b = this.$(`[data-id="${s.id}"] .ac`); if (b) b.className = `led ac ${s.status === 'restarting' ? '' : Math.sin(t * (6 + s.cpu * 30) + i * 1.7) > 0.3 ? 'i' : ''}`; }); }
+  }
+  BW.define(Servers);
+})();
+
+</script><script>
+/*
+ * Collection 10 · System — machine model.
+ *
+ * MIXED: REAL where the browser can tell the truth, SIMULATED elsewhere.
+ *   real  · logical core count (navigator.hardwareConcurrency), page frame
+ *           timing (rAF, measured inside the GPU widget), JS heap (Chrome),
+ *           this origin's storage usage/quota, connection type/RTT (Chrome).
+ *   sim   · per-core loads, temperatures, fans, rails, processes, servers.
+ * Simulation chain: processes → per-core load → package temperature
+ * (first-order thermal model with fan-dependent cooling) → fan curve →
+ * rail power → wall power. Ending a process genuinely lowers everything.
+ */
+(function () {
+  const { clamp, noise, rng } = BW;
+  const R = rng(1010);
+  const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 8));
+  const procs = [
+    { pid: 1, name: 'kernel_task', cpu: 0.35, mem: 2900, sys: true }, { pid: 88, name: 'WindowServer', cpu: 0.45, mem: 860, sys: true },
+    { pid: 412, name: 'browser · renderer', cpu: 0.6, mem: 1450 }, { pid: 413, name: 'browser · gpu', cpu: 0.35, mem: 620 },
+    { pid: 977, name: 'cargo build', cpu: 3.2, mem: 2100, bursty: true }, { pid: 1203, name: 'postgres', cpu: 0.4, mem: 1180 },
+    { pid: 1260, name: 'node · dev-server', cpu: 0.5, mem: 740 }, { pid: 1544, name: 'Spotlight indexer', cpu: 0.25, mem: 310, bursty: true },
+    { pid: 1720, name: 'photo export', cpu: 1.4, mem: 1650, bursty: true }, { pid: 1801, name: 'backup agent', cpu: 0.2, mem: 280 },
+  ].map((p) => ({ ...p, hist: Array(30).fill(p.cpu * 100 / CORES) }));
+  const servers = [...Array(8)].map((_, i) => ({ id: `node-${String(i + 1).padStart(2, '0')}`, role: ['web', 'web', 'api', 'api', 'db-primary', 'db-replica', 'cache', 'queue'][i], status: 'ok', cpu: 0, uptime: 86400 * (12 + i * 3) }));
+  const state = { mode: 'balanced', temp: 52, fan: 1400, load: [], t0: performance.now(), net: { rx: [], tx: [] }, gpu: 0, vram: 0.38, ssd: { read: 0, write: 0 } };
+  const MODES = { silent: { cool: 0.75, fanMax: 1600, fanMin: 600 }, balanced: { cool: 1, fanMax: 2600, fanMin: 900 }, performance: { cool: 1.35, fanMax: 3800, fanMin: 1400 } };
+  for (let i = 0; i < 60; i++) { state.net.rx.push(2 + R() * 6); state.net.tx.push(0.5 + R() * 1.5); }
+
+  function step(dt) {
+    const t = (performance.now() - state.t0) / 1000;
+    // process demand
+    procs.forEach((p, i) => { const b = p.bursty ? Math.max(0, noise(t * 0.08, i * 3.3)) * 2.2 : 0; p.now = clamp(p.cpu * (0.6 + 0.4 * (0.5 + noise(t * 0.3, i))) + b * p.cpu, 0, CORES); p.hist.push((p.now / CORES) * 100); p.hist.shift(); });
+    const demand = procs.reduce((a, p) => a + p.now, 0);
+    // spread demand over cores (scheduler-ish: fill unevenly, some cores parked)
+    state.load = [...Array(CORES)].map((_, c) => clamp((demand / CORES) * (0.55 + 0.9 * (0.5 + noise(t * 0.5, c * 7.1))) * (c < CORES / 2 ? 1.15 : 0.8), 0, 1));
+    const util = state.load.reduce((a, b) => a + b, 0) / CORES;
+    const m = MODES[state.mode];
+    const fanTarget = clamp(m.fanMin + (state.temp - 45) / 45 * (m.fanMax - m.fanMin), m.fanMin, m.fanMax);
+    state.fan += (fanTarget - state.fan) * Math.min(1, dt * 1.2);
+    const heatIn = 30 + util * 58, cooling = (state.fan / 2600) * m.cool;
+    const eq = 32 + (heatIn - 32) / (0.7 + cooling * 0.9);
+    state.temp += (eq - state.temp) * Math.min(1, dt * 0.35);
+    state.gpu = clamp(0.18 + 0.25 * (0.5 + noise(t * 0.2, 41)) + (procs.find((p) => p.name === 'photo export')?.now || 0) * 0.15, 0, 1);
+    state.ssd.read = Math.max(0, 40 + 900 * Math.max(0, noise(t * 0.4, 51)) * (procs.some((p) => p.name === 'cargo build') ? 1 : 0.2));
+    state.ssd.write = Math.max(0, 10 + 400 * Math.max(0, noise(t * 0.35, 57)));
+    state.net.rx.push(clamp(3 + 40 * Math.max(0, noise(t * 0.3, 61)) + (R() < 0.04 ? 60 : 0), 0, 120)); state.net.tx.push(clamp(0.6 + 8 * Math.max(0, noise(t * 0.3, 67)), 0, 40)); state.net.rx.shift(); state.net.tx.shift();
+    servers.forEach((s, i) => { s.cpu = clamp(0.2 + 0.5 * (0.5 + noise(t * 0.1, 70 + i)), 0, 1); s.uptime += dt; if (s.id === 'node-06') s.status = noise(t * 0.05, 99) > 0.3 ? 'warn' : 'ok'; });
+    state.util = util;
+  }
+  const rails = () => { const u = state.util || 0; return { cpu: 9 + u * 96, gpu: 14 + state.gpu * 160, dram: 4 + 3 * u, ssd: 1.2 + (state.ssd.read + state.ssd.write) / 1000 * 4.5, fans: (state.fan / 3800) * 6, board: 18 }; };
+
+  async function realInfo() {
+    const out = { cores: CORES, heap: null, storage: null, conn: null };
+    if (performance.memory) out.heap = { used: performance.memory.usedJSHeapSize, limit: performance.memory.jsHeapSizeLimit };
+    try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); out.storage = { usage: e.usage || 0, quota: e.quota || 0 }; } } catch (e) { /* not available on file:// in some browsers */ }
+    const c = navigator.connection; if (c) out.conn = { type: c.effectiveType, rtt: c.rtt, down: c.downlink };
+    return out;
+  }
+
+  function createFeed() {
+    const subs = new Set(); let timer = 0, last = 0, real = { cores: CORES };
+    realInfo().then((r) => { real = r; feed.emit(); });
+    const snap = () => {
+      const r = rails(), wall = Object.values(r).reduce((a, b) => a + b, 0) / 0.9;
+      return JSON.parse(JSON.stringify({ cores: CORES, load: state.load, util: state.util || 0, temp: state.temp, fan: state.fan, mode: state.mode, freq: 3.2 + (state.util || 0) * 1.4 - Math.max(0, state.temp - 88) * 0.05, gpu: state.gpu, vram: state.vram,
+        procs: procs.map(({ pid, name, now, mem, sys, hist }) => ({ pid, name, cpu: +(((now || 0) / CORES) * 100).toFixed(1), mem, sys: !!sys, hist })),
+        mem: { total: 32768, used: procs.reduce((a, p) => a + p.mem, 0) + 3100, cached: 6200 }, ssd: { ...state.ssd, total: 1000, used: 612 }, net: state.net, rails: r, wall, servers, real }));
+    };
+    const feed = {
+      on(fn) { subs.add(fn); fn(snap()); return () => subs.delete(fn); },
+      emit() { const s = snap(); subs.forEach((f) => f(s)); },
+      start() { if (timer) return; last = performance.now(); timer = setInterval(() => { const n = performance.now(), dt = (n - last) / 1000; last = n; step(dt); feed.emit(); }, 500); setInterval(() => realInfo().then((r) => (real = r)), 5000); },
+      stop() { clearInterval(timer); timer = 0; },
+      command(cmd, a) {
+        if (cmd === 'kill') { const i = procs.findIndex((p) => p.pid === a.pid && !p.sys); if (i >= 0) procs.splice(i, 1); }
+        if (cmd === 'mode') state.mode = a.mode;
+        if (cmd === 'selftest') { const i = procs.findIndex((p) => p.name === 'memtest'); if (a.on && i < 0) procs.push({ pid: 2048, name: 'memtest', cpu: 4, mem: 900, hist: Array(30).fill(0) }); if (!a.on && i >= 0) procs.splice(i, 1); }
+        if (cmd === 'restart') { const s = servers.find((x) => x.id === a.id); if (s) { s.status = 'restarting'; s.uptime = 0; setTimeout(() => { s.status = 'ok'; feed.emit(); }, 2500); } }
+        feed.emit();
+      },
+    };
+    step(0.5);
+    return feed;
+  }
+  const wire = {
+    'sy-cpu': (el, f) => f.on((s) => el.set({ cores: s.cores, load: s.load, temp: s.temp, freq: s.freq, power: s.rails.cpu, realCores: true })),
+    'sy-gpu': (el, f) => f.on((s) => el.set({ util: s.gpu, vram: s.vram, vramTotal: 16 })),
+    'sy-memory': (el, f) => f.on((s) => el.set({ total: s.mem.total, used: s.mem.used, cached: s.mem.cached, heap: s.real.heap })),
+    'sy-storage': (el, f) => f.on((s) => el.set({ total: s.ssd.total, used: s.ssd.used, read: s.ssd.read, write: s.ssd.write, origin: s.real.storage })),
+    'sy-network': (el, f) => f.on((s) => el.set({ rx: s.net.rx, tx: s.net.tx, conn: s.real.conn })),
+    'sy-fan': (el, f) => { f.on((s) => el.set({ rpm: s.fan, temp: s.temp, mode: s.mode })); el.addEventListener('modechange', (e) => f.command('mode', e.detail)); },
+    'sy-thermal': (el, f) => f.on((s) => el.set({ sources: { cpu: (s.temp - 30) / 70, gpu: 0.2 + s.gpu * 0.6, vrm: 0.25 + s.util * 0.4, ssd: 0.2 + Math.min(1, s.ssd.read / 1500) * 0.4, ram: 0.2 + (s.mem.used / s.mem.total) * 0.3 }, fan: s.fan / 3800, cpuTemp: s.temp })),
+    'sy-power': (el, f) => f.on((s) => el.set({ rails: s.rails, wall: s.wall, efficiency: 0.9 })),
+    'sy-procs': (el, f) => { f.on((s) => el.set({ procs: s.procs })); el.addEventListener('kill', (e) => f.command('kill', e.detail)); },
+    'sy-servers': (el, f) => { f.on((s) => el.set({ servers: s.servers })); el.addEventListener('restart', (e) => f.command('restart', e.detail)); },
+    'sy-diag': (el, f) => { el.addEventListener('start', () => f.command('selftest', { on: true })); el.addEventListener('complete', () => f.command('selftest', { on: false })); },
+  };
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 10 · System — composition wiring. One machine model drives every board: ending a process lowers per-core
+ * load → package temperature → fan speed → rail power; the fan profile changes cooling and therefore temperature; running the self-test adds a memtest process that loads every core. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  feed.start();
+})();
+
+</script>
+</body>
+</html>

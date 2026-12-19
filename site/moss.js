@@ -13,6 +13,8 @@ const VIEWER=new URL('moss/viewer.html',document.currentScript.src).href;
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff.]+/g,' ').trim();
 const compact=s=>norm(s).replaceAll(' ','');
 const dict=[
+ ['Professor Codex',/codex|教授/],
+ ['MOSS',/moss|550w|机械臂|悬臂|爆炸图/],
  ['Glass Metrics',/流体玻璃|液态玻璃|fluid ?glass/],
  ['Thermostat',/温控|空调|thermostat/],
  ['Energy Bars',/用电|能耗|energy bars/],
@@ -68,7 +70,7 @@ const dict=[
  ['Optimistic Switch',/乐观更新|optimistic/],
  ['Number Scrub',/数字拖动|拖.*数字|拖.*数值|scrub.*number/]
 ];
-const types={charts:/charts?|图表|柱状图|环形图/,buttons:/button|action|按钮|按键/,sliders:/slider|slide bar|滑块|滑条|旋钮|拨盘|调节器|dial/,toggles:/toggle|switch|check box|checkbox|开关|勾选|复选/,menus:/menu|navigation|菜单|侧栏|导航/,loaders:/loading|loader|waiting|spinner|加载|等待|进度|转圈/,lists:/card|list|卡片|列表/,inputs:/input|form field|输入|表单|文本框/,status:/status|feedback|状态|反馈/,text:/numbers|typography|数字|文字/};
+const types={models:/3d *模型|三维模型|3d *models?|\b(glb|gltf)\b|机器人/,charts:/charts?|图表|柱状图|环形图/,buttons:/button|action|按钮|按键/,sliders:/slider|slide bar|滑块|滑条|旋钮|拨盘|调节器|dial/,toggles:/toggle|switch|check box|checkbox|开关|勾选|复选/,menus:/menu|navigation|菜单|侧栏|导航/,loaders:/loading|loader|waiting|spinner|加载|等待|进度|转圈/,lists:/card|list|卡片|列表/,inputs:/input|form field|输入|表单|文本框/,status:/status|feedback|状态|反馈/,text:/numbers|typography|数字|文字/};
 const index=G.entries.map(e=>{const it=e.it,ty=G.typeOf[e.type];
 return {e,title:[compact(it.en),compact(it.zh)],set:[compact(e.set.name.en),compact(e.set.name.zh)],manual:e.hands,
  lab:norm([it.en,it.zh].join(' ')),body:norm([it.searchAliases || "", e.sourceName.en, e.sourceName.zh, it.dEn,it.dZh,...(it.how||[]),ty.en,ty.zh].join(' '))}});
@@ -387,7 +389,8 @@ function renderCard(e){
  if(!e){pick.hidden=true;slot.replaceChildren();return}
  pick.hidden=false;
  $('mgName').textContent=title(e);
- $('mgLink').href=(window.DawnOffline?'https://dawnuix.vercel.app/components/':GALLERY_URL)+'?q='+encodeURIComponent(e.it.en);
+ const disambiguate=G.entries.some(x=>x!==e&&x.it.en===e.it.en&&x.set.id!==e.set.id);
+ $('mgLink').href=(window.DawnOffline?'https://dawnuix.vercel.app/components/':GALLERY_URL)+'?q='+encodeURIComponent(e.it.en)+(disambiguate?'&set='+e.set.id:'');
  $('mgLabel').textContent=G.setNo(e.set)+' · '+String(e.number).padStart(2,'0')+'   /   '+L(e.set.name.en,e.set.name.zh);
  const current=duplicate(e);
  if(slot.firstElementChild!==current.el)slot.replaceChildren(current.el);

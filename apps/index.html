@@ -55,6 +55,12 @@ iframe{border:0;display:block;transform-origin:top left;width:1280px;height:896p
 .viewer.creative #box{height:100%!important;width:100%!important;border-radius:0}
 .viewer.creative iframe{width:100%;height:100%}
 [hidden]{display:none!important}
+@media(min-width:981px) and (max-width:1099px){
+ #cards:has([data-kind=apps]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1100px){
+ #cards:has([data-kind=apps]:not([hidden])){grid-template-columns:repeat(8,minmax(0,1fr))}
+}
 @media(max-width:980px){
  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
  #cards a,#cards [data-kind=creative]{grid-column:span 1}
@@ -92,9 +98,7 @@ iframe{border:0;display:block;transform-origin:top left;width:1280px;height:896p
 @media(max-width:600px){
  .local-tabs{gap:0}
  .local-tabs a{font-size:12px;padding:7px}
- .portable .hp-brand{font-size:14px;gap:3px}
  .portable .hp-nav-in{padding-inline:10px;gap:3px}
- .portable .hp-brand svg{display:none}
  .portable .hp-lang button{padding-inline:5px}
 }
 </style>
@@ -136,6 +140,7 @@ iframe{border:0;display:block;transform-origin:top left;width:1280px;height:896p
     <h1>应用</h1><small class="total"></small>
   </div>
   <section id="cards"></section>
+  <footer class="hp-foot" style="margin-top:56px"><span>DawnUI · © 2026</span><a id="process-link" href="../process/" data-zh="过程灵感" data-en="In Progress">过程灵感</a></footer>
 </main>
 <aside class="viewer" hidden>
   <nav>
@@ -150,10 +155,10 @@ iframe{border:0;display:block;transform-origin:top left;width:1280px;height:896p
 </aside>
 <script src="../lib/core.js"></script>
 <script src="../lib/set-05.js"></script>
-<script src="../site/nav.js?v=three"></script>
+<script src="../site/nav.js?v=process"></script>
 <script>
 (()=>{
-const pages=[{"key": "workspace", "kind": "apps", "zh": "AI 工作台", "en": "AI Workspace", "color": "#e6e7e6", "src": "../web/apps/workspace.html", "tour": "atlas", "cover": "../web/shots/workspace.jpg", "coverEn": "../web/shots/workspace-en.jpg"}, {"key": "home", "kind": "apps", "zh": "智能家居", "en": "Smart Home", "color": "#d6c8b8", "src": "../web/apps/home.html", "cover": "../web/shots/home.jpg", "coverEn": "../web/shots/home-en.jpg"}, {"key": "creator", "kind": "apps", "zh": "创作者平台", "en": "Creator Studio", "color": "#d7d0f0", "src": "../web/apps/creator.html", "cover": "../web/shots/creator.jpg", "coverEn": "../web/shots/creator-en.jpg"}, {"key": "health", "kind": "apps", "zh": "医疗监测", "en": "Health Monitor", "color": "#f0d6cd", "src": "../web/apps/health.html", "tour": "med", "cover": "../web/shots/health.jpg", "coverEn": "../web/shots/health-en.jpg"}, {"key": "subscriptions", "kind": "apps", "zh": "订阅分析", "en": "Subscriptions", "color": "#48494c", "src": "../web/apps/subscriptions.html", "cover": "../web/shots/subscriptions.jpg", "coverEn": "../web/shots/subscriptions-en.jpg"}, {"key": "finance", "kind": "apps", "zh": "个人财务", "en": "Personal Finance", "color": "#bac6b2", "src": "../web/apps/finance.html", "cover": "../web/shots/finance.jpg", "coverEn": "../web/shots/finance-en.jpg"}];
+const pages=[{"key": "workspace", "kind": "apps", "zh": "AI 工作台", "en": "AI Workspace", "color": "#e6e7e6", "src": "../web/apps/workspace.html", "tour": "atlas", "cover": "../web/shots/workspace.jpg", "coverEn": "../web/shots/workspace-en.jpg"}, {"key": "home", "kind": "apps", "zh": "智能家居", "en": "Smart Home", "color": "#d6c8b8", "src": "../web/apps/home.html", "cover": "../web/shots/home.jpg", "coverEn": "../web/shots/home-en.jpg"}, {"key": "creator", "kind": "apps", "zh": "创作者平台", "en": "Creator Studio", "color": "#d7d0f0", "src": "../web/apps/creator.html", "cover": "../web/shots/creator.jpg", "coverEn": "../web/shots/creator-en.jpg"}, {"key": "health", "kind": "apps", "zh": "医疗监测", "en": "Health Monitor", "color": "#f0d6cd", "src": "../web/apps/health.html", "tour": "med", "cover": "../web/shots/health.jpg", "coverEn": "../web/shots/health-en.jpg"}, {"key": "subscriptions", "kind": "apps", "zh": "订阅分析", "en": "Subscriptions", "color": "#48494c", "src": "../web/apps/subscriptions.html", "cover": "../web/shots/subscriptions.jpg", "coverEn": "../web/shots/subscriptions-en.jpg"}, {"key": "finance", "kind": "apps", "zh": "个人财务", "en": "Personal Finance", "color": "#bac6b2", "src": "../web/apps/finance.html", "cover": "../web/shots/finance.jpg", "coverEn": "../web/shots/finance-en.jpg"}, {"key": "delivery", "kind": "apps", "zh": "折线速递", "en": "Fold Express", "color": "#eeede8", "src": "../web/apps/delivery.html", "cover": "../web/shots/delivery.jpg", "coverEn": "../web/shots/delivery-en.jpg"}, {"key": "air", "kind": "apps", "zh": "航空旅行", "en": "Dawn Air", "color": "#dedfe0", "src": "../web/apps/air.html", "cover": "../web/shots/air.jpg", "coverEn": "../web/shots/air-en.jpg"}];
 const $ = s => document.querySelector(s)
 const stage = $('.viewer'), box = $('#box'), canvas = $('#canvas')
 const portable = document.body.dataset.page === 'portable'
@@ -225,6 +230,10 @@ function resize() {
   frame.style.transform = 'scale(' + scale + ')'
 }
 function route() {
+  if (location.hash === '#camera') {
+    location.replace($('#process-link').href + '#camera')
+    return
+  }
   const last = current
   observer?.disconnect()
   if (!last) scrollYBefore = window.scrollY

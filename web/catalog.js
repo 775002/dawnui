@@ -62,6 +62,26 @@ window.DawnInterfaces = [
     "coverEn": "shots/finance-en.jpg"
   },
   {
+    "key": "delivery",
+    "kind": "apps",
+    "zh": "折线速递",
+    "en": "Fold Express",
+    "color": "#eeede8",
+    "src": "apps/delivery.html",
+    "cover": "shots/delivery.jpg",
+    "coverEn": "shots/delivery-en.jpg"
+  },
+  {
+    "key": "air",
+    "kind": "apps",
+    "zh": "航空旅行",
+    "en": "Dawn Air",
+    "color": "#dedfe0",
+    "src": "apps/air.html",
+    "cover": "shots/air.jpg",
+    "coverEn": "shots/air-en.jpg"
+  },
+  {
     "key": "thirty-three",
     "kind": "creative",
     "zh": "THIRTY-THREE",

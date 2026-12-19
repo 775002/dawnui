@@ -14,10 +14,12 @@ const CATALOG = (() => {
     { key: 'status', en: 'Status & feedback', zh: '状态与反馈' },
     { key: 'text', en: 'Text & numbers', zh: '文字与数字' },
     { key: 'charts', en: 'Charts & data', zh: '图表与数据' },
+    { key: 'models', en: '3D models', zh: '3D 模型' },
   ];
 
   const TYPE = {
     '12': 'lists',
+    '13': 'models models',
     // 01 Elastic
     '04': `loaders inputs toggles menus loaders buttons loaders loaders menus toggles loaders toggles
            lists loaders buttons buttons buttons toggles sliders inputs menus lists sliders lists
@@ -43,16 +45,21 @@ const CATALOG = (() => {
            text menus charts status charts charts inputs lists inputs lists`,
     // 06 Blocks · source 09
     '09': `status charts charts charts lists charts text`,
+    // 07 Dimensions · depth, height, breadth (12 each)
+    '10': `lists lists lists lists lists menus lists menus buttons lists menus lists
+           menus lists buttons loaders lists sliders status charts inputs menus buttons status
+           lists menus lists buttons sliders toggles inputs sliders inputs sliders inputs buttons`,
   };
   for (const k in TYPE) TYPE[k] = TYPE[k].trim().split(/\s+/);
 
   /* What each set is, in a line (from the set notes). */
   const ABOUT = {
+    '10': ['Explore depth, height and breadth through stacks, lifts and stretches.', '用叠层、提拉和拉伸，感受深度、高度与广度。'],
     '04': ['Springy loops: toggles, tab bars, dials and loaders with a little overshoot.', '带回弹的循环动效：开关、标签栏、旋钮与加载动画。'],
     '05': ['Timed micro-interactions: loaders, reactions, toggles, status and text.', '按节奏循环的微交互：加载、点赞、开关、状态与文字。'],
     '06': ['Operated, not watched: mechanisms borrowed from gears, latches, cameras and records.', '可以亲手操作：从齿轮、卡扣、相机和唱片里借来的机械原理。'],
     '07': ['Atomic web controls done precisely: sliders, pickers, menus, inputs and switches.', '精确的原子级网页控件：滑块、选择器、菜单、输入框与开关。'],
-    '09': ['Glass cards, charts and interactive controls for complete interfaces.', '流体玻璃、亚克力卡片、数据图表与交互控件。'],
+    '09': ['Glass cards, 3D models, data charts and interactive controls.', '流体玻璃、亚克力卡片、3D 模型、数据图表与交互控件。'],
     '08': ['Everyday components real products ship: buttons, badges, sheets, uploads and status.', '真实产品里天天用到的组件：按钮、徽标、面板、上传与状态。'],
   };
 
@@ -65,7 +72,9 @@ const CATALOG = (() => {
     .trim().split(/\s+/).map((n, i) => `set-07/${String(i + 1).padStart(2, '0')}-${n}.js`);
 
   /* Files a page needs to show one component. */
-  const files = (setId, index) => setId === '07'
+  const files = (setId, index) => setId === '10'
+    ? { css: ['set-07/kit.css'], js: ['core.js', 'set-07/kit.js', 'set-10-cards.js'] }
+    : setId === '07'
     ? { css: ['set-07/kit.css'], js: ['core.js', 'set-07/kit.js', SET07[index]] }
     : { css: [`set-${setId}.css`], js: ['core.js', `set-${setId}.js`] };
 

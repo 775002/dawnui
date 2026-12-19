@@ -15,7 +15,8 @@ const Gallery = (() => {
   const entries = [];
   // A collection can span source files. Keep sid/i local for animation and code export.
   const sets = [];
-  const publicId = sid => ['11', '12'].includes(sid) ? '09' : sid;
+  const axes = [['Depth', '深度'], ['Height', '高度'], ['Breadth', '广度']];
+  const publicId = sid => ['11', '12', '13'].includes(sid) ? '09' : sid;
   sources.forEach(source => {
     const sid = source.id, id = publicId(sid);
     let set = sets.find(s => s.id === id);
@@ -25,6 +26,10 @@ const Gallery = (() => {
       sets.push(set);
     }
     source.items.forEach((it, i) => {
+      if (sid === '10') {
+        it.axis = axes[Math.floor(i / 12)];
+        it.searchAliases = it.axis.join(' ');
+      }
       const number = set.items.push(it);
       const e = { it, set, sid, i, number, sourceName: source.name, type: CATALOG.TYPE[sid][i], hands: !!it.how, built: false, el: null };
       it._e = e;
@@ -47,7 +52,7 @@ const Gallery = (() => {
     requestAnimationFrame(frame);
   });
 
-  /* Components are built the first time they come near the screen, so a page of 205 starts light. */
+  /* Components are built the first time they come near the screen. */
   function build(e) {
     if (e.built) return;
     e.built = true;
@@ -102,14 +107,14 @@ const Gallery = (() => {
       tile.append(heading, stage, $('span','label'));
     } else {
       tile.append(
-        $('span', 'hp-tile-no', `${setNo(e.set)} · ${pad2(e.number)}`),
+        $('span', 'hp-tile-no', `${setNo(e.set)} · ${pad2(e.number)}` + (it.axis ? '　' + T(...it.axis) : '')),
         stage,
         $('span', 'label'),
         $('span', 'hp-tile-open', icon('expand', 12, { sw: 2.2 })),
       );
       item.append($('div', 'hp-item-txt',
         `<h3 class="hp-item-name">${T(it.en, it.zh)}<small>${T(it.zh, it.en)}</small></h3>`
-        + (compact ? '' : `<p class="hp-item-desc">${T(it.dEn, it.dZh)}</p><div class="hp-tags">${tagsHTML(e)}</div>`)));
+        + (compact ? '' : `<p class="hp-item-desc">${it.axis ? T(...it.how) : T(it.dEn, it.dZh)}</p><div class="hp-tags">${tagsHTML(e)}</div>`)));
     }
     item.addEventListener('click', () => onOpen(e));
     tile.addEventListener('keydown', ev => {
@@ -235,6 +240,16 @@ const Gallery = (() => {
     return blocks.filter((b, i) => keep[i]).map(b => b.raw).join('').trim() + '\n';
   }
 
+  // The Dimensions build marks independent card blocks after a shared runtime.
+  // Keep the selected block and omit the module export for file:// use.
+  function dimensionJs(text, key) {
+    const first = text.indexOf('// @card ');
+    const from = text.indexOf('// @card ' + key + '\n');
+    const to = text.indexOf('// @card ', from + 1);
+    if (first <= 0 || from < first || to <= from) throw Error('Missing Dimensions card: ' + key);
+    return text.slice(0, first) + text.slice(from, to);
+  }
+
   const fullCache = new Map();
   async function fullSnippet(e) {
     if (e.it.standalone) return e.it.standalone(e.it.stage, libText);
@@ -242,9 +257,10 @@ const Gallery = (() => {
     if (!fullCache.has(key)) {
       const f = CATALOG.files(e.sid, e.i);
       let css, js;
-      if (e.sid === '07') {
+      if (e.sid === '07' || e.sid === '10') {
         css = await Promise.all(['base.css', ...f.css].map(libText));
         const rest = await Promise.all(f.js.filter(j => j !== 'core.js').map(libText));
+        if (e.sid === '10') rest[1] = dimensionJs(rest[1], e.it.build.key);
         js = [standaloneCore(await libText('core.js')), ...rest.map(safeStorage)];
       } else {
         const [base, setCss, setJs] = await Promise.all([
@@ -254,6 +270,9 @@ const Gallery = (() => {
         css = [base, componentCss(setCss, e.it.en, one)];
         js = [standaloneCore(await libText('core.js')), safeStorage(one)];
       }
+      const mount = e.sid === '10'
+        ? `builders[${JSON.stringify(e.it.build.key)}]`
+        : `UIM.sets.find(s => s.id === ${JSON.stringify(e.sid)}).items.find(i => i.en === ${JSON.stringify(e.it.en)}).build`;
       const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -269,13 +288,12 @@ body { display: grid; place-items: center; background: #0a0a0a; min-height: 100v
 </head>
 <body>
 <!-- DawnUI · ${esc(setNo(e.set))} ${esc(e.set.name.en)} · ${esc(e.it.en)} — standalone, no external files. -->
-<div id="slot"></div>
+<div id="slot" data-standalone></div>
 <script>
 (function () {
 ${js.map(j => noTag(j, 'script')).join('\n')}
-const item = UIM.sets.find(s => s.id === ${JSON.stringify(e.sid)}).items.find(i => i.en === ${JSON.stringify(e.it.en)});
 UIM.building = UIM.active = ${JSON.stringify(e.sid)};
-item.build(document.getElementById('slot'));
+${mount}(document.getElementById('slot'));
 UIM.building = null;
 })();
 </script>
@@ -371,5 +389,5 @@ UIM.building = null;
   /* Call once the page has built its own content. */
   const boot = () => applyLang(LANG);
 
-  return { SITE, sets, publicId, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, fullSnippet, boot };
+  return { SITE, sets, axes, publicId, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, fullSnippet, boot };
 })();

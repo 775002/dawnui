@@ -1,0 +1,2381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Automotive &amp; Intelligent Cockpit</title>
+
+<style>
+/* Collection 02 · Automotive — theme tokens (override on any ancestor). */
+:root{
+  --au-al-1:#f6f5f2; --au-al-2:#e8e5e0;           /* satin aluminium panel, top → bottom */
+  --au-page:#dcd8d1;                              /* studio floor */
+  --au-ink:#1d1f22; --au-ink-2:#5b5f65; --au-ink-3:#8f9399;
+  --au-glass:#16181b; --au-glass-ink:#ece8e1; --au-glass-dim:#7d8188;   /* inset display wells */
+  --au-amber:#f29a2e;                             /* the single attention colour */
+  --au-cool:#5aa7d6; --au-ok:#53b58b; --au-warn:#e2553e;
+  --au-radius:28px;
+  --au-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --au-font-round:ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --art-bg:#e8e5e0; --play-bg:#e2ded8; --play-fg:#1d1f22;
+}
+
+/* Collection 02 · Automotive — bento composition: panels on a studio floor under a soft top light. */
+html{background:var(--au-page)}
+body{margin:0;min-height:100vh;font-family:var(--au-font);color:var(--au-ink);
+  background:radial-gradient(120% 70% at 50% -10%,#f1efeb 0,var(--au-page) 60%,#d3cec6 100%) fixed}
+.studio{max-width:1460px;margin:0 auto;padding:30px clamp(14px,2.8vw,44px) 56px}
+.strip{display:flex;align-items:center;gap:12px;font:600 11px/1 var(--au-font);letter-spacing:.14em;text-transform:uppercase;color:var(--au-ink-2);margin:0 6px 22px}
+.strip .sp{flex:1}
+.strip .sim{font-weight:600;letter-spacing:.08em;color:var(--au-ink-3);display:inline-flex;align-items:center;gap:7px}
+.strip .sim i{width:6px;height:6px;border-radius:50%;background:var(--au-amber);box-shadow:0 0 6px var(--au-amber)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;
+  grid-template-rows:330px 330px 300px;
+  grid-template-areas:
+   "vh vh vh vh cl cl cl cl nv nv nv nv"
+   "vh vh vh vh cm cm cm cm md md ty ty"
+   "rg rg rg rg en en en en or or dg dg"}
+.bento>*{min-width:0;min-height:0}
+au-vehicle{grid-area:vh}au-cluster{grid-area:cl}au-nav{grid-area:nv}au-climate{grid-area:cm}au-modes{grid-area:md}au-tires{grid-area:ty}
+au-range{grid-area:rg}au-energy{grid-area:en}au-orientation{grid-area:or}au-diagnostics{grid-area:dg}
+@media (max-width:1180px){
+  .bento{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:660px 330px 330px 300px 300px 300px;
+    grid-template-areas:"vh vh vh cl cl cl" "vh vh vh nv nv nv" "cm cm cm cm md md" "ty ty rg rg rg rg" "en en en en or or" "dg dg dg . . ."}
+  .bento{grid-template-rows:330px 330px 330px 300px 300px 300px}
+}
+@media (max-width:720px){
+  .bento{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:none}
+  .bento>*{grid-area:auto!important}
+  au-vehicle{height:600px}au-cluster{height:300px}au-nav{height:340px}au-climate{height:330px}au-modes{height:330px}au-tires{height:330px}
+  au-range{height:380px}au-energy{height:280px}au-orientation{height:300px}au-diagnostics{height:340px}
+}
+
+</style>
+</head>
+<body class="" data-en-document-title="Automotive &amp; Intelligent Cockpit" data-zh-document-title="汽车座舱">
+<div class="studio">
+  <header class="strip"><span>Cockpit</span><span class="sp"></span><span class="sim" title="Vehicle data on this page comes from a local physics simulation, not a real car"><i></i>Simulated vehicle</span></header>
+  <main class="bento">
+    <au-vehicle></au-vehicle>
+    <au-cluster></au-cluster>
+    <au-nav></au-nav>
+    <au-climate></au-climate>
+    <au-modes></au-modes>
+    <au-tires></au-tires>
+    <au-range></au-range>
+    <au-energy></au-energy>
+    <au-orientation></au-orientation>
+    <au-diagnostics></au-diagnostics>
+  </main>
+</div>
+
+<script>
+/* Shared locale for the gallery and the standalone Work.day pages. */
+(() => {
+  const storageKey = 'widget-collections-language';
+  const params = new URLSearchParams(location.search);
+  const isLocale = (value) => value === 'en' || value === 'zh-CN';
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch { /* file storage may be unavailable */ }
+  const requested = params.get('lang');
+  let locale = isLocale(requested) ? requested : isLocale(saved) ? saved : 'en';
+  const embedded = params.get('embed') === '1' && window.parent !== window;
+  const english = new WeakMap();
+
+  function apply(root) {
+    root.querySelectorAll('[data-zh], [data-zh-title], [data-zh-aria-label], [data-zh-placeholder]').forEach((el) => {
+      if (!english.has(el)) english.set(el, {
+        text: el.textContent,
+        title: el.getAttribute('title'),
+        'aria-label': el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
+      });
+      for (const key of ['text', 'title', 'aria-label', 'placeholder']) {
+        const translated = el.getAttribute(key === 'text' ? 'data-zh' : 'data-zh-' + key);
+        if (translated === null) continue;
+        const value = locale === 'zh-CN' ? translated : english.get(el)[key];
+        if (key === 'text') el.textContent = value;
+        else if (value === null) el.removeAttribute(key);
+        else el.setAttribute(key, value);
+      }
+    });
+  }
+
+  function updatePage() {
+    document.documentElement.lang = locale;
+    apply(document);
+    if (document.body.dataset.zhDocumentTitle) {
+      const { enDocumentTitle, zhDocumentTitle } = document.body.dataset;
+      document.title = locale === 'zh-CN' ? zhDocumentTitle : enDocumentTitle;
+    }
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === locale));
+    });
+  }
+
+  function setLocale(value) {
+    if (!isLocale(value) || locale === value) return;
+    locale = value;
+    if (!embedded) {
+      try { localStorage.setItem(storageKey, value); } catch { /* session still works */ }
+      const url = new URL(location.href);
+      url.searchParams.set('lang', value);
+      try { history.replaceState(history.state, '', url); } catch { /* some file viewers forbid URL changes */ }
+    }
+    updatePage();
+    document.dispatchEvent(new Event('widget-language-change'));
+  }
+
+  window.WidgetI18n = {
+    get locale() { return locale; },
+    t: (en, zh) => locale === 'zh-CN' ? zh : en,
+    apply,
+    embedded,
+  };
+  document.documentElement.lang = locale;
+  if (embedded) {
+    document.documentElement.dataset.embedded = '';
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.type === 'widget-gallery-language') setLocale(event.data.locale);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    updatePage();
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      button.addEventListener('click', () => setLocale(button.dataset.language));
+    });
+  });
+})();
+
+</script><script>
+window.__WIDGET_MESSAGES__ = {"common": {"Loading…": "正在加载…", "Nothing to show yet": "暂无内容", "Couldn’t load data": "无法加载数据", "Connection lost": "连接已断开", "Retry": "重试", "Reconnect": "重新连接", "Ready": "就绪", "Start": "开始", "Pause": "暂停", "Resume": "继续", "Stop": "停止", "Reset": "重置", "Clear": "清空", "Cancel": "取消", "Confirm": "确认", "Save": "保存", "Apply": "应用", "Close": "关闭", "Open": "打开", "Back": "返回", "Done": "完成", "Next": "下一项", "Previous": "上一项", "Live": "实时", "Today": "今天", "Tomorrow": "明天", "Yesterday": "昨天", "Now": "现在", "Auto": "自动", "On": "开启", "Off": "关闭", "Yes": "是", "No": "否", "All": "全部", "None": "无", "Low": "低", "High": "高", "Normal": "正常", "Medium": "中等", "Min": "分钟", "Max": "最高", "Sec": "秒", "Hrs": "小时", "Days": "天", "Hours": "小时", "Minutes": "分钟", "Seconds": "秒", "km": "公里", "kilometres": "公里", "m": "米", "metres": "米", "km/h": "公里/时", "ms": "毫秒", "h": "小时", "bpm": "次/分", "{0:n} min": "{0} 分钟", "{0:n} min ago": "{0} 分钟前", "{0:n} h ago": "{0} 小时前", "{0:n} s ago": "{0} 秒前", "{0:n} days ago": "{0} 天前", "{0:n} km": "{0} 公里", "{0:n} km/h": "{0} 公里/时", "{0:n} degrees": "{0} 度", "{0:n} bpm": "{0} 次/分", "{0:n} min left": "还剩 {0} 分钟", "{0:n} h": "{0} 小时", "{0:n} h {1:n} min": "{0} 小时 {1} 分钟", "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四", "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日", "Mon": "周一", "Tue": "周二", "Wed": "周三", "Thu": "周四", "Fri": "周五", "Sat": "周六", "Sun": "周日", "Jan {0:n}": "1 月 {0} 日", "Feb {0:n}": "2 月 {0} 日", "Mar {0:n}": "3 月 {0} 日", "Apr {0:n}": "4 月 {0} 日", "May {0:n}": "5 月 {0} 日", "Jun {0:n}": "6 月 {0} 日", "Jul {0:n}": "7 月 {0} 日", "Aug {0:n}": "8 月 {0} 日", "Sep {0:n}": "9 月 {0} 日", "Oct {0:n}": "10 月 {0} 日", "Nov {0:n}": "11 月 {0} 日", "Dec {0:n}": "12 月 {0} 日", "{0:n} AM": "上午 {0} 点", "{0:n} PM": "下午 {0} 点", "{0:n}:{1:n} AM": "上午 {0}:{1}", "{0:n}:{1:n} PM": "下午 {0}:{1}", "{0} – {1}": "{0} – {1}", "Pending": "待处理", "{0:n} m": "{0} 米", "{0:n} × {1:n} × {2:n} cm": "{0} × {1} × {2} 厘米", "{0}–{1}": "{0}–{1}", "{0} → {1}": "{0} → {1}"}, "collection": {"Cockpit": "驾驶舱", "Simulated vehicle": "车辆模拟", "Vehicle data on this page comes from a local physics simulation, not a real car": "本页车辆数据来自本地物理模拟", "Vehicle": "车辆", "Front right door": "右前车门", "Rear right door": "右后车门", "Front left door": "左前车门", "Rear left door": "左后车门", "Frunk": "前备厢", "Boot": "后备厢", "Driving": "行驶中", "Parked": "驻车", "doors locked": "车门已锁", "{0:n} km range": "续航 {0} 公里", "Locked": "已锁", "Unlocked": "已解锁", "Lock": "上锁", "Mirrors": "后视镜", "Port": "充电口", "Charge port": "充电口", "All closed.": "车门及舱盖均关闭。", "Vehicle {0}. {1}": "车辆状态：{0}。{1}", "Drive": "驾驶", "comfort": "舒适", "regen": "能量回收", "{0:n} kW regen": "回收 {0} kW", "{0:n}% battery": "电量 {0}%", "{0:n} kilometres per hour, gear {1}, {2:n} kilowatts": "时速 {0} 公里，{1} 挡，{2} 千瓦", "Speed limit": "限速", "Gear": "挡位", "Navigation": "导航", "Continue on {0}": "沿{0}直行", "{0} in {1:n} metres": "{1} 米后{0}", "{0} onto {1}": "{0}进入{1}", "Harbour Rd": "港湾路", "Home": "家", "then": "然后", "arrival": "到达", "Zoom in": "放大", "Zoom out": "缩小", "Toggle north-up": "切换地图正北朝上", "Turn left": "左转", "Turn right": "右转", "Make a U-turn": "掉头", "Climate": "空调", "In {0:n}° · Out {1:n}°": "车内 {0}° · 车外 {1}°", "Driver": "主驾", "Passenger": "副驾", "Heating": "制热", "Cooling": "制冷", "Holding": "恒温", "fan": "风量", "Sync": "同步", "Climate draw": "空调功耗", "· costs about": "· 约消耗", "of range": "续航", "Driver temperature": "主驾温度", "Passenger temperature": "副驾温度", "Driver seat heat": "主驾座椅加热", "Passenger seat heat": "副驾座椅加热", "{0} seat heat level {1:n}": "{0}座椅加热 {1} 挡", "Fan down": "降低风量", "Fan up": "提高风量", "Drive mode": "驾驶模式", "Eco": "节能", "Sport": "运动", "Snow": "雪地", "Balanced everyday setup with a supple ride.": "适合日常驾驶，响应均衡，乘坐舒适。", "Gentle response, strong regen — maximises range.": "动力响应柔和，加强能量回收以延长续航。", "Sharp throttle, firm damping, low stance.": "电门响应灵敏，悬架偏硬，车身降低。", "Soft torque delivery and raised ride for low grip.": "扭矩输出柔和，抬高车身以适应低附着路面。", "Throttle": "电门响应", "Steering": "转向", "balanced": "均衡", "Damping": "阻尼", "soft": "柔和", "firm": "偏硬", "Ride height": "车身高度", "standard": "标准", "raised": "升高", "strong": "强", "light": "轻", "Mode selector": "模式选择", "Tyres": "轮胎", "Rear left": "左后轮", "Rear right": "右后轮", "Front left": "左前轮", "Front right": "右前轮", "last {0:n} min": "最近 {0} 分钟", "{0} {1:n} bar, {2:n} degrees, low": "{0} {1} bar，{2} 度，胎压偏低", "{0} {1:n} bar, {2:n} degrees": "{0} {1} bar，{2} 度", "Range": "续航", "{0} mode": "{0}模式", "Round trip {0:n} km": "往返可达 {0} 公里", "Climate costs {0:n} km": "空调消耗 {0} 公里续航", "Climate excluded": "未计入空调", "One way": "单程", "Round trip": "往返", "Fast charger in reach": "可达快充站", "Battery": "电池", "Reachable area map": "续航可达范围", "{0}, {1:n} km, {2:n} kW, out of reach": "{0}，{1} 公里，{2} kW，超出续航", "{0}, {1:n} km, {2:n} kW": "{0}，{1} 公里，{2} kW", "· out of reach": "· 超出续航", "Energy": "能耗", "This trip": "本次行程", "Wh/km average": "平均 Wh/km", "km driven": "已行驶公里", "kWh recovered": "已回收 kWh", "avg {0:n} · rated {1:n}": "平均 {0} · 标称 {1}", "Trip average {0:n} watt-hours per kilometre over {1:n} kilometres": "行驶 {1} 公里，平均每公里耗电 {0} 瓦时", "Wh/km · {0:n} kWh regen": "Wh/km · 回收 {0} kWh", "Attitude": "车身姿态", "Pitch": "俯仰", "Roll": "侧倾", "Pitch {0:n} degrees, roll {1:n} degrees, heading {2:n}": "俯仰 {0} 度，侧倾 {1} 度，航向 {2} 度", "N": "北", "NE": "东北", "E": "东", "SE": "东南", "S": "南", "SW": "西南", "W": "西", "NW": "西北", "Health": "车辆健康", "{0:n} advisory": "{0} 条提醒", "Checked {0}": "检查于{0}", "High-voltage battery": "高压电池", "{0:n}% · cells balanced": "{0}% · 电芯均衡", "Drive units": "驱动单元", "Front & rear inverters nominal": "前后逆变器正常", "Brakes": "制动", "Pads {0:n}% · fluid OK": "刹车片余量 {0}% · 制动液正常", "Rear left {0:n} bar — check for slow leak": "左后轮 {0} bar，检查是否慢漏气", "12 V system": "12 V 电气系统", "charging": "充电中", "Driver assistance": "驾驶辅助", "Camera, radar, ultrasonics calibrated": "摄像头、雷达和超声波传感器已校准", "Software": "软件", "Update {0} ready to install": "更新 {0} 待安装", "Run check": "开始检查", "Run again": "重新检查", "All systems OK": "全部系统正常", "All within ±0.1 bar of target": "均在目标胎压 ±0.1 bar 内", "Checking {0:n} of {1:n}": "正在检查第 {0} 项，共 {1} 项", "Checking…": "正在检查…", "Not checked yet": "尚未检查", "just now": "刚刚", "Keep the vehicle powered": "保持车辆通电", "Parked · {0:n}° outside": "已驻车 · 车外 {0}°", "Shift to P first": "请先挂入 P 挡", "Shift to P to open doors": "挂入 P 挡后方可开门", "Close doors and lids first": "请先关闭车门和舱盖", "A door or lid is open": "有车门或舱盖未关闭", "{0} open.": "{0}已打开。", "Lights": "车灯", "Lights off": "车灯已关", "Lights on": "车灯已开", "{0}: {1}": "{0}：{1}", "Aldwick": "奥尔德威克", "Bremmer": "布雷默", "Corran": "科兰", "Dunmore": "邓莫尔", "Eskby": "埃斯克比", "Fenwick": "芬威克", "Garth": "加思", "Holm": "霍尔姆", "quick": "灵敏", "reduced": "减弱", "normal": "正常", "low": "偏低", "{0} open": "{0}处于打开状态", "Aldwick Services": "奥尔德威克服务区", "Bremmer Gate": "布雷默门站", "Corran Harbour": "科兰港", "Dunmore Cross": "邓莫尔路口", "Eskby Retail": "埃斯克比商场", "Garth Moor": "加思荒原", "Holm Ferry": "霍尔姆渡口", "North Depot": "北部车站", "North Pass": "北隘口", "Old Town": "老城", "Quarry Hill": "采石场山", "Quarry Park": "采石场公园", "Weir Bridge": "堰桥", "Weir Services": "堰桥服务区"}};
+</script><script>
+/* Localize rendered text in place. The widgets keep their original props,
+   event IDs, forms, focus, and animation state while the locale changes. */
+(() => {
+  const { common, collection } = window.__WIDGET_MESSAGES__;
+  const normalize = (value) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const exact = new Map();
+  const folded = new Map();
+  const patterns = [];
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const marker = /\{(\d+)(?::(n))?\}/g;
+
+  for (const [source, target] of Object.entries({ ...common, ...collection })) {
+    if (!/\{\d+(?::n)?\}/.test(source)) {
+      exact.set(source, target);
+      folded.set(normalize(source), target);
+      continue;
+    }
+    const tokens = [...source.matchAll(marker)];
+    let offset = 0;
+    let expression = '';
+    for (const token of tokens) {
+      expression += escapeRegex(source.slice(offset, token.index));
+      expression += token[2] ? '([+−-]?[\\d.,]+)' : '(.+?)';
+      offset = token.index + token[0].length;
+    }
+    expression += escapeRegex(source.slice(offset));
+    patterns.push({
+      regex: new RegExp('^' + expression + '$', 'i'),
+      target, indexes: tokens.map((token) => token[1]),
+      specificity: source.replace(marker, '').length,
+    });
+  }
+  patterns.sort((a, b) => b.specificity - a.specificity);
+
+  const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  const date = /^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun),? )?(?:([A-Z][a-z]{2}) (\d{1,2})|(\d{1,2}) ([A-Z][a-z]{2}))(?:[ ,]+(\d{4}))?$/i;
+  function chinese(value, depth = 0) {
+    const compact = value.trim().replace(/\s+/g, ' ');
+    if (!/[a-z]/i.test(compact)) return value;
+    const translated = exact.get(compact) ?? folded.get(normalize(compact));
+    if (translated !== undefined) return value.replace(value.trim(), () => translated);
+    const matchDate = date.exec(compact);
+    if (matchDate) {
+      const [, dayOfWeek, monthFirst, dayLast, dayFirst, monthLast, year] = matchDate;
+      const month = months.indexOf((monthFirst || monthLast).toLowerCase()) + 1;
+      if (month) return value.replace(value.trim(), () => `${year ? year + ' 年 ' : ''}${month} 月 ${Number(dayFirst || dayLast)} 日${dayOfWeek ? ' ' + folded.get(dayOfWeek.toLowerCase()) : ''}`);
+    }
+    if (depth < 3) {
+      for (const { regex, target, indexes } of patterns) {
+        const match = regex.exec(compact);
+        if (!match) continue;
+        const result = target.replace(/\{(\d+)(?::(raw))?\}/g, (_, i, raw) => {
+          const value = match[indexes.indexOf(i) + 1] || '';
+          return raw ? value : chinese(value, depth + 1);
+        });
+        return value.replace(value.trim(), () => result);
+      }
+      // Existing layouts often combine independent labels with a separator.
+      const parts = value.split(/(\s+[·|•—]\s+|\s+\/\s+|,\s+)/);
+      if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : chinese(part, depth + 1)).join('');
+    }
+    return value;
+  }
+
+  const memo = new Map();
+  function display(value, locale = WidgetI18n.locale) {
+    if (locale !== 'zh-CN') return value;
+    if (!memo.has(value)) {
+      if (memo.size >= 1024) memo.delete(memo.keys().next().value);
+      memo.set(value, chinese(value));
+    }
+    return memo.get(value);
+  }
+  const roots = new Map();
+  const textCache = new WeakMap();
+  const attributeCache = new WeakMap();
+  const attributes = ['aria-label', 'aria-valuetext', 'alt', 'label', 'placeholder', 'title'];
+  const excluded = 'script, style, code, pre, [contenteditable], [data-i18n-ignore]';
+  function update(record, current, write) {
+    if (!record || record.shown !== current) record = { source: current, shown: current };
+    const shown = display(record.source);
+    if (shown !== current) write(shown);
+    record.shown = shown;
+    return record;
+  }
+  function text(node) {
+    if (!node.parentElement || node.parentElement.closest(excluded)) return;
+    if (!textCache.has(node) && !/[a-z]/i.test(node.data)) return;
+    textCache.set(node, update(textCache.get(node), node.data, (value) => { node.data = value; }));
+  }
+  function attribute(node, name) {
+    if (node.closest(excluded)) return;
+    const value = node.getAttribute(name);
+    let cache = attributeCache.get(node);
+    if (value === null) {
+      cache?.delete(name);
+      return;
+    }
+    if (!cache) attributeCache.set(node, cache = new Map());
+    cache.set(name, update(cache.get(name), value, (result) => node.setAttribute(name, result)));
+  }
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) return text(node);
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches(excluded)) return;
+      for (const name of attributes) if (node.hasAttribute(name)) attribute(node, name);
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) walk(child);
+  }
+  function observe(root) {
+    if (roots.has(root)) return;
+    const observer = new MutationObserver((records) => {
+      if (WidgetI18n.locale !== 'zh-CN') return;
+      for (const mutation of records) {
+        if (mutation.type === 'attributes') attribute(mutation.target, mutation.attributeName);
+        else if (mutation.type === 'characterData') text(mutation.target);
+        else for (const node of mutation.addedNodes) if (node.parentNode) walk(node);
+      }
+    });
+    roots.set(root, observer);
+    walk(root);
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  function forget(root) {
+    roots.get(root)?.disconnect();
+    roots.delete(root);
+  }
+
+  document.addEventListener('widget-language-change', () => {
+    for (const root of roots.keys()) walk(root);
+  });
+  document.addEventListener('DOMContentLoaded', () => observe(document.body));
+  window.WidgetText = { display, observe, forget, sourceLocale: 'en' };
+})();
+
+</script><script>
+/*!
+ * Widget runtime — a tiny, dependency-free base for custom-element widgets.
+ *
+ * Every widget in every collection is a Custom Element with its own Shadow DOM
+ * (style isolation), a declarative `defaults` object (public props), `emit()`
+ * for events, a shared frame scheduler that only runs while the widget is on
+ * screen, automatic cleanup on disconnect, reduced-motion awareness and a set
+ * of operational states (loading / empty / error / disconnected / disabled).
+ *
+ * The runtime is intentionally small (~10 KB) so that any single widget can be
+ * lifted out with nothing more than this file and its own source file.
+ */
+(function (global) {
+  'use strict';
+  if (global.BW) return;
+
+  /* ------------------------------------------------------------------ math */
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => (v - a) / (b - a);
+  const remap = (v, a, b, c, d) => lerp(c, d, invLerp(a, b, v));
+  const TAU = Math.PI * 2;
+  const deg = (d) => (d * Math.PI) / 180;
+  const polar = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  /** SVG arc path from angle a0 to a1 (radians, 0 = 3 o'clock, clockwise). */
+  function arc(cx, cy, r, a0, a1) {
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+    const sweep = a1 > a0 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  /** Smooth monotone-ish path through points using Catmull-Rom -> cubic Bezier. */
+  function smoothPath(pts, tension = 0.5) {
+    if (!pts.length) return '';
+    let d = `M${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = tension / 3;
+      const c1 = [p1[0] + (p2[0] - p0[0]) * t, p1[1] + (p2[1] - p0[1]) * t];
+      const c2 = [p2[0] - (p3[0] - p1[0]) * t, p2[1] - (p3[1] - p1[1]) * t];
+      d += `C${c1[0].toFixed(2)} ${c1[1].toFixed(2)} ${c2[0].toFixed(2)} ${c2[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+    }
+    return d;
+  }
+
+  const ease = {
+    linear: (t) => t,
+    inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    outQuint: (t) => 1 - Math.pow(1 - t, 5),
+    in: (t) => t * t * t,
+    outBack: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
+  };
+
+  /** Critically-damped-capable spring. k = stiffness, c = damping, m = mass. */
+  class Spring {
+    constructor(value = 0, { k = 170, c = 26, m = 1, precision = 0.0005 } = {}) {
+      this.x = value; this.v = 0; this.target = value; this.k = k; this.c = c; this.m = m; this.p = precision;
+    }
+    set(v) { this.x = v; this.target = v; this.v = 0; return this; }
+    to(v) { this.target = v; return this; }
+    get settled() { return Math.abs(this.v) < this.p && Math.abs(this.target - this.x) < this.p; }
+    step(dt) {
+      // semi-implicit Euler with sub-steps for stability at low frame-rates
+      const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const f = -this.k * (this.x - this.target) - this.c * this.v;
+        this.v += (f / this.m) * h;
+        this.x += this.v * h;
+      }
+      if (this.settled) { this.x = this.target; this.v = 0; }
+      return this.x;
+    }
+  }
+
+  /** Deterministic PRNG (mulberry32). */
+  function rng(seed = 1) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 2D/3D gradient noise (compact Perlin, improved). */
+  const noise = (() => {
+    const p = new Uint8Array(512); const r = rng(1337);
+    const perm = [...Array(256).keys()].sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const grad = (h, x, y, z) => { const u = h < 8 ? x : y, v = h < 4 ? y : h === 12 || h === 14 ? x : z; return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); };
+    function n3(x, y, z = 0) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z, B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+      return lerp(lerp(lerp(grad(p[AA] & 15, x, y, z), grad(p[BA] & 15, x - 1, y, z), u), lerp(grad(p[AB] & 15, x, y - 1, z), grad(p[BB] & 15, x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(p[AA + 1] & 15, x, y, z - 1), grad(p[BA + 1] & 15, x - 1, y, z - 1), u), lerp(grad(p[AB + 1] & 15, x, y - 1, z - 1), grad(p[BB + 1] & 15, x - 1, y - 1, z - 1), u), v), w);
+    }
+    n3.fbm = (x, y, z = 0, oct = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { s += a * n3(x * f, y * f, z * f); f *= 2; a *= 0.5; } return s; };
+    return n3;
+  })();
+
+  /* ------------------------------------------------------------------- dom */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function applyAttrs(el, attrs) {
+    if (!attrs) return el;
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'html') el.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    return el;
+  }
+  function append(el, kids) {
+    if (kids == null) return el;
+    (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c)));
+    return el;
+  }
+  /** h('div.cls#id', attrs, children) */
+  function h(sel, attrs, kids) {
+    const [tag, ...rest] = sel.split(/(?=[.#])/);
+    const el = document.createElement(tag || 'div');
+    rest.forEach((s) => (s[0] === '.' ? el.classList.add(s.slice(1)) : (el.id = s.slice(1))));
+    return append(applyAttrs(el, attrs), kids);
+  }
+  function s(tag, attrs, kids) { return append(applyAttrs(document.createElementNS(SVGNS, tag), attrs), kids); }
+
+  /* -------------------------------------------------------------- formatting */
+  const nf = new Map();
+  function fmt(v, opts = {}, locale) {
+    const key = JSON.stringify([opts, locale]);
+    if (!nf.has(key)) nf.set(key, new Intl.NumberFormat(locale, opts));
+    return nf.get(key).format(v);
+  }
+  const pad = (n, w = 2) => String(Math.floor(Math.abs(n))).padStart(w, '0');
+
+  /* ---------------------------------------------------------------- motion */
+  const reduceMQ = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {} };
+
+  /** One shared requestAnimationFrame loop for every widget on the page. */
+  const Ticker = (() => {
+    const subs = new Set();
+    let raf = 0, last = 0;
+    function loop(now) {
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      subs.forEach((fn) => { try { fn(t, dt); } catch (e) { console.error(e); subs.delete(fn); } });
+      raf = subs.size ? requestAnimationFrame(loop) : 0;
+    }
+    return {
+      add(fn) { subs.add(fn); if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } },
+      remove(fn) { subs.delete(fn); },
+      get size() { return subs.size; },
+    };
+  })();
+
+  /** Tween a value with an easing curve on the shared ticker. Returns cancel(). */
+  function tween(from, to, dur, fn, easing = ease.out, done) {
+    let t0 = null;
+    const tick = (t) => {
+      if (t0 == null) t0 = t;
+      const k = clamp((t - t0) / dur);
+      fn(lerp(from, to, easing(k)), k);
+      if (k >= 1) { Ticker.remove(tick); done && done(); }
+    };
+    if (dur <= 0) { fn(to, 1); done && done(); return () => {}; }
+    Ticker.add(tick);
+    return () => Ticker.remove(tick);
+  }
+
+  /** Pointer drag helper with capture. Returns cleanup. */
+  function drag(el, { start, move, end, threshold = 0 } = {}) {
+    let id = null, sx = 0, sy = 0, moved = false, ctx = null;
+    const down = (e) => {
+      if (e.button > 0) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false;
+      try { el.setPointerCapture(id); } catch (err) { /* capture can fail (synthetic or already-released pointers); dragging still works without it */ }
+      ctx = start ? start(e) : null;
+      if (ctx === false) { id = null; return; }
+    };
+    const mv = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < threshold) return;
+      moved = true;
+      move && move(e, dx, dy, ctx);
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      end && end(e, moved, ctx);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.style.touchAction = el.style.touchAction || 'none';
+    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  }
+
+  /* ------------------------------------------------------------ base styles */
+  const BASE_CSS = `
+:host{display:block;position:relative;box-sizing:border-box;min-width:0;min-height:0;container-type:size;contain:layout style;-webkit-tap-highlight-color:transparent}
+:host([hidden]){display:none}
+*,*::before,*::after{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--bw-focus,currentColor);outline-offset:2px}
+svg{display:block;overflow:visible}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bw-surface{position:absolute;inset:0}
+.bw-state{position:absolute;inset:0;z-index:50;display:none;place-items:center;text-align:center;border-radius:inherit;
+  background:var(--bw-state-bg,rgba(250,250,248,.92));color:var(--bw-state-fg,#222);font:500 13px/1.35 var(--bw-state-font,system-ui,sans-serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+:host([data-state=loading]) .bw-state,:host([data-state=empty]) .bw-state,:host([data-state=error]) .bw-state,:host([data-state=disconnected]) .bw-state{display:grid}
+:host([data-state=disabled]) .bw-surface{filter:grayscale(1);opacity:.45;pointer-events:none}
+.bw-state .ico{width:28px;height:28px;margin:0 auto 8px;opacity:.75}
+.bw-state .msg{max-width:22ch;margin:0 auto;opacity:.85}
+.bw-state .act{margin-top:10px;padding:6px 12px;border-radius:var(--bw-state-radius,999px);border:1px solid currentColor;font-size:12px;letter-spacing:.02em;opacity:.9}
+.bw-state .act:hover{opacity:1;background:var(--bw-state-hover,rgba(0,0,0,.05))}
+:host([data-state=loading]) .bw-state{background:var(--bw-state-bg,rgba(250,250,248,.6))}
+.bw-spin{width:22px;height:22px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.6;animation:bw-spin .8s linear infinite}
+@keyframes bw-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.bw-spin{animation-duration:2.4s}}
+`;
+  const STATE_ICONS = {
+    empty: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 13h4l1.5 2h5L16 13h4"/></svg>',
+    error: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
+    disconnected: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-2.5 2.5a3.5 3.5 0 0 0 5 5L14 12M15 17l2.5-2.5a3.5 3.5 0 0 0-5-5L10 12M4 4l16 16"/></svg>',
+  };
+  const STATE_TEXT = {
+    loading: 'Loading…', empty: 'Nothing to show yet', error: 'Couldn’t load data', disconnected: 'Connection lost',
+  };
+
+  /* ------------------------------------------------------------ base class */
+  const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+  const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  class Widget extends HTMLElement {
+    /** Public props with defaults. Primitive props are also exposed as attributes. */
+    static defaults = {};
+    /** Shadow-scoped CSS for the widget. */
+    static styles = '';
+    static get observedAttributes() {
+      return ['state', 'motion', ...Object.keys(this.defaults).filter((k) => { const v = this.defaults[k]; return v == null || typeof v !== 'object'; }).map(kebab)];
+    }
+
+    constructor() {
+      super();
+      this.root = this.attachShadow({ mode: 'open' });
+      this.props = clone(this.constructor.defaults);
+      this._cleanups = [];
+      this._built = false;
+      this._onScreen = true;
+      this._tickFn = (t, dt) => this.tick && this.tick(t, dt);
+      this._ticking = false;
+      this.width = 0; this.height = 0;
+    }
+
+    /* -- public API ---------------------------------------------------- */
+    /** Merge new props and re-render the parts that changed. */
+    set(patch = {}) {
+      const changed = [];
+      for (const k in patch) {
+        if (JSON.stringify(this.props[k]) !== JSON.stringify(patch[k])) { this.props[k] = clone(patch[k]); changed.push(k); }
+      }
+      if (changed.length && this._built) this.update(changed);
+      return this;
+    }
+    get(k) { return this.props[k]; }
+    /** Operational state: ready | loading | empty | error | disconnected | disabled */
+    get state() { return this.getAttribute('state') || 'ready'; }
+    set state(v) { v && v !== 'ready' ? this.setAttribute('state', v) : this.removeAttribute('state'); }
+    get reducedMotion() { const m = this.getAttribute('motion'); return m === 'reduce' || (m !== 'full' && reduceMQ.matches); }
+
+    /** Dispatch a namespaced CustomEvent that crosses the shadow boundary. */
+    emit(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+      const cb = this['on' + name];
+      if (typeof cb === 'function' && !this.hasAttribute('on' + name)) { try { cb.call(this, { detail }); } catch (e) { console.error(e); } }
+    }
+
+    /* -- hooks for subclasses ----------------------------------------- */
+    build() {}          // create DOM once (this.surface is the root container)
+    update(changed) {}  // props changed
+    resized(w, h) {}    // element resized
+    mounted() {}        // connected: add external listeners/timers here
+    unmounted() {}      // disconnected: extra cleanup
+    // tick(t, dt) {}   // define to receive frames while visible
+    stateChanged(s) {}
+
+    /* -- helpers ------------------------------------------------------- */
+    listen(target, type, fn, opts) { target.addEventListener(type, fn, opts); this._cleanups.push(() => target.removeEventListener(type, fn, opts)); }
+    every(ms, fn) { const id = setInterval(fn, ms); this._cleanups.push(() => clearInterval(id)); return id; }
+    later(ms, fn) { const id = setTimeout(fn, ms); this._cleanups.push(() => clearTimeout(id)); return id; }
+    $(sel) { return this.root.querySelector(sel); }
+    $$(sel) { return [...this.root.querySelectorAll(sel)]; }
+    /** Size a canvas to its CSS box at device pixel ratio; returns 2d context. */
+    fitCanvas(cv, w, h) {
+      const dpr = Math.min(2.5, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+    }
+
+    /* -- lifecycle ----------------------------------------------------- */
+    connectedCallback() {
+      if (!this._built) {
+        // pick up primitive attributes set before upgrade
+        for (const a of this.attributes) this._attr(a.name, a.value);
+        this.root.innerHTML = `<style>${BASE_CSS}${this.constructor.styles}</style><div class="bw-surface" part="surface"></div><div class="bw-state" role="status" aria-live="polite"></div>`;
+        this.surface = this.root.querySelector('.bw-surface');
+        this._stateEl = this.root.querySelector('.bw-state');
+        this.build();
+        this._built = true;
+        this._renderState();
+      }
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (Math.abs(r.width - this.width) < 0.5 && Math.abs(r.height - this.height) < 0.5) return;
+        this.width = r.width; this.height = r.height; this.resized(r.width, r.height);
+      });
+      ro.observe(this);
+      this._cleanups.push(() => ro.disconnect());
+      if ('IntersectionObserver' in global) {
+        const io = new IntersectionObserver((e) => { this._onScreen = e[e.length - 1].isIntersecting; this._sync(); }, { rootMargin: '80px' });
+        io.observe(this);
+        this._cleanups.push(() => io.disconnect());
+      }
+      this.listen(document, 'visibilitychange', () => this._sync());
+      this._connected = true;
+      this.mounted();
+      global.WidgetText?.observe(this.root);
+      this._sync();
+    }
+    disconnectedCallback() {
+      this._connected = false;
+      this._sync();
+      global.WidgetText?.forget(this.root);
+      this._cleanups.splice(0).forEach((f) => f());
+      this.unmounted();
+    }
+    attributeChangedCallback(n, o, v) { if (o !== v) this._attr(n, v); }
+    _attr(n, v) {
+      if (n === 'state') { if (this._built) this._renderState(); return; }
+      if (n === 'motion') return;
+      const k = camel(n);
+      if (!(k in this.constructor.defaults)) return;
+      const d = this.constructor.defaults[k];
+      const val = typeof d === 'number' ? parseFloat(v) : typeof d === 'boolean' ? v !== null && v !== 'false' : v;
+      if (typeof d === 'number' && Number.isNaN(val)) return;
+      this.set({ [k]: val });
+    }
+    _sync() {
+      const want = !!(this.tick && this._connected && this._onScreen && !document.hidden && this.state !== 'disabled');
+      if (want && !this._ticking) { Ticker.add(this._tickFn); this._ticking = true; }
+      else if (!want && this._ticking) { Ticker.remove(this._tickFn); this._ticking = false; }
+    }
+    _renderState() {
+      const st = this.state;
+      this.dataset.state = st;
+      const el = this._stateEl;
+      const custom = this.stateMessage && this.stateMessage(st);
+      if (st === 'loading') el.innerHTML = `<div><div class="bw-spin"></div><div class="msg">${custom || STATE_TEXT.loading}</div></div>`;
+      else if (STATE_ICONS[st]) {
+        const act = st === 'error' ? 'Retry' : st === 'disconnected' ? 'Reconnect' : '';
+        el.innerHTML = `<div>${STATE_ICONS[st]}<div class="msg">${custom || STATE_TEXT[st]}</div>${act ? `<button class="act" part="retry">${this.stateAction ? this.stateAction(act) : act}</button>` : ''}</div>`;
+        const b = el.querySelector('.act');
+        if (b) b.onclick = () => this.emit('retry', { from: st });
+      } else el.innerHTML = '';
+      this.surface && (this.surface.inert = st !== 'ready');
+      this._sync();
+      this.stateChanged(st);
+    }
+  }
+
+  const registry = new Map();
+  function define(cls) {
+    const tag = cls.tag;
+    if (!tag) throw new Error('Widget class needs static tag');
+    registry.set(tag, cls);
+    if (!customElements.get(tag)) customElements.define(tag, cls);
+    return cls;
+  }
+
+  global.BW = { Widget, define, registry, Ticker, Spring, tween, ease, drag, h, s, fmt, pad, clamp, lerp, invLerp, remap, TAU, deg, polar, arc, smoothPath, rng, noise, reduceMQ, version: '1.0.0' };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
+/*
+ * Collection 02 · Automotive — original artwork & shared material kit.
+ *
+ * The hero object is a clay-white crossover seen from directly above, built
+ * from layered SVG: contact shadow → wheels → body (horizontal curvature
+ * gradient + soft specular pools) → seams & creases → greenhouse glass with
+ * roof bows → lamps → mirrors → door slabs. Every moving part is its own group
+ * with a real pivot so widgets can animate it with CSS transforms.
+ * Proportions: 1.9 m × 4.7 m ≈ viewBox 200 × 440 (1 unit ≈ 1.07 cm… scaled).
+ */
+(function () {
+  const BODY = 'M100 16C128 16 152 20 166 30C178 40 182 62 183 96C184 120 180 140 178 160L178 300C180 316 185 330 185 350C185 378 180 398 166 410C150 420 126 424 100 424C74 424 50 420 34 410C20 398 15 378 15 350C15 330 20 316 22 300L22 160C20 140 16 120 17 96C18 62 22 40 34 30C48 20 72 16 100 16Z';
+  const GLASS = 'M100 134C126 134 148 138 158 146C162 170 164 200 164 230C164 270 162 310 156 340C146 356 124 362 100 362C76 362 54 356 44 340C38 310 36 270 36 230C36 200 38 170 42 146C52 138 74 134 100 134Z';
+
+  /** Top view. `id` must be unique per document/shadow root. */
+  function carTop(id = 'car', { paint = 'clay' } = {}) {
+    const PAL = { clay: ['#c4beb4', '#e4dfd6', '#f8f6f2', '#e2ddd4', '#c1bbb1'], graphite: ['#2a2c2f', '#45484c', '#5d6166', '#44474b', '#27292c'], sand: ['#b79f7f', '#d4c0a2', '#e8dcc6', '#d2bd9f', '#b39b7b'] }; const P = PAL[paint] || PAL.clay;
+    const tread = (x, y, h) => { let s = ''; for (let i = 6; i < h - 4; i += 5) s += `<line x1="${x + 2}" y1="${y + i}" x2="${x + 18}" y2="${y + i}"/>`; return s; };
+    const wheel = (k, x, y, h) => `<g class="wheel ${k}" style="transform-origin:${x + 10}px ${y + h / 2}px">
+        <rect x="${x}" y="${y}" width="20" height="${h}" rx="6" fill="#1a1b1d"/>
+        <g stroke="#2c2e31" stroke-width="1.4">${tread(x, y, h)}</g>
+        <rect x="${x + 1}" y="${y + 1}" width="18" height="${h - 2}" rx="5" fill="none" stroke="#3a3c40" stroke-width=".8"/></g>`;
+    // door slab: lies along the body side; pivot at the front hinge
+    const door = (k, side, y0, y1) => {
+      const x = side === 'r' ? 168 : 21, hx = side === 'r' ? 177 : 23;
+      return `<g class="door ${k}" style="transform-origin:${hx}px ${y0 + 2}px">
+        <path d="M${x} ${y0 + 1}h11v${y1 - y0 - 2}h-11z" fill="url(#${id}dr)" stroke="#aaa498" stroke-width=".5"/>
+        <path d="M${side === 'r' ? x + 2 : x + 9} ${y0 + 5}v${y1 - y0 - 10}" stroke="#2a2d31" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+        <rect x="${side === 'r' ? x + 9.4 : x}" y="${(y0 + y1) / 2 - 7}" width="1.4" height="14" rx=".7" fill="#9d978d"/></g>`;
+    };
+    const mirror = (side) => {
+      const r = side === 'r';
+      return `<g class="mirror ${side}" style="transform-origin:${r ? 177 : 23}px 154px"><path d="${r ? 'M177 149L195 152C199 153 199 159 195 160L177 161Z' : 'M23 149L5 152C1 153 1 159 5 160L23 161Z'}" fill="url(#${id}bd)" stroke="#a8a297" stroke-width=".6"/>
+        <path d="${r ? 'M185 151.5 196 153' : 'M15 151.5 4 153'}" stroke="#f29a2e" stroke-width="1.4" stroke-linecap="round" class="ind"/></g>`;
+    };
+    return `<defs>
+      <linearGradient id="${id}bd" x1="0" x2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset=".12" stop-color="${P[1]}"/><stop offset=".5" stop-color="${P[2]}"/><stop offset=".88" stop-color="${P[3]}"/><stop offset="1" stop-color="${P[4]}"/></linearGradient>
+      <linearGradient id="${id}fv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset=".08" stop-color="#000" stop-opacity="0"/><stop offset=".93" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+      <linearGradient id="${id}dr" x1="0" x2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="1" stop-color="${P[2]}"/></linearGradient>
+      <linearGradient id="${id}gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c3238"/><stop offset=".55" stop-color="#14171a"/><stop offset="1" stop-color="#20252a"/></linearGradient>
+      <radialGradient id="${id}sp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}beam" cx=".5" cy="1" r="1" fx=".5" fy="1"><stop offset="0" stop-color="#fff3d6" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe2a8" stop-opacity=".28"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}puddle" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d666f"/><stop offset=".35" stop-color="#323940"/><stop offset="1" stop-color="#16191c"/></linearGradient>
+      <linearGradient id="${id}rg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4a525a"/><stop offset="1" stop-color="#1a1d21"/></linearGradient>
+      <filter id="${id}soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+      <filter id="${id}blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="${id}blur2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <clipPath id="${id}gc"><path d="${GLASS}"/></clipPath>
+      <clipPath id="${id}bc"><path d="${BODY}"/></clipPath>
+    </defs>
+    <g class="beams" filter="url(#${id}soft)"><path d="M52 30C20 -20 -24 -90 -34 -120C10 -132 70 -134 98 -126C90 -80 70 -20 64 30Z" fill="url(#${id}beam)"/><path d="M148 30C180 -20 224 -90 234 -120C190 -132 130 -134 102 -126C110 -80 130 -20 136 30Z" fill="url(#${id}beam)"/></g>
+    <g class="puddles"><ellipse cx="206" cy="200" rx="26" ry="34" fill="url(#${id}puddle)"/><ellipse cx="-6" cy="200" rx="26" ry="34" fill="url(#${id}puddle)"/></g>
+    <rect x="4" y="24" width="192" height="404" rx="70" fill="#2b241c" opacity=".28" filter="url(#${id}blur)"/>
+    <path d="${BODY}" fill="#2b241c" opacity=".35" filter="url(#${id}blur2)" transform="translate(0 3)"/>
+    ${wheel('fr', 170, 72, 52)}${wheel('fl', 10, 72, 52)}${wheel('rr', 170, 314, 52)}${wheel('rl', 10, 314, 52)}
+    <g class="cabin-gaps" fill="#25282c"><rect x="168" y="163" width="10" height="74" rx="2" class="gap fr"/><rect x="168" y="241" width="10" height="62" rx="2" class="gap rr"/><rect x="22" y="163" width="10" height="74" rx="2" class="gap fl"/><rect x="22" y="241" width="10" height="62" rx="2" class="gap rl"/></g>
+    <path class="body" d="${BODY}" fill="url(#${id}bd)"/>
+    <path d="${BODY}" fill="url(#${id}fv)"/>
+    <g clip-path="url(#${id}bc)">
+      <ellipse cx="100" cy="82" rx="46" ry="34" fill="url(#${id}sp)" opacity=".8"/>
+      <ellipse cx="100" cy="392" rx="40" ry="18" fill="url(#${id}sp)" opacity=".6"/>
+      <g class="frunk"><path d="M42 46C70 36 130 36 158 46L156 132C132 128 68 128 44 132Z" fill="#000" opacity="0" class="lidshade"/></g>
+      <g class="trunk"><path d="M46 366C70 372 130 372 154 366L156 400C130 410 70 410 44 400Z" fill="#000" opacity="0" class="lidshade"/></g>
+    </g>
+    <g fill="none" stroke="#9e988d" stroke-width=".9" stroke-linecap="round">
+      <path d="M42 46C70 36 130 36 158 46" class="seam-frunk"/><path d="M71 44C76 80 80 108 82 134M129 44C124 80 120 108 118 134" opacity=".55"/>
+      <path d="M44 398C70 408 130 408 156 398" class="seam-trunk"/>
+      <path d="M178 162H168M178 240H168M178 304H168M22 162H32M22 240H32M22 304H32"/>
+      <path d="M182 104c-6 0-8-4-8-10M18 104c6 0 8-4 8-10M184 336c-6 0-8 4-8 10M16 336c6 0 8 4 8 10" opacity=".5"/>
+    </g>
+    <path d="${GLASS}" fill="url(#${id}gl)"/>
+    <g clip-path="url(#${id}gc)">
+      <rect x="30" y="128" width="140" height="60" fill="url(#${id}ws)"/>
+      <path d="M36 150C70 140 130 140 164 150L164 160C130 152 70 152 36 160Z" fill="#cfe0ee" opacity=".16"/>
+      <rect x="30" y="322" width="140" height="44" fill="url(#${id}rg)" opacity=".9"/>
+      <path d="M40 120L120 380" stroke="#fff" stroke-width="22" opacity=".06"/><path d="M70 120L150 380" stroke="#fff" stroke-width="6" opacity=".07"/>
+      <rect x="30" y="186" width="140" height="7" fill="url(#${id}bd)"/><rect x="30" y="318" width="140" height="6" fill="url(#${id}bd)"/>
+      <path d="${GLASS}" fill="none" stroke="url(#${id}bd)" stroke-width="10"/>
+    </g>
+    <path d="${GLASS}" fill="none" stroke="#8f897f" stroke-width=".8"/>
+    <g class="lamps" stroke-linecap="round" fill="none">
+      <path class="head" d="M130 25C148 27 162 33 171 44M70 25C52 27 38 33 29 44" stroke="#fdfbf5" stroke-width="3.2"/>
+      <path class="head-glow" d="M130 25C148 27 162 33 171 44M70 25C52 27 38 33 29 44" stroke="#fff6dc" stroke-width="7" opacity="0" filter="url(#${id}blur2)"/>
+      <path class="tail" d="M38 409C66 420 134 420 162 409" stroke="#b5372a" stroke-width="3.4"/>
+      <path class="tail-glow" d="M38 409C66 420 134 420 162 409" stroke="#ff4a33" stroke-width="8" opacity="0" filter="url(#${id}blur2)"/>
+      <path class="hz" d="M171 44l6 10M29 44l-6 10M162 409l8-10M38 409l-8-10" stroke="#f29a2e" stroke-width="3" opacity="0"/>
+    </g>
+    <g class="cport" style="transform-origin:16px 330px"><path d="M16 322v18" stroke="#9e988d" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="331" r="2" fill="#4fb286" class="cled" opacity="0"/></g>
+    ${door('fr', 'r', 162, 240)}${door('rr', 'r', 240, 304)}${door('fl', 'l', 162, 240)}${door('rl', 'l', 240, 304)}
+    ${mirror('r')}${mirror('l')}`;
+  }
+
+  /** Side silhouette (crossover), facing right. viewBox 0 0 240 92 */
+  function carSide(fill = '#e7e3dc', stroke = '#5d6166') {
+    return `<path d="M14 62C14 52 18 46 30 44L62 40C78 28 98 20 124 18L160 18C178 20 194 30 206 40L222 44C230 46 234 52 234 60V66C234 69 232 70 229 70H200A18 18 0 0 0 164 70H80A18 18 0 0 0 44 70H19C16 70 14 68 14 66Z" fill="${fill}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M70 40C84 30 100 24 120 23L122 40ZM128 23H158C172 25 184 32 194 40H128Z" fill="#2a2e33"/>
+      <path d="M124 40V64M30 50H40M226 50h-8" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="62" cy="70" r="15" fill="#1e2022"/><circle cx="62" cy="70" r="8" fill="#b9b4ac"/><circle cx="182" cy="70" r="15" fill="#1e2022"/><circle cx="182" cy="70" r="8" fill="#b9b4ac"/>`;
+  }
+  /** Rear silhouette. viewBox 0 0 140 104 */
+  function carRear(fill = '#e7e3dc', stroke = '#5d6166') {
+    return `<rect x="18" y="74" width="18" height="24" rx="4" fill="#1e2022"/><rect x="104" y="74" width="18" height="24" rx="4" fill="#1e2022"/>
+      <path d="M20 86L18 60C18 50 24 44 32 42L42 20C46 14 52 12 60 12H80C88 12 94 14 98 20L108 42C116 44 122 50 122 60L120 86Z" fill="${fill}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M46 22H94L102 40H38Z" fill="#2a2e33"/><rect x="24" y="50" width="92" height="4" rx="2" fill="#b5372a"/><path d="M58 70h24" stroke="${stroke}" stroke-width="1"/>`;
+  }
+
+  const I = {
+    lock: '<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
+    unlock: '<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 7.6-1.7"/>',
+    light: '<path d="M10 6c-4 0-6 3-6 6s2 6 6 6h2V6z"/><path d="M15 8h5M15 12h5M15 16h5"/>',
+    fan: '<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C12 6 14 4 16 4.6c2 .7 1 4-3 6.4M13.6 12.6c4 .6 5.8 2.8 5 4.6-.8 1.8-4 .6-5.8-3M10.6 13c-2.5 3.4-5 3.8-6 2.2-1-1.6 1.5-4 5.6-4"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+    flame: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 4-6 4-10 3 2 3.5 4.5 3 6.5 1-.6 2-2 2-3.5 2 1.8 4 4.2 4 7 0 3.4-2.5 6-6.5 6z"/>',
+    seat: '<path d="M8 4h4l1 9h4.5a2 2 0 0 1 2 2.4L19 19H9.5a2 2 0 0 1-2-1.7L6.2 6.3A2 2 0 0 1 8 4z"/>',
+    bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+    wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-5-5l2.5 2.5-.5 2.5-2.5.5z"/>',
+    pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/>',
+    leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19 13 11"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    warn: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17v.2"/>',
+    car: '<path d="M4 15.5V12l2-5h12l2 5v3.5M4 15.5h16v2.5H4z"/><circle cx="7.5" cy="13" r=".8"/><circle cx="16.5" cy="13" r=".8"/>',
+    frunk: '<path d="M4 18V11l3-4h10l3 4v7M4 11h16"/><path d="M8 7 9 4h6l1 3" opacity=".6"/>',
+    trunk: '<path d="M4 6v7l3 4h10l3-4V6M4 13h16"/><path d="M8 17l1 3h6l1-3" opacity=".6"/>',
+    port: '<rect x="6" y="5" width="12" height="14" rx="3"/><path d="M12.5 8.5 10 12.5h4L11.5 16"/>',
+    mirror: '<path d="M4 9h9l6 2v3l-6 2H4z"/>',
+  };
+  const icon = (k, s = 18, sw = 1.6) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+
+  /* Material kit: satin aluminium panel, inset dark-glass display wells, aluminium keys with status LEDs, knurled knobs. */
+  const CSS = `
+:host{--al-1:var(--au-al-1,#f6f5f2);--al-2:var(--au-al-2,#e8e5e0);--al-3:var(--au-al-3,#d3cfc8);--ink:var(--au-ink,#1d1f22);--ink-2:var(--au-ink-2,#5b5f65);--ink-3:var(--au-ink-3,#8f9399);
+  --glass:var(--au-glass,#16181b);--glass-ink:var(--au-glass-ink,#ece8e1);--glass-dim:var(--au-glass-dim,#7d8188);--amber:var(--au-amber,#f29a2e);--cool:var(--au-cool,#5aa7d6);--ok:var(--au-ok,#53b58b);--warn:var(--au-warn,#e2553e);
+  --r:var(--au-radius,28px);--f:var(--au-font,-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif);--fr:var(--au-font-round,ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif);
+  font:500 13px/1.3 var(--f);color:var(--ink);--bw-state-bg:color-mix(in srgb,var(--al-1) 88%,transparent);--bw-state-fg:var(--ink);--bw-focus:var(--amber);--bw-state-font:var(--f)}
+.bw-surface{border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,var(--al-1),var(--al-2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(80,70,60,.06),0 0 0 1px rgba(70,60,50,.09),0 2px 3px rgba(70,60,50,.06),0 22px 40px -22px rgba(70,58,45,.45)}
+.bw-surface::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.25) 0 1px,rgba(0,0,0,.012) 1px 3px,rgba(255,255,255,.08) 3px 4px)}
+.hd{display:flex;align-items:center;gap:8px;flex:none;position:relative}
+.hd .t{font:600 11px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.hd .sp{flex:1}
+.hd .m{font:500 12px/1 var(--f);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.num{font-family:var(--fr);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.u{font:500 .38em var(--f);letter-spacing:.02em;color:var(--ink-3);margin-left:.15em}
+.well{position:relative;background:radial-gradient(120% 90% at 30% 0%,#25292e 0,var(--glass) 60%);color:var(--glass-ink);border-radius:calc(var(--r) - 10px);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(0,0,0,.08)}
+.well::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(155deg,rgba(255,255,255,.07),transparent 38%)}
+.key{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 13px;border-radius:13px;font:600 12px/1 var(--f);color:var(--ink);
+  background:linear-gradient(180deg,#fdfcfa,#e9e6e1);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(60,50,40,.12),0 1px 1px rgba(60,50,40,.1),0 3px 6px -2px rgba(60,50,40,.16);transition:transform .12s,box-shadow .12s,color .2s}
+.key:hover{background:linear-gradient(180deg,#fff,#eceae5)}
+.key:active{transform:translateY(1px);box-shadow:inset 0 1px 3px rgba(60,50,40,.22),0 0 0 1px rgba(60,50,40,.14)}
+.key .led{width:5px;height:5px;border-radius:50%;background:#c9c5be;box-shadow:inset 0 .5px 1px rgba(0,0,0,.3);transition:background .25s,box-shadow .25s}
+.key[aria-pressed=true] .led{background:var(--amber);box-shadow:0 0 6px var(--amber),0 0 2px var(--amber)}
+.key[disabled]{opacity:.45;pointer-events:none}
+.knob{position:relative;border-radius:50%;cursor:grab;touch-action:none;
+  background:conic-gradient(from 210deg,#f8f7f4,#cfcac2 10%,#f2f0ec 22%,#bdb7ae 35%,#f4f2ee 50%,#cdc8c0 62%,#faf9f6 75%,#c3bdb4 88%,#f8f7f4);
+  box-shadow:0 0 0 1px rgba(60,50,40,.18),0 2px 2px rgba(60,50,40,.14),0 10px 18px -6px rgba(60,50,40,.4),inset 0 1px 0 rgba(255,255,255,.9)}
+.knob::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:repeating-conic-gradient(#b8b2a8 0 2deg,#e9e6e1 2deg 4deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.knob::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fbfaf8,#e2ded8 70%);box-shadow:inset 0 1px 2px rgba(0,0,0,.12),0 0 0 1px rgba(255,255,255,.6)}
+.knob:active{cursor:grabbing}
+.knob .ptr{position:absolute;left:50%;top:7%;width:3px;height:16%;margin-left:-1.5px;border-radius:2px;background:var(--amber);z-index:1;box-shadow:0 0 4px rgba(242,154,46,.6)}
+`;
+
+  window.AutoArt = { carTop, carSide, carRear, icon, CSS, BODY, GLASS };
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-vehicle",
+  "name": "Vehicle Status & Access",
+  "category": "Device control",
+  "summary": "Top-down clay model of the car on its current ground: lane markings stream past at the real speed while driving, parking-bay lines appear when parked. Tap a door, the frunk or the boot to open it; lock, lights, mirrors and charge port are physical keys with status LEDs. Locking folds the mirrors and double-flashes the hazards; unlocking lights the puddle lamps. Brake lights follow deceleration. Unsafe requests (doors while driving) are refused by the vehicle and explained.",
+  "preview": [440, 660],
+  "props": {
+    "locked": {"type": "boolean", "desc": "Central locking"},
+    "doors": {"type": "{fl,fr,rl,rr:boolean}", "desc": "Door open states"},
+    "frunk": {"type": "boolean", "desc": "Front trunk open"},
+    "trunk": {"type": "boolean", "desc": "Boot open"},
+    "lights": {"type": "'off'|'auto'|'on'", "desc": "Headlight switch"},
+    "mirrorsFolded": {"type": "boolean", "desc": "Mirrors folded"},
+    "chargePort": {"type": "boolean", "desc": "Charge-port flap open"},
+    "gear": {"type": "'P'|'R'|'N'|'D'", "desc": "Gear — P enables door controls"},
+    "speed": {"type": "number", "desc": "km/h — drives the road animation & brake lights"},
+    "steer": {"type": "number", "desc": "Front-wheel angle, degrees"},
+    "soc": {"type": "number", "desc": "Battery 0–1"},
+    "range": {"type": "number", "desc": "Estimated range, km"},
+    "odometer": {"type": "number", "desc": "km"},
+    "notice": {"type": "string", "desc": "Message from the vehicle, e.g. a refused command (text|nonce)"},
+    "paint": {"type": "'clay'|'graphite'|'sand'", "desc": "Body finish"}
+  },
+  "events": {"command": "{cmd:'lock'|'door'|'frunk'|'trunk'|'lights'|'mirrors'|'port', value} — a request; the vehicle confirms by updating props"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<au-vehicle></au-vehicle>\n<script>\n car.set({ locked:true, gear:'P', soc:.72, range:312 });\n car.addEventListener('command', e => api.send(e.detail));\n<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const VB = { x: -60, y: -150, w: 320, h: 620 };
+  class Vehicle extends BW.Widget {
+    static tag = 'au-vehicle';
+    static defaults = { locked: true, doors: { fl: false, fr: false, rl: false, rr: false }, frunk: false, trunk: false, lights: 'auto', mirrorsFolded: false, chargePort: false, gear: 'P', speed: 0, steer: 0, soc: 0.7, range: 300, odometer: 0, notice: '', paint: 'clay' };
+    static styles = A.CSS + `
+.stage{flex:1;min-height:0;position:relative;margin:12px -6px 0;overflow:hidden;border-radius:calc(var(--r) - 8px);box-shadow:inset 0 2px 8px rgba(60,50,40,.28),inset 0 0 0 1px rgba(60,50,40,.08),0 1px 0 #fff}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.ground{transition:opacity .6s}
+.door,.mirror,.cport,.wheel{transition:transform .9s cubic-bezier(.3,1.25,.4,1)}
+.wheel{transition-duration:.3s;transition-timing-function:ease-out}
+.mirror{transition-duration:.55s;transition-timing-function:cubic-bezier(.5,0,.3,1)}
+.beams,.head-glow,.puddles,.tail-glow,.cled{transition:opacity .5s}
+.lidshade{transition:opacity .5s}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:rgba(242,154,46,.14)}
+.hit:focus-visible{outline:none;fill:rgba(242,154,46,.25)}
+.status{position:relative;display:flex;align-items:flex-end;gap:12px;padding-top:6px}
+.status .big{font:600 26px/1 var(--f);letter-spacing:-.02em}
+.status .sub{font:500 12.5px/1.3 var(--f);color:var(--ink-2);margin-top:5px}
+.status .bat{margin-left:auto;text-align:right}
+.status .bat .num{font-size:30px;font-weight:300}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-height:22px}
+.chip{font:600 10.5px/1 var(--f);letter-spacing:.04em;padding:5px 8px;border-radius:8px;background:rgba(242,154,46,.16);color:#a3590d}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.keys .key{justify-content:flex-start;padding:0 10px}
+.keys .key .led{margin-left:auto}
+.toast{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:var(--glass);color:var(--glass-ink);font:600 12px/1 var(--f);padding:9px 13px;border-radius:12px;opacity:0;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 20px -8px rgba(0,0,0,.5);transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@container (max-width:360px){.keys{grid-template-columns:repeat(2,1fr)}.status .big{font-size:22px}}
+@container (max-height:560px){.keys .key span.l{display:none}.keys{grid-template-columns:repeat(6,1fr)}.keys .key{justify-content:center;padding:0}.keys .key .led{display:none}}
+`;
+    build() {
+      const { icon } = A;
+      this.surface.innerHTML = `
+        <div class="hd"><span class="t">Vehicle</span><span class="sp"></span><span class="m odo"></span></div>
+        <div class="stage"><svg viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" preserveAspectRatio="xMidYMid meet" role="img"><g class="ground"></g><g class="car"></g><g class="hits"></g></svg><div class="toast" role="status"></div></div>
+        <div class="status"><div><div class="big st"></div><div class="sub sb"></div></div><div class="bat"><div class="num soc"></div><div class="sub rng"></div></div></div>
+        <div class="chips" aria-live="polite"></div>
+        <div class="keys">
+          <button class="key" data-k="lock">${icon('lock', 16)}<span class="l">Lock</span><i class="led"></i></button>
+          <button class="key" data-k="lights">${icon('light', 16)}<span class="l">Lights</span><i class="led"></i></button>
+          <button class="key" data-k="mirrors">${icon('mirror', 16)}<span class="l">Mirrors</span><i class="led"></i></button>
+          <button class="key" data-k="frunk">${icon('frunk', 16)}<span class="l">Frunk</span><i class="led"></i></button>
+          <button class="key" data-k="trunk">${icon('trunk', 16)}<span class="l">Boot</span><i class="led"></i></button>
+          <button class="key" data-k="port">${icon('port', 16)}<span class="l">Port</span><i class="led"></i></button>
+        </div>`;
+      this.svg = this.$('svg');
+      this.$('.car').innerHTML = A.carTop('vc', { paint: this.props.paint });
+      // ground: concrete with lane dashes (driving) and bay lines (parked)
+      const g = this.$('.ground');
+      let dashes = '';
+      for (let y = -320; y < 620; y += 60) dashes += `<rect x="-40" y="${y}" width="3" height="30" rx="1"/><rect x="237" y="${y}" width="3" height="30" rx="1"/>`;
+      g.innerHTML = `<rect x="-700" y="-400" width="1600" height="1200" fill="#d9d5ce"/><rect x="-320" y="-400" width="840" height="1200" fill="#dcd8d1"/>
+        <path d="M-318 -400V800M518 -400V800" stroke="#f3f1ec" stroke-width="4"/><path d="M-330 -400V800M530 -400V800" stroke="#c9c4bc" stroke-width="2"/>
+        <g class="lane" fill="#f7f5f0" opacity="0">${dashes}</g>
+        <g class="bay" fill="none" stroke="#f7f5f0" stroke-width="3" opacity="1"><path d="M-34 -60V520M234 -60V520M-34 486H234M-302 -60V520M502 -60V520" /></g>
+        <rect x="-700" y="-400" width="1600" height="1200" fill="url(#vcvig)"/>
+        <defs><radialGradient id="vcvig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs>`;
+      // hit areas for doors & lids
+      const hits = [['door', 'fr', 'M166 162h22v78h-22z'], ['door', 'rr', 'M166 240h22v64h-22z'], ['door', 'fl', 'M12 162h22v78H12z'], ['door', 'rl', 'M12 240h22v64H12z'], ['frunk', '', 'M44 40h112v92H44z'], ['trunk', '', 'M44 366h112v52H44z']];
+      this.$('.hits').innerHTML = hits.map(([c, d, p]) => `<path class="hit" d="${p}" data-c="${c}" data-d="${d}" tabindex="0" role="button" rx="6"><title>${c === 'door' ? { fr: 'Front right', rr: 'Rear right', fl: 'Front left', rl: 'Rear left' }[d] + ' door' : c === 'frunk' ? 'Frunk' : 'Boot'}</title></path>`).join('');
+      this.$$('.hit').forEach((h) => {
+        const act = () => {
+          const c = h.dataset.c, d = h.dataset.d, p = this.props;
+          if (c === 'door') this.emit('command', { cmd: 'door', value: { door: d, open: !p.doors[d] } });
+          else this.emit('command', { cmd: c, value: !p[c] });
+        };
+        h.addEventListener('click', act);
+        h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      });
+      this.$$('.key').forEach((k) => k.addEventListener('click', () => {
+        const p = this.props, c = k.dataset.k;
+        const v = c === 'lock' ? !p.locked : c === 'lights' ? { off: 'auto', auto: 'on', on: 'off' }[p.lights] : c === 'mirrors' ? !p.mirrorsFolded : c === 'port' ? !p.chargePort : !p[c];
+        this.emit('command', { cmd: c, value: v });
+      }));
+      this.offset = 0; this.prevSpeed = 0; this.brake = 0;
+      this.update(Object.keys(this.props));
+    }
+    q(s) { return this.svg.querySelector(s); }
+    update(ch) {
+      const p = this.props;
+      if (ch.includes('speed')) { const now = performance.now(); if (this._ls != null) this.decel = (this._ls - p.speed) / 3.6 / Math.max(0.05, (now - this._lt) / 1000); this._ls = p.speed; this._lt = now; }
+      if (ch.includes('paint') && this._built) this.$('.car').innerHTML = A.carTop('vc', { paint: p.paint });
+      const set = (sel, tf) => { const el = this.q(sel); if (el) el.style.transform = tf; };
+      set('.door.fr', p.doors.fr ? 'rotate(-64deg)' : ''); set('.door.rr', p.doors.rr ? 'rotate(-58deg)' : '');
+      set('.door.fl', p.doors.fl ? 'rotate(64deg)' : ''); set('.door.rl', p.doors.rl ? 'rotate(58deg)' : '');
+      set('.mirror.r', p.mirrorsFolded ? 'rotate(62deg)' : ''); set('.mirror.l', p.mirrorsFolded ? 'rotate(-62deg)' : '');
+      set('.cport', p.chargePort ? 'translateX(-5px) rotate(-70deg)' : '');
+      this.q('.cled').style.opacity = p.chargePort ? 1 : 0;
+      if (!this._prev) this.q('.puddles').style.opacity = 0;
+      this.q('.frunk .lidshade').style.opacity = p.frunk ? 0.32 : 0;
+      this.q('.trunk .lidshade').style.opacity = p.trunk ? 0.32 : 0;
+      this.q('.seam-frunk').setAttribute('stroke-width', p.frunk ? 2.4 : 0.9);
+      this.q('.seam-trunk').setAttribute('stroke-width', p.trunk ? 2.4 : 0.9);
+      const on = p.lights === 'on' ? 1 : p.lights === 'auto' && p.gear !== 'P' ? 0.6 : 0;
+      this.q('.beams').style.opacity = on; this.q('.head-glow').style.opacity = on;
+      ['fr', 'fl'].forEach((w) => set(`.wheel.${w}`, `rotate(${(p.steer || 0).toFixed(1)}deg)`));
+      const parked = p.gear === 'P' && p.speed < 1;
+      this.q('.lane').style.opacity = parked ? 0 : 1; this.q('.bay').style.opacity = parked ? 1 : 0;
+      // keys
+      const pressed = { lock: p.locked, lights: p.lights !== 'off', mirrors: p.mirrorsFolded, frunk: p.frunk, trunk: p.trunk, port: p.chargePort };
+      this.$$('.key').forEach((k) => k.setAttribute('aria-pressed', String(!!pressed[k.dataset.k])));
+      this.$('.key[data-k=lock] .l').textContent = p.locked ? 'Locked' : 'Unlocked';
+      this.$('.key[data-k=lock] svg').outerHTML = A.icon(p.locked ? 'lock' : 'unlock', 16);
+      this.$('.key[data-k=lights] .l').textContent = { off: 'Lights off', auto: 'Auto', on: 'Lights on' }[p.lights];
+      // status
+      const open = Object.entries(p.doors).filter(([, v]) => v).map(([k]) => ({ fl: 'Front left', fr: 'Front right', rl: 'Rear left', rr: 'Rear right' }[k] + ' door'));
+      if (p.frunk) open.push('Frunk'); if (p.trunk) open.push('Boot'); if (p.chargePort) open.push('Charge port');
+      this.$('.st').textContent = parked ? (p.locked ? 'Locked' : open.length ? 'Open' : 'Unlocked') : 'Driving';
+      this.$('.sb').textContent = parked ? `Parked · ${Math.round(p.outside ?? 7)}° outside` : `${Math.round(p.speed)} km/h · ${p.locked ? 'doors locked' : 'unlocked'}`;
+      this.$('.soc').innerHTML = `${Math.round(p.soc * 100)}<span class="u">%</span>`;
+      this.$('.rng').textContent = `${Math.round(p.range)} km range`;
+      this.$('.odo').textContent = `${BW.fmt(Math.round(p.odometer))} km`;
+      this.$('.chips').innerHTML = open.map((o) => `<span class="chip">${o} open</span>`).join('');
+      this.svg.setAttribute('aria-label', `Vehicle ${this.$('.st').textContent}. ${open.length ? open.join(', ') + ' open.' : 'All closed.'}`);
+      // transitions worth a light show
+      if (this._prev && !this.reducedMotion) {
+        if (p.locked !== this._prev.locked) this.flash(p.locked ? 2 : 1, !p.locked);
+      }
+      if (ch.includes('notice') && p.notice && this._prev) this.toast(p.notice.split('|')[0]);
+      this._prev = { locked: p.locked };
+    }
+    flash(n, welcome) {
+      const hz = this.q('.hz');
+      const kf = []; for (let i = 0; i < n; i++) kf.push({ opacity: 0 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 });
+      hz.animate(kf, { duration: 420 * n, easing: 'ease-in-out' });
+      this.q('.car').animate([{ transform: 'scale(1)' }, { transform: 'scale(.994)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+      if (welcome) { const pd = this.q('.puddles'); pd.style.opacity = 1; clearTimeout(this._pt); this._pt = setTimeout(() => (pd.style.opacity = 0), 4200); }
+    }
+    toast(msg) {
+      const t = this.$('.toast'); t.textContent = msg; t.classList.add('on');
+      clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), 2400);
+    }
+    tick(t, dt) {
+      const p = this.props;
+      // lane markings stream past at speed (1 unit ≈ 2.2 cm at this scale → amplified for legibility)
+      if (p.speed > 0.2) {
+        this.offset = (this.offset + p.speed * dt * 9) % 60;
+        this.q('.lane').setAttribute('transform', `translate(0 ${this.offset.toFixed(2)})`);
+        const tread = (this.offset * 0.5) % 5;
+        this.svg.querySelectorAll('.wheel g').forEach((g) => g.setAttribute('transform', `translate(0 ${tread.toFixed(2)})`));
+      }
+      // brake lights: from measured deceleration
+      const decel = this.decel || 0;
+      this.brake += ((decel > 1.2 || (p.gear !== 'P' && p.speed < 0.5) ? 1 : p.lights === 'on' ? 0.35 : 0) - this.brake) * Math.min(1, dt * 10);
+      this.q('.tail-glow').style.opacity = this.brake.toFixed(2);
+    }
+  }
+  BW.define(Vehicle);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-cluster",
+  "name": "Drive Cluster",
+  "category": "Gauges & meters",
+  "summary": "Speedometer set into a dark glass well: 240° dial with minor/major graduations, a spring-damped needle with counterweight, inner power/regen arc around a zero mark, live speed numerals, speed-limit roundel (numerals turn amber above the limit) and a physical P·R·N·D selector. Requests to park while moving are honoured by braking first.",
+  "preview": [460, 330],
+  "props": {
+    "speed": {"type": "number", "desc": "km/h"},
+    "power": {"type": "number", "desc": "kW; negative = regeneration"},
+    "maxPower": {"type": "number", "desc": "kW at full arc (mode dependent)"},
+    "maxSpeed": {"type": "number", "desc": "Dial top, km/h"},
+    "gear": {"type": "'P'|'R'|'N'|'D'", "desc": "Selected gear"},
+    "limit": {"type": "number", "desc": "Posted speed limit (0 hides the roundel)"},
+    "mode": {"type": "string", "desc": "Drive-mode label"},
+    "soc": {"type": "number", "desc": "Battery 0–1"},
+    "range": {"type": "number", "desc": "km"},
+    "notice": {"type": "string", "desc": "Message from the vehicle (text|nonce)"}
+  },
+  "events": {"gearchange": "{gear} — requested gear"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<au-cluster></au-cluster>\n<script>cluster.set({ speed:64, power:22, gear:'D', limit:50, soc:.72, range:312 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const { deg, polar, arc, Spring, clamp } = BW;
+  const A0 = deg(150), SWEEP = deg(240);
+  class Cluster extends BW.Widget {
+    static tag = 'au-cluster';
+    static defaults = { speed: 0, power: 0, maxPower: 240, maxSpeed: 200, gear: 'P', limit: 50, mode: 'comfort', soc: 0.7, range: 300, notice: '' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:16px;margin-top:12px}
+.well{border-radius:50%;justify-self:center;align-self:center;position:relative;width:var(--gs,200px);height:var(--gs,200px)}
+.gcell{min-width:0;min-height:0;display:grid;place-items:center}
+.well svg{position:absolute;inset:0;width:100%;height:100%}
+.rim{position:absolute;inset:-7px;border-radius:50%;z-index:-1;background:conic-gradient(from 200deg,#faf9f6,#c6c0b7 15%,#f3f1ed 30%,#b7b1a7 48%,#f6f5f2 62%,#c9c3ba 80%,#faf9f6);box-shadow:0 1px 1px rgba(60,50,40,.2),0 8px 16px -8px rgba(60,50,40,.5)}
+.tk{stroke:var(--glass-dim);stroke-linecap:round}
+.tk.maj{stroke:var(--glass-ink)}
+.lab{font:500 7.4px var(--fr);fill:var(--glass-dim);text-anchor:middle;dominant-baseline:central;letter-spacing:-.02em}
+.spd{font:200 34px var(--fr);fill:var(--glass-ink);text-anchor:middle;letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:fill .3s}
+.spd.over{fill:var(--amber)}
+.spu{font:600 5.6px var(--f);fill:var(--glass-dim);text-anchor:middle;letter-spacing:.14em}
+.kw{font:600 7px var(--fr);text-anchor:middle;font-variant-numeric:tabular-nums}
+.side{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-height:0}
+.lim{width:54px;height:54px;border-radius:50%;background:#fbfaf7;border:6px solid #d23b2a;display:grid;place-items:center;font:700 19px/1 var(--fr);color:#16181b;align-self:center;
+  box-shadow:0 2px 4px rgba(60,50,40,.25);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.lim.over{animation:au-nudge .5s}
+@keyframes au-nudge{30%{transform:scale(1.12)}}
+.gears{display:flex;flex-direction:column;gap:5px;padding:5px;border-radius:16px;background:linear-gradient(180deg,#dcd8d1,#e9e6e1);box-shadow:inset 0 1px 3px rgba(60,50,40,.25),0 1px 0 #fff}
+.gears .key{min-height:28px;border-radius:11px;font:700 13px/1 var(--fr);justify-content:space-between;padding:0 10px}
+.gears .key.no{animation:au-shake .4s}
+@keyframes au-shake{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+.mini{margin-top:auto;font:500 11.5px/1.35 var(--f);color:var(--ink-2)}
+.mini b{display:block;font:300 22px/1 var(--fr);color:var(--ink);letter-spacing:-.02em}
+.mode{font:600 10px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+@container (max-width:380px){.body{grid-template-columns:1fr 90px}.lim{width:44px;height:44px;font-size:16px;border-width:5px}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Drive</span><span class="sp"></span><span class="mode"></span></div>
+        <div class="body"><div class="gcell"><div class="well"><div class="rim"></div><svg viewBox="0 0 200 200" role="img"></svg></div></div>
+          <div class="side"><div class="lim" title="Speed limit"></div>
+            <div class="gears" role="radiogroup" aria-label="Gear">${['P', 'R', 'N', 'D'].map((g) => `<button class="key" role="radio" data-g="${g}">${g}<i class="led"></i></button>`).join('')}</div>
+            <div class="mini"><b class="num rg"></b><span class="sc"></span></div></div></div>`;
+      const svg = (this.svg = this.$('svg'));
+      const cx = 100, cy = 100;
+      let g = `<defs><radialGradient id="cfh" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fbfaf8"/><stop offset=".7" stop-color="#cdc8c0"/><stop offset="1" stop-color="#9f998f"/></radialGradient>
+        <linearGradient id="cfn" x1="0" x2="1"><stop offset="0" stop-color="#ffb85c"/><stop offset="1" stop-color="#e98417"/></linearGradient>
+        <filter id="cglow"><feGaussianBlur stdDeviation="1.4"/></filter></defs>`;
+      g += `<path d="${arc(cx, cy, 84, A0, A0 + SWEEP)}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="5" stroke-linecap="round"/>`;
+      g += `<path class="sarc" fill="none" stroke="rgba(236,232,225,.55)" stroke-width="2" stroke-linecap="round"/>`;
+      for (let v = 0; v <= 200; v += 5) {
+        const a = A0 + (v / 200) * SWEEP, maj = v % 20 === 0, mid = v % 10 === 0;
+        const [x0, y0] = polar(cx, cy, 80, a), [x1, y1] = polar(cx, cy, maj ? 71 : mid ? 74.5 : 76.5, a);
+        g += `<line class="tk ${maj ? 'maj' : ''}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke-width="${maj ? 1.6 : 0.8}"/>`;
+        if (maj) { const [lx, ly] = polar(cx, cy, 62, a); g += `<text class="lab" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}">${v}</text>`; }
+      }
+      // power ring (zero at 20% of sweep; regen anticlockwise)
+      this.z = A0 + SWEEP * 0.2;
+      g += `<path d="${arc(cx, cy, 52, A0, A0 + SWEEP)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3"/>`;
+      const [zx0, zy0] = polar(cx, cy, 47, this.z), [zx1, zy1] = polar(cx, cy, 57, this.z);
+      g += `<line x1="${zx0}" y1="${zy0}" x2="${zx1}" y2="${zy1}" stroke="var(--glass-ink)" stroke-width="1.2"/>`;
+      g += `<path class="parc" fill="none" stroke-width="3"/><text class="kw" x="${cx}" y="${cy - 28}"></text>`;
+      g += `<text class="spd" x="${cx}" y="${cy + 52}">0</text><text class="spu" x="${cx}" y="${cy + 64}">KM/H</text>`;
+      // needle with counterweight, glow, hub
+      g += `<g class="needle"><path d="M-14 -2.2L0 -1.4L82 -.4L82 .4L0 1.4L-14 2.2Z" fill="url(#cfn)"/><path d="M40 -.5L82 -.4" stroke="#fff4e0" stroke-width=".5" opacity=".8"/><path d="M60 -1L82 0L60 1Z" fill="#ffd9a6" filter="url(#cglow)" opacity=".8"/></g>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="9" fill="url(#cfh)" stroke="#6f6a62" stroke-width=".5"/><circle cx="${cx}" cy="${cy}" r="2.2" fill="#8c867c"/>`;
+      svg.innerHTML = g;
+      this.needle = svg.querySelector('.needle');
+      this.sp = new Spring(0, { k: 90, c: 13 });
+      this.pw = new Spring(0, { k: 60, c: 14 });
+      this.$$('.gears .key').forEach((b) => b.addEventListener('click', () => { this._req = b.dataset.g; this.emit('gearchange', { gear: b.dataset.g }); }));
+      this.update(Object.keys(this.props));
+    }
+    resized() { const c = this.$('.gcell'); if (c) this.style.setProperty('--gs', `${Math.max(80, Math.min(c.clientWidth, c.clientHeight) - 14)}px`); }
+    update(ch) {
+      const p = this.props;
+      this.sp.to(clamp(p.speed, 0, p.maxSpeed)); this.pw.to(p.power);
+      if (this.reducedMotion) { this.sp.set(this.sp.target); this.pw.set(this.pw.target); }
+      this.$$('.gears .key').forEach((b) => { const on = b.dataset.g === p.gear; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); });
+      const lim = this.$('.lim');
+      lim.style.display = p.limit ? '' : 'none'; lim.textContent = p.limit;
+      const over = p.limit && p.speed > p.limit + 3;
+      if (over && !this._over && !this.reducedMotion) { lim.classList.remove('over'); void lim.offsetWidth; lim.classList.add('over'); }
+      this._over = over;
+      this.$('.spd').classList.toggle('over', !!over);
+      this.$('.mode').textContent = p.mode;
+      this.$('.rg').innerHTML = `${p.range}<span class="u">km</span>`;
+      this.$('.sc').textContent = `${Math.round(p.soc * 100)}% battery`;
+      if (ch.includes('notice') && p.notice && this._req) {
+        const b = this.$(`.gears .key[data-g="${this._req}"]`); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+        b.title = p.notice.split('|')[0];
+      }
+      this.svg.setAttribute('aria-label', `${Math.round(p.speed)} kilometres per hour, gear ${p.gear}, ${Math.round(p.power)} kilowatts`);
+      this.paint();
+    }
+    paint() {
+      const p = this.props, s = clamp(this.sp.x, 0, p.maxSpeed), pw = this.pw.x;
+      const a = A0 + (s / p.maxSpeed) * SWEEP;
+      this.needle.setAttribute('transform', `translate(100 100) rotate(${((a * 180) / Math.PI).toFixed(2)})`);
+      this.$('.sarc').setAttribute('d', s > 0.5 ? arc(100, 100, 84, A0, a) : '');
+      this.$('.spd').textContent = Math.round(p.speed);
+      const span = SWEEP * 0.8, regenSpan = SWEEP * 0.2;
+      const pa = pw >= 0 ? this.z + clamp(pw / p.maxPower) * span : this.z - clamp(-pw / 90) * regenSpan;
+      const parc = this.$('.parc');
+      parc.setAttribute('d', Math.abs(pa - this.z) > 0.005 ? arc(100, 100, 52, Math.min(this.z, pa), Math.max(this.z, pa)) : '');
+      parc.setAttribute('stroke', pw >= 0 ? 'var(--amber)' : 'var(--cool)');
+      const kw = this.$('.kw'); kw.textContent = `${pw >= 0 ? '' : '−'}${Math.abs(Math.round(pw))} kW${pw < -0.5 ? ' regen' : ''}`; kw.setAttribute('fill', pw >= 0 ? 'var(--glass-dim)' : 'var(--cool)');
+    }
+    tick(t, dt) {
+      if (this.sp.settled && this.pw.settled) return;
+      this.sp.step(dt); this.pw.step(dt); this.paint();
+    }
+  }
+  BW.define(Cluster);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-nav",
+  "name": "Navigation",
+  "category": "Spatial & maps",
+  "summary": "Turn-by-turn guidance: a drawn manoeuvre arrow and distance that counts down to the turn, a heading-up (or north-up) moving map in a glass well with the route ahead lit and the travelled part dimmed, and an arrival strip with ETA, distance and predicted battery on arrival. Position and heading are interpolated between updates so the map glides.",
+  "preview": [460, 330],
+  "props": {
+    "map": {"type": "{roads:{kind,pts}[], river:[x,y][], parks:[x,y][][]}", "desc": "Map geometry in map units (1 unit = 10 m)"},
+    "route": {"type": "[x,y][]", "desc": "Closed or open route polyline"},
+    "progress": {"type": "number", "desc": "0–1 along the route"},
+    "pos": {"type": "{x,y}", "desc": "Vehicle position"},
+    "heading": {"type": "number", "desc": "Degrees, 0 = north/up"},
+    "next": {"type": "{type:'left'|'right'|'straight'|'uturn', dist, street}", "desc": "Next manoeuvre (dist in metres)"},
+    "street": {"type": "string", "desc": "Current street"},
+    "toDest": {"type": "number", "desc": "Metres to destination"},
+    "eta": {"type": "ISO string", "desc": "Arrival time"},
+    "arrivalSoc": {"type": "number", "desc": "Predicted battery at arrival 0–1"},
+    "destination": {"type": "string", "desc": "Destination label"},
+    "zoom": {"type": "number", "desc": "Map scale multiplier (0.5–3)"},
+    "northUp": {"type": "boolean", "desc": "North-up instead of heading-up"}
+  },
+  "events": {"zoomchange": "{zoom}", "orientationchange": "{northUp}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<au-nav></au-nav>\n<script>nav.set({ map, route, pos:{x:420,y:300}, heading:72, next:{type:'right', dist:350, street:'Kiln Street'}, toDest:6400, eta, arrivalSoc:.66 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const ARROWS = {
+    right: 'M10 30V18a6 6 0 0 1 6-6h10M21 6l6 6-6 6',
+    left: 'M26 30V18a6 6 0 0 0-6-6H10M15 6l-6 6 6 6',
+    straight: 'M18 30V6M12 12l6-6 6 6',
+    uturn: 'M12 30V14a6 6 0 0 1 12 0v8M19 17l5 6 5-6',
+  };
+  class Nav extends BW.Widget {
+    static tag = 'au-nav';
+    static defaults = { map: null, route: [], progress: 0, pos: { x: 0, y: 0 }, heading: 0, next: { type: 'straight', dist: 0, street: '' }, street: '', toDest: 0, eta: '', arrivalSoc: 0, destination: '', zoom: 1, northUp: false, speed: 0 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr auto;gap:10px;margin-top:12px}
+.man{display:flex;align-items:center;gap:12px}
+.man .ar{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none}
+.man .ar svg{width:34px;height:34px}
+.man .d{font:300 30px/1 var(--fr);letter-spacing:-.03em}
+.man .s{font:600 14px/1.2 var(--f);margin-top:3px}
+.man .c{margin-left:auto;text-align:right;font:500 11.5px/1.35 var(--f);color:var(--ink-3)}
+.map{position:relative;min-height:0;overflow:hidden}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.zm{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.zm button{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--glass-ink);font:500 16px/1 var(--f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);backdrop-filter:blur(6px)}
+.zm button:hover{background:rgba(255,255,255,.16)}
+.zm .n{font:700 9px/1 var(--f);letter-spacing:.04em}
+.arr{display:flex;gap:16px;align-items:baseline;font:500 12px/1.3 var(--f);color:var(--ink-2)}
+.arr b{font:300 20px/1 var(--fr);color:var(--ink);letter-spacing:-.02em;margin-right:3px}
+.arr span{white-space:nowrap}
+@container (max-width:420px){.arr{gap:10px}.arr b{font-size:17px}.arr .dest{display:none}}
+.arr .dest{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+@container (max-height:300px){.man .ar{width:40px;height:40px}.man .d{font-size:24px}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Navigation</span><span class="sp"></span><span class="m st"></span></div>
+        <div class="body"><div class="man"><div class="ar well"><svg viewBox="0 0 36 36" fill="none" stroke="var(--amber)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path/></svg></div><div><div class="d num"></div><div class="s"></div></div><div class="c">then<br><span class="th"></span></div></div>
+          <div class="map well"><canvas role="img"></canvas><div class="zm"><button class="in" aria-label="Zoom in">+</button><button class="out" aria-label="Zoom out">−</button><button class="n" aria-label="Toggle north-up">N</button></div></div>
+          <div class="arr"><span><b class="num eta"></b>arrival</span><span><b class="num km"></b>km</span><span><b class="num as"></b>%</span><span class="dest"></span></div></div>`;
+      this.cv = this.$('canvas');
+      this.v = { x: 0, y: 0, h: 0, init: false };
+      this.$('.zm .in').onclick = () => { const z = Math.min(3, this.props.zoom * 1.35); this.set({ zoom: z }); this.emit('zoomchange', { zoom: z }); };
+      this.$('.zm .out').onclick = () => { const z = Math.max(0.5, this.props.zoom / 1.35); this.set({ zoom: z }); this.emit('zoomchange', { zoom: z }); };
+      this.$('.zm .n').onclick = () => { this.set({ northUp: !this.props.northUp }); this.emit('orientationchange', { northUp: this.props.northUp }); };
+      this.update(Object.keys(this.props));
+    }
+    update(ch) {
+      const p = this.props;
+      const n = p.next || {};
+      this.$('.ar path').setAttribute('d', ARROWS[n.type] || ARROWS.straight);
+      const d = n.dist || 0;
+      this.$('.d').innerHTML = d >= 1000 ? `${(d / 1000).toFixed(1)}<span class="u">km</span>` : `${Math.max(0, Math.round(d / 10) * 10)}<span class="u">m</span>`;
+      this.$('.s').textContent = n.type === 'straight' ? `Continue on ${p.street}` : `${{ left: 'Turn left', right: 'Turn right', uturn: 'Make a U-turn' }[n.type]} onto ${n.street}`;
+      this.$('.th').textContent = n.type === 'straight' ? '' : n.street;
+      this.$('.c').style.visibility = n.type === 'straight' ? 'hidden' : '';
+      this.$('.st').textContent = p.street;
+      if (p.eta) this.$('.eta').textContent = new Date(p.eta).toLocaleTimeString(window.WidgetText?.sourceLocale || document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+      this.$('.km').textContent = (p.toDest / 1000).toFixed(1);
+      this.$('.as').textContent = Math.round(p.arrivalSoc * 100);
+      this.$('.dest').textContent = p.destination;
+      this.$('.zm .n').textContent = p.northUp ? 'N↑' : 'N';
+      this.cv.setAttribute('aria-label', `${this.$('.s').textContent} in ${Math.round(d)} metres`);
+      if (ch.includes('map')) this._mapCache = null;
+      if (this.reducedMotion || !this.v.init) { this.v = { x: p.pos.x, y: p.pos.y, h: p.heading, init: true }; this.draw(); }
+    }
+    resized() { this._mapCache = null; this.draw(); }
+    tick(t, dt) {
+      const p = this.props, v = this.v, k = Math.min(1, dt * 8);
+      v.x += (p.pos.x - v.x) * k; v.y += (p.pos.y - v.y) * k;
+      let dh = ((p.heading - v.h + 540) % 360) - 180; v.h += dh * Math.min(1, dt * 4);
+      this.draw();
+    }
+    draw() {
+      const p = this.props, cv = this.cv, w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h || !p.map) return;
+      const ctx = this.fitCanvas(cv, w, h);
+      const sc = (h / 90) * p.zoom; // px per map unit (≈ 900 m tall at zoom 1)
+      const rot = p.northUp ? 0 : (-this.v.h * Math.PI) / 180;
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w / 2, h * (p.northUp ? 0.5 : 0.68));
+      ctx.rotate(rot); ctx.scale(sc, sc); ctx.translate(-this.v.x, -this.v.y);
+      const line = (pts, close) => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); if (close) ctx.closePath(); };
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(120,150,110,.13)'; p.map.parks.forEach((pk) => { line(pk, true); ctx.fill(); });
+      ctx.strokeStyle = 'rgba(90,130,170,.22)'; ctx.lineWidth = 9; line(p.map.river); ctx.stroke();
+      const W = { major: 2.6, minor: 1.6, local: 0.9 };
+      for (const kind of ['local', 'minor', 'major']) {
+        ctx.strokeStyle = kind === 'major' ? 'rgba(236,232,225,.26)' : 'rgba(236,232,225,.14)';
+        ctx.lineWidth = W[kind] + 1.5 / sc;
+        p.map.roads.forEach((r) => { if (r.kind === kind) { line(r.pts); ctx.stroke(); } });
+      }
+      // route: travelled dim, ahead bright with casing
+      const rt = p.route, n = rt.length;
+      if (n) {
+        const cut = Math.floor(p.progress * n);
+        const ahead = []; for (let i = 0; i < n * 0.45; i++) ahead.push(rt[(cut + i) % n]);
+        const behind = []; for (let i = -Math.floor(n * 0.2); i <= 0; i++) behind.push(rt[(cut + i + n) % n]);
+        ctx.strokeStyle = 'rgba(236,232,225,.25)'; ctx.lineWidth = 3.2; line(behind.concat([[this.v.x, this.v.y]])); ctx.stroke();
+        ctx.strokeStyle = 'rgba(242,154,46,.25)'; ctx.lineWidth = 7.5; line([[this.v.x, this.v.y], ...ahead]); ctx.stroke();
+        ctx.strokeStyle = '#f29a2e'; ctx.lineWidth = 3.4; line([[this.v.x, this.v.y], ...ahead]); ctx.stroke();
+      }
+      ctx.restore();
+      // vehicle puck: chevron in screen space
+      ctx.save();
+      ctx.translate(w / 2, h * (p.northUp ? 0.5 : 0.68));
+      if (p.northUp) ctx.rotate((this.v.h * Math.PI) / 180);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 26); g.addColorStop(0, 'rgba(242,154,46,.35)'); g.addColorStop(1, 'rgba(242,154,46,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 26, 0, BW.TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 8); ctx.lineTo(0, 4); ctx.lineTo(-8, 8); ctx.closePath();
+      ctx.fillStyle = '#fbfaf7'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#f29a2e'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+      // compass tick
+      ctx.save(); ctx.translate(20, 20); ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(236,232,225,.7)'; ctx.font = '700 9px -apple-system,system-ui'; ctx.textAlign = 'center'; ctx.fillText(window.WidgetText?.display('N') ?? 'N', 0, -4);
+      ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(3, 6); ctx.lineTo(-3, 6); ctx.closePath(); ctx.fillStyle = '#e2553e'; ctx.fill(); ctx.restore();
+    }
+  }
+  BW.define(Nav);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-climate",
+  "name": "Dual-Zone Climate",
+  "category": "Device control",
+  "summary": "Two knurled aluminium temperature knobs with 0.5 °C detents (drag in a circle, scroll, or arrow keys), a vent airflow display whose particle speed follows the fan and whose colour shows heating or cooling, fan steps, Auto/A·C/Sync keys with LEDs and three-step seat heaters. Reports the climate system’s electrical draw so the range estimate can react.",
+  "preview": [460, 330],
+  "props": {
+    "climate": {"type": "{driver, passenger, fan:0–7, auto, ac, sync, seat:[0–3,0–3], inside, outside}", "desc": "Climate state (°C)"},
+    "climateKw": {"type": "number", "desc": "Current draw, kW (optional footnote)"},
+    "rangeCost": {"type": "number", "desc": "Range the current settings cost, km (optional footnote)"},
+    "min": {"type": "number", "desc": "Lowest set-point °C"},
+    "max": {"type": "number", "desc": "Highest set-point °C"}
+  },
+  "events": {"change": "Partial climate patch, e.g. {driver:22} or {fan:4} or {seat:[2,0]}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<au-climate></au-climate>\n<script>c.set({ climate:{driver:21.5, passenger:22, fan:3, auto:true, ac:true, sync:false, seat:[1,0], inside:19.8, outside:6} })\nc.addEventListener('change', e => api.climate(e.detail))<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const { clamp } = BW;
+  class Climate extends BW.Widget {
+    static tag = 'au-climate';
+    static defaults = { climate: { driver: 21, passenger: 21, fan: 3, auto: true, ac: true, sync: false, seat: [0, 0], inside: 20, outside: 8 }, climateKw: 0, rangeCost: 0, min: 16, max: 28 };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px;align-items:center;margin-top:10px}
+.zone{display:flex;flex-direction:column;align-items:center;gap:12px}
+.zone .lab{font:600 10px/1 var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.temp{font:200 34px/1 var(--fr);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.temp sup{font-size:.42em;font-weight:500;vertical-align:.9em;margin-left:1px;color:var(--ink-3)}
+.knob{width:clamp(64px,22cqw,92px);aspect-ratio:1;outline-offset:6px}
+.flow{height:100%;min-height:110px;position:relative;overflow:hidden}
+.flow canvas{position:absolute;inset:0;width:100%;height:100%}
+.flow .cap{position:absolute;left:12px;right:12px;bottom:9px;display:flex;justify-content:space-between;font:500 10.5px/1 var(--f);color:var(--glass-dim);z-index:1}
+.flow .cap b{color:var(--glass-ink);font-weight:600}
+.row{display:flex;align-items:center;gap:7px;margin-top:12px;flex-wrap:wrap}
+.row .key{min-height:32px;padding:0 10px;border-radius:11px}
+.fan{display:flex;align-items:center;gap:6px;margin-left:auto}
+.fan .key{width:30px;padding:0;font-size:16px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:20px}
+.bars i{width:4px;border-radius:2px;background:#cfcac3;transition:background .2s,box-shadow .2s}
+.bars i.on{background:var(--amber);box-shadow:0 0 5px rgba(242,154,46,.6)}
+.seat{flex-direction:column;gap:3px;padding:4px 9px!important}
+.seat .dots{display:flex;gap:3px}
+.seat .dots i{width:5px;height:3px;border-radius:2px;background:#cfcac3}
+.seat .dots i.on{background:#ef6a3a;box-shadow:0 0 4px rgba(239,106,58,.8)}
+.foot{font:500 11.5px/1.3 var(--f);color:var(--ink-3);margin-top:8px}
+.foot b{color:var(--ink-2);font-weight:600}
+@container (max-width:420px){.body{grid-template-columns:1fr 1fr}.flow{display:none}.fan{margin-left:0}}
+`;
+    build() {
+      const { icon } = A;
+      this.surface.innerHTML = `<div class="hd"><span class="t">Climate</span><span class="sp"></span><span class="m io"></span></div>
+        <div class="body">
+          <div class="zone" data-z="driver"><span class="lab">Driver</span><div class="temp t-driver"></div><div class="knob" role="slider" tabindex="0" aria-label="Driver temperature"><i class="ptr"></i></div></div>
+          <div class="flow well"><canvas aria-hidden="true"></canvas><div class="cap"><span class="mode"></span><span><b class="fv"></b> fan</span></div></div>
+          <div class="zone" data-z="passenger"><span class="lab">Passenger</span><div class="temp t-passenger"></div><div class="knob" role="slider" tabindex="0" aria-label="Passenger temperature"><i class="ptr"></i></div></div>
+        </div>
+        <div class="row">
+          <button class="key" data-k="auto"><span class="lbl">Auto</span><i class="led"></i></button>
+          <button class="key" data-k="ac"><span class="lbl">A/C</span><i class="led"></i></button>
+          <button class="key" data-k="sync"><span class="lbl">Sync</span><i class="led"></i></button>
+          <button class="key seat" data-s="0" aria-label="Driver seat heat">${icon('seat', 15)}<span class="dots"><i></i><i></i><i></i></span></button>
+          <button class="key seat" data-s="1" aria-label="Passenger seat heat">${icon('seat', 15)}<span class="dots"><i></i><i></i><i></i></span></button>
+          <div class="fan"><button class="key fm" aria-label="Fan down">−</button><div class="bars" aria-hidden="true">${[...Array(7)].map((_, i) => `<i style="height:${6 + i * 2.2}px"></i>`).join('')}</div><button class="key fp" aria-label="Fan up">+</button></div>
+        </div>
+        <div class="foot"></div>`;
+      this.parts = [];
+      this.$$('.zone').forEach((z) => this.knob(z.dataset.z, z.querySelector('.knob')));
+      this.$$('.row .key[data-k]').forEach((b) => b.addEventListener('click', () => this.patch({ [b.dataset.k]: !this.props.climate[b.dataset.k] })));
+      this.$('.fm').onclick = () => this.patch({ fan: clamp(this.props.climate.fan - 1, 0, 7), auto: false });
+      this.$('.fp').onclick = () => this.patch({ fan: clamp(this.props.climate.fan + 1, 0, 7), auto: false });
+      this.$$('.seat').forEach((b) => b.addEventListener('click', () => { const seat = [...this.props.climate.seat]; seat[+b.dataset.s] = (seat[+b.dataset.s] + 1) % 4; this.patch({ seat }); }));
+      this.cv = this.$('canvas');
+      this.update(Object.keys(this.props));
+    }
+    patch(o) {
+      const c = { ...this.props.climate, ...o }, out = { ...o };
+      if (o.sync === true) { c.passenger = c.driver; out.passenger = c.driver; }
+      if (c.sync && o.driver != null) { c.passenger = o.driver; out.passenger = o.driver; }
+      if (c.sync && o.passenger != null && o.sync == null) { c.sync = false; out.sync = false; }
+      this.set({ climate: c });
+      this.emit('change', out);
+    }
+    knob(zone, el) {
+      const toAng = (v) => -135 + ((v - this.props.min) / (this.props.max - this.props.min)) * 270;
+      const setV = (v) => { v = clamp(Math.round(v * 2) / 2, this.props.min, this.props.max); if (v !== this.props.climate[zone]) { this.patch({ [zone]: v }); if (!this.reducedMotion) el.animate([{ transform: `rotate(${toAng(v)}deg) scale(.985)` }, { transform: `rotate(${toAng(v)}deg)` }], { duration: 90 }); } };
+      let startA = 0, startV = 0;
+      const angle = (e) => { const r = el.getBoundingClientRect(); return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI; };
+      BW.drag(el, {
+        start: (e) => { startA = angle(e); startV = this.props.climate[zone]; el.focus(); },
+        move: (e) => { let d = angle(e) - startA; d = ((d + 540) % 360) - 180; startA += d; startV += d / 22.5; setV(startV); },
+      });
+      el.addEventListener('wheel', (e) => { e.preventDefault(); setV(this.props.climate[zone] + (e.deltaY < 0 ? 0.5 : -0.5)); }, { passive: false });
+      el.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5 }[e.key]; if (d) { e.preventDefault(); setV(this.props.climate[zone] + d); } });
+      el._toAng = toAng;
+    }
+    update() {
+      const c = this.props.climate;
+      for (const z of ['driver', 'passenger']) {
+        this.$(`.t-${z}`).innerHTML = `${c[z].toFixed(1)}<sup>°C</sup>`;
+        const k = this.$(`.zone[data-z=${z}] .knob`);
+        k.style.transform = `rotate(${k._toAng(c[z])}deg)`;
+        k.style.transition = this.reducedMotion ? '' : 'transform .18s cubic-bezier(.3,1.4,.5,1)';
+        k.setAttribute('aria-valuenow', c[z]); k.setAttribute('aria-valuemin', this.props.min); k.setAttribute('aria-valuemax', this.props.max); k.setAttribute('aria-valuetext', `${c[z]} degrees`);
+      }
+      ['auto', 'ac', 'sync'].forEach((k) => this.$(`.key[data-k=${k}]`).setAttribute('aria-pressed', String(!!c[k])));
+      this.$$('.bars i').forEach((b, i) => b.classList.toggle('on', i < c.fan));
+      this.$$('.seat').forEach((b) => { const lv = c.seat[+b.dataset.s]; b.setAttribute('aria-pressed', String(lv > 0)); b.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i < lv)); b.setAttribute('aria-label', `${+b.dataset.s ? 'Passenger' : 'Driver'} seat heat level ${lv}`); });
+      const target = (c.driver + c.passenger) / 2;
+      this.heat = clamp((target - (c.inside ?? 20)) / 3, -1, 1);
+      this.$('.mode').textContent = Math.abs(this.heat) < 0.12 ? 'Holding' : this.heat > 0 ? 'Heating' : 'Cooling';
+      this.$('.fv').textContent = c.fan;
+      this.$('.io').textContent = `In ${(c.inside ?? 20).toFixed(1)}° · Out ${(c.outside ?? 8).toFixed(0)}°`;
+      const kw = this.props.climateKw;
+      this.$('.foot').innerHTML = kw ? `Climate draw <b>${kw.toFixed(1)} kW</b>${this.props.rangeCost ? ` · costs about <b>${Math.round(this.props.rangeCost)} km</b> of range` : ''}` : '';
+    }
+    resized() { this.parts = []; }
+    tick(t, dt) {
+      const cv = this.cv, w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h) return;
+      const ctx = this.fitCanvas(cv, w, h);
+      const fan = this.props.climate.fan;
+      const target = Math.round(14 + fan * 9);
+      while (this.parts.length < target) this.parts.push({ x: Math.random() * w, y: h * (0.15 + Math.random() * 0.6), l: 0.4 + Math.random() * 0.6, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 0.8 });
+      if (this.parts.length > target) this.parts.length = target;
+      ctx.clearRect(0, 0, w, h);
+      // vent louvres at the bottom-centre, air rising and fanning out
+      const hot = this.heat || 0;
+      const col = hot > 0.1 ? [242, 154, 46] : hot < -0.1 ? [90, 167, 214] : [220, 216, 208];
+      const speed = this.reducedMotion ? 0 : (8 + fan * 16);
+      ctx.lineCap = 'round';
+      this.parts.forEach((p) => {
+        p.x += speed * dt * p.sp;
+        if (p.x > w + 20) { p.x = -20; p.y = h * (0.12 + Math.random() * 0.62); }
+        const wob = Math.sin(t * 2 * p.sp + p.ph + p.x * 0.03) * 4;
+        const len = 10 + fan * 4 * p.l;
+        const a = fan === 0 ? 0.08 : 0.2 + 0.5 * p.l;
+        const g = ctx.createLinearGradient(p.x - len, 0, p.x, 0);
+        g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${a})`);
+        ctx.strokeStyle = g; ctx.lineWidth = 1.2 + p.l;
+        ctx.beginPath(); ctx.moveTo(p.x - len, p.y + wob * 0.6); ctx.quadraticCurveTo(p.x - len / 2, p.y + wob, p.x, p.y + wob * 0.4); ctx.stroke();
+      });
+      // louvre graphic
+      ctx.strokeStyle = 'rgba(236,232,225,.22)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i++) { const y = h * 0.18 + i * h * 0.13; ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(16, y + 3); ctx.stroke(); }
+    }
+  }
+  BW.define(Climate);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-modes",
+  "name": "Drive Modes",
+  "category": "Device control",
+  "summary": "A detented rotary selector: drag the knob, click a label or use arrow keys; it springs into each detent. Below, the chassis character of the chosen mode — throttle, steering weight, damping, ride height and regen — re-settles bar by bar.",
+  "preview": [230, 330],
+  "props": {
+    "modes": {"type": "Record<key,{name, throttle, steering, suspension, height, regen}>", "desc": "Available modes with 0–1 characteristics"},
+    "mode": {"type": "string", "desc": "Selected mode key"}
+  },
+  "events": {"change": "{mode}"},
+  "states": ["loading", "error", "disconnected", "disabled"],
+  "usage": "<au-modes></au-modes>\n<script>m.set({ modes:{eco:{name:'Eco',throttle:.35,…}, …}, mode:'comfort' })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const KEYS = [['throttle', 'Throttle'], ['steering', 'Steering'], ['suspension', 'Damping'], ['height', 'Ride height'], ['regen', 'Regen']];
+  class Modes extends BW.Widget {
+    static tag = 'au-modes';
+    static defaults = { modes: {}, mode: '' };
+    static styles = A.CSS + `
+.dial{position:relative;flex:none;height:clamp(110px,38cqh,160px);margin-top:4px}
+.dial .knob{position:absolute;left:50%;bottom:6px;width:var(--ks,84px);aspect-ratio:1;transform-origin:50% 50%;translate:-50% 0}
+.dial .knob .ptr{top:5%;height:20%}
+.dial button.lb{position:absolute;font:600 11px/1 var(--f);color:var(--ink-3);padding:4px 5px;border-radius:7px;transform:translate(-50%,-50%);transition:color .2s}
+.dial button.lb[aria-checked=true]{color:var(--ink)}
+.dial button.lb[aria-checked=true]::after{content:"";position:absolute;left:50%;bottom:-4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--amber);box-shadow:0 0 5px var(--amber)}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ps{display:flex;flex-direction:column;gap:5px;margin-top:auto}
+.p{display:grid;grid-template-columns:1fr;gap:3px}
+.p span{font:500 10.5px/1 var(--f);color:var(--ink-2);display:flex;justify-content:space-between}
+.p span em{font-style:normal;color:var(--ink-3)}
+.p .tr{height:5px;border-radius:3px;background:#d8d4cd;box-shadow:inset 0 1px 1px rgba(60,50,40,.2);overflow:hidden}
+.p .tr i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#4b4f55,#1d1f22);transform-origin:left;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.desc{font:500 11px/1.3 var(--f);color:var(--ink-2);margin:0 0 6px;text-align:center;min-height:2.6em}
+@container (max-height:318px){.desc{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Drive mode</span></div>
+        <div class="dial" role="radiogroup" aria-label="Drive mode"><svg></svg><div class="knob" tabindex="0" aria-label="Mode selector"><i class="ptr"></i></div></div>
+        <div class="desc"></div><div class="ps">${KEYS.map(([k, l]) => `<div class="p" data-k="${k}"><span>${l}<em></em></span><div class="tr"><i></i></div></div>`).join('')}</div>`;
+      this.sp = new BW.Spring(0, { k: 260, c: 16 });
+      const knob = this.$('.knob');
+      let startA = 0, base = 0;
+      const angle = (e) => { const r = knob.getBoundingClientRect(); return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI + 90; };
+      BW.drag(knob, {
+        start: (e) => { startA = angle(e); base = this.sp.x; knob.focus(); },
+        move: (e) => { let d = angle(e) - startA; d = ((d + 540) % 360) - 180; this.sp.set(BW.clamp(base + d, -80, 80)); this.paint(); },
+        end: () => { const keys = Object.keys(this.props.modes); const angs = this.angles(keys.length); let bi = 0; angs.forEach((a, i) => { if (Math.abs(a - this.sp.x) < Math.abs(angs[bi] - this.sp.x)) bi = i; }); this.pick(keys[bi], true); },
+      });
+      knob.addEventListener('keydown', (e) => { const keys = Object.keys(this.props.modes), i = keys.indexOf(this.props.mode); const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); this.pick(keys[BW.clamp(i + d, 0, keys.length - 1)]); } });
+      this.update(['modes', 'mode']);
+    }
+    angles(n) { return [...Array(n)].map((_, i) => -66 + (132 / Math.max(1, n - 1)) * i); }
+    pick(k, force) { if (k === this.props.mode && !force) return; const was = this.props.mode; this.set({ mode: k }); if (k !== was) this.emit('change', { mode: k }); else this.update(['mode']); }
+    update(ch) {
+      const p = this.props, keys = Object.keys(p.modes), dial = this.$('.dial');
+      if (ch.includes('modes')) {
+        dial.querySelectorAll('.lb').forEach((b) => b.remove());
+        const angs = this.angles(keys.length);
+        keys.forEach((k, i) => {
+          const b = BW.h('button.lb', { role: 'radio', 'data-k': k, text: p.modes[k].name });
+          b.onclick = () => this.pick(k);
+          dial.append(b); b._a = angs[i];
+        });
+        this.layout();
+      }
+      const i = keys.indexOf(p.mode);
+      if (i >= 0) { this.sp.to(this.angles(keys.length)[i]); if (this.reducedMotion) this.sp.set(this.sp.target); }
+      dial.querySelectorAll('.lb').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.k === p.mode)));
+      const m = p.modes[p.mode];
+      if (m) {
+        KEYS.forEach(([k], j) => { const el = this.$(`.p[data-k=${k}]`); el.querySelector('i').style.transform = `scaleX(${BW.clamp(m[k]).toFixed(3)})`; el.querySelector('i').style.transitionDelay = `${j * 45}ms`; el.querySelector('em').textContent = m[k] < 0.34 ? 'soft' : m[k] < 0.67 ? 'medium' : 'firm'; });
+        this.$('.p[data-k=height] em').textContent = m.height < 0.34 ? 'low' : m.height < 0.67 ? 'standard' : 'raised';
+        this.$('.p[data-k=steering] em').textContent = m.steering < 0.34 ? 'light' : m.steering < 0.67 ? 'balanced' : 'weighted';
+        this.$('.p[data-k=regen] em').textContent = m.regen < 0.5 ? 'gentle' : m.regen < 0.8 ? 'standard' : 'strong';
+        this.$('.desc').textContent = { eco: 'Gentle response, strong regen — maximises range.', comfort: 'Balanced everyday setup with a supple ride.', sport: 'Sharp throttle, firm damping, low stance.', snow: 'Soft torque delivery and raised ride for low grip.' }[p.mode] || '';
+      }
+      this.paint();
+    }
+    resized() { this.layout(); }
+    layout() {
+      const dial = this.$('.dial'), knob = this.$('.knob');
+      const W = dial.clientWidth, H = dial.clientHeight;
+      if (!W) return;
+      const ks = Math.max(56, Math.min(W * 0.42, H - 62, 110)); this.style.setProperty('--ks', ks + 'px');
+      const kr = ks / 2;
+      const cx = W / 2, cy = H - 6 - kr, R = kr + 26;
+      let ticks = '';
+      dial.querySelectorAll('.lb').forEach((b) => {
+        const a = ((b._a - 90) * Math.PI) / 180;
+        b.style.left = `${cx + Math.cos(a) * (R + 8)}px`; b.style.top = `${cy + Math.sin(a) * (R + 8)}px`;
+        const x0 = cx + Math.cos(a) * (kr + 9), y0 = cy + Math.sin(a) * (kr + 9), x1 = cx + Math.cos(a) * (kr + 15), y1 = cy + Math.sin(a) * (kr + 15);
+        ticks += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#8f9399" stroke-width="1.5" stroke-linecap="round"/>`;
+      });
+      for (let a = -80; a <= 80; a += 4) { const r = ((a - 90) * Math.PI) / 180; ticks += `<line x1="${cx + Math.cos(r) * (kr + 9)}" y1="${cy + Math.sin(r) * (kr + 9)}" x2="${cx + Math.cos(r) * (kr + 11)}" y2="${cy + Math.sin(r) * (kr + 11)}" stroke="#b9b4ac" stroke-width=".8"/>`; }
+      this.$('.dial svg').innerHTML = ticks;
+    }
+    paint() { this.$('.knob').style.transform = `rotate(${this.sp.x.toFixed(2)}deg)`; }
+    tick(t, dt) { if (!this.sp.settled) { this.sp.step(dt); this.paint(); } }
+  }
+  BW.define(Modes);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-tires",
+  "name": "Tyre Pressure",
+  "category": "Gauges & meters",
+  "summary": "Four corner readouts around a plan-view outline of the car. Any tyre more than 0.2 bar under target turns amber and its wheel is marked. Tap a tyre to see its recent trend against the target band; switch bar / psi.",
+  "preview": [230, 330],
+  "props": {
+    "tires": {"type": "{fl,fr,rl,rr:{bar, temp, hist:number[]}}", "desc": "Pressure (bar), temperature (°C) and recent history"},
+    "target": {"type": "number", "desc": "Recommended cold pressure, bar"},
+    "unit": {"type": "'bar'|'psi'", "desc": "Display unit"},
+    "selected": {"type": "string", "desc": "Tyre shown in the trend (fl|fr|rl|rr)"}
+  },
+  "events": {"select": "{tire}", "unitchange": "{unit}"},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<au-tires></au-tires>\n<script>t.set({ target:2.9, tires:{fl:{bar:2.9,temp:22,hist:[…]}, …} })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const NAMES = { fl: 'Front left', fr: 'Front right', rl: 'Rear left', rr: 'Rear right' };
+  class Tires extends BW.Widget {
+    static tag = 'au-tires';
+    static defaults = { tires: null, target: 2.9, unit: 'bar', selected: '' };
+    static styles = A.CSS + `
+.seg{display:inline-flex;padding:2px;border-radius:9px;background:#dcd8d1;box-shadow:inset 0 1px 2px rgba(60,50,40,.2)}
+.seg button{font:600 10px/1 var(--f);padding:4px 7px;border-radius:7px;color:var(--ink-3)}
+.seg button[aria-pressed=true]{background:linear-gradient(#fdfcfa,#ebe8e3);color:var(--ink);box-shadow:0 1px 2px rgba(60,50,40,.2)}
+.plan{flex:1;min-height:0;position:relative;margin-top:8px}
+.plan svg{position:absolute;left:50%;top:50%;height:86%;translate:-50% -50%}
+.ty{position:absolute;display:flex;flex-direction:column;gap:2px;padding:6px 7px;border-radius:12px;text-align:left;transition:background .2s}
+.ty:hover,.ty[aria-pressed=true]{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(60,50,40,.08)}
+.ty.fl,.ty.rl{left:-4px}.ty.fr,.ty.rr{right:-4px;text-align:right;align-items:flex-end}
+.ty.fl,.ty.fr{top:2%}.ty.rl,.ty.rr{bottom:2%}
+.ty b{font:300 24px/1 var(--fr);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ty small{font:500 10.5px/1 var(--f);color:var(--ink-3)}
+.ty.low b{color:#c86d12}
+.ty.low small::before{content:"▲ ";color:var(--amber)}
+.wheelmark{transition:fill .3s}
+.trend{height:62px;margin-top:8px;position:relative;padding:8px 10px}
+.trend svg{position:absolute;inset:8px 10px 16px;width:calc(100% - 20px);height:calc(100% - 24px)}
+.trend .cap{position:absolute;left:10px;right:10px;bottom:5px;display:flex;justify-content:space-between;font:500 9.5px/1 var(--f);color:var(--glass-dim)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Tyres</span><span class="sp"></span><span class="seg"><button data-u="bar">bar</button><button data-u="psi">psi</button></span></div>
+        <div class="plan"><svg viewBox="-8 8 216 424" aria-hidden="true"></svg>${['fl', 'fr', 'rl', 'rr'].map((k) => `<button class="ty ${k}" data-k="${k}"><b></b><small></small></button>`).join('')}</div>
+        <div class="trend well"><svg preserveAspectRatio="none" viewBox="0 0 100 40"></svg><div class="cap"><span class="tn"></span><span>last 2 min</span></div></div>`;
+      this.$('.plan svg').innerHTML = `<path d="${A.BODY}" fill="#efece7" stroke="#9e988d" stroke-width="2.5"/><path d="${A.GLASS}" fill="#d9d5ce" stroke="#9e988d" stroke-width="1.5"/>
+        ${[['fr', 170, 72], ['fl', 10, 72], ['rr', 170, 314], ['rl', 10, 314]].map(([k, x, y]) => `<rect class="wheelmark ${k}" x="${x}" y="${y}" width="20" height="52" rx="6" fill="#3b3e42"/>`).join('')}`;
+      this.$$('.seg button').forEach((b) => b.addEventListener('click', () => { this.set({ unit: b.dataset.u }); this.emit('unitchange', { unit: b.dataset.u }); }));
+      this.$$('.ty').forEach((b) => b.addEventListener('click', () => { this.set({ selected: b.dataset.k }); this.emit('select', { tire: b.dataset.k }); }));
+      this.update(['tires']);
+    }
+    fmt(bar) { return this.props.unit === 'psi' ? (bar * 14.5038).toFixed(0) : bar.toFixed(1); }
+    update() {
+      const p = this.props;
+      this.$$('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.u === p.unit)));
+      if (!p.tires) return;
+      let lowest = null;
+      for (const k of ['fl', 'fr', 'rl', 'rr']) {
+        const t = p.tires[k], el = this.$(`.ty.${k}`);
+        const low = t.bar < p.target - 0.2;
+        if (low && (!lowest || t.bar < p.tires[lowest].bar)) lowest = k;
+        el.classList.toggle('low', low);
+        el.querySelector('b').textContent = this.fmt(t.bar);
+        el.querySelector('small').textContent = `${t.temp}°C`;
+        el.setAttribute('aria-label', `${NAMES[k]} ${this.fmt(t.bar)} ${p.unit}, ${t.temp} degrees${low ? ', low' : ''}`);
+        this.$(`.wheelmark.${k}`).setAttribute('fill', low ? '#f29a2e' : '#3b3e42');
+      }
+      const sel = p.selected || lowest || 'fl';
+      this.$$('.ty').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === sel)));
+      this.$('.hd .t').innerHTML = lowest ? 'Tyres <i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 5px var(--amber);vertical-align:2px;margin-left:4px"></i>' : 'Tyres';
+      const hist = p.tires[sel].hist || [];
+      this.$('.tn').textContent = NAMES[sel];
+      if (hist.length > 1) {
+        const lo = Math.min(p.target - 0.45, ...hist), hi = Math.max(p.target + 0.15, ...hist);
+        const Y = (v) => 40 - ((v - lo) / (hi - lo)) * 40;
+        const pts = hist.map((v, i) => [(i / (hist.length - 1)) * 100, Y(v)]);
+        this.$('.trend svg').innerHTML = `<rect x="0" y="${Y(p.target + 0.1)}" width="100" height="${Y(p.target - 0.2) - Y(p.target + 0.1)}" fill="rgba(83,181,139,.14)"/>
+          <line x1="0" x2="100" y1="${Y(p.target)}" y2="${Y(p.target)}" stroke="rgba(236,232,225,.3)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
+          <path d="${BW.smoothPath(pts)}" fill="none" stroke="${p.tires[sel].bar < p.target - 0.2 ? '#f29a2e' : '#ece8e1'}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+      }
+    }
+  }
+  BW.define(Tires);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-range",
+  "name": "Range & Reach",
+  "category": "Spatial & maps",
+  "summary": "How far you can really go: battery and range up front, and a regional map whose one-way and round-trip reach are shaped by the road network rather than drawn as circles. Fast chargers inside reach are lit. Toggle the cost of climate on and off and watch the reach breathe; it also follows drive mode and live consumption.",
+  "preview": [460, 300],
+  "props": {
+    "soc": {"type": "number", "desc": "Battery 0–1"},
+    "range": {"type": "number", "desc": "Range with current settings, km"},
+    "rangeNoClimate": {"type": "number", "desc": "Range with climate off, km"},
+    "region": {"type": "{coast:[x,y][], roads:[x,y][][], towns:{name,x,y}[], chargers:{name,x,y,kw}[]}", "desc": "Regional geography in km relative to the car"},
+    "climate": {"type": "boolean", "desc": "Show reach including climate load"},
+    "mode": {"type": "string", "desc": "Drive mode label"}
+  },
+  "events": {"climatetoggle": "{climate}", "chargerselect": "{name, km}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<au-range></au-range>\n<script>r.set({ soc:.72, range:312, rangeNoClimate:338, region })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  class Range extends BW.Widget {
+    static tag = 'au-range';
+    static defaults = { soc: 0.7, range: 300, rangeNoClimate: 320, region: null, climate: true, mode: '' };
+    static styles = A.CSS + `
+.body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(130px,.8fr) 1.6fr;gap:16px;margin-top:10px}
+.nums{display:flex;flex-direction:column;gap:10px;min-width:0}
+.big{font:200 46px/.9 var(--fr);letter-spacing:-.045em}
+.big .u{font-size:.34em}
+.sub{font:500 12px/1.35 var(--f);color:var(--ink-2)}
+.cells{display:flex;gap:2px;height:16px;padding:2px;border-radius:6px;background:#d8d4cd;box-shadow:inset 0 1px 2px rgba(60,50,40,.25)}
+.cells i{flex:1;border-radius:2px;background:#c8c3bb;transition:background .4s}
+.cells i.on{background:linear-gradient(180deg,#5fc499,#3f9e74)}
+.cells i.lowon{background:linear-gradient(180deg,#f2a64a,#d9861f)}
+.legend{display:flex;flex-direction:column;gap:5px;font:500 11px/1.2 var(--f);color:var(--ink-2);margin-top:auto}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:14px;height:9px;border-radius:3px}
+.mapw{position:relative;border-radius:calc(var(--r) - 10px);overflow:hidden;background:#ebe8e2;box-shadow:inset 0 2px 6px rgba(60,50,40,.22),inset 0 0 0 1px rgba(60,50,40,.08),0 1px 0 #fff}
+.mapw svg{position:absolute;inset:0;width:100%;height:100%}
+.tw{font:600 8.5px var(--f);fill:#6e7177;letter-spacing:.02em}
+.ch{cursor:pointer}
+.ch:hover circle{stroke-width:2.4}
+.tg{position:absolute;left:8px;bottom:8px;z-index:2}
+.tg .key{min-height:28px;font-size:11px;border-radius:10px;padding:0 9px}
+.tip{position:absolute;right:8px;top:8px;background:rgba(29,31,34,.88);color:#ece8e1;font:500 11px/1.3 var(--f);padding:6px 8px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:60%}
+@container (max-width:400px){.body{grid-template-columns:1fr}.mapw{min-height:140px}.legend{display:none}}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Range</span><span class="sp"></span><span class="m md"></span></div>
+        <div class="body"><div class="nums"><div class="big num rg"></div><div class="cells" role="meter" aria-label="Battery">${'<i></i>'.repeat(20)}</div><div class="sub sc"></div>
+          <div class="legend"><span><i style="background:rgba(83,181,139,.32);box-shadow:inset 0 0 0 1.5px #3f9e74"></i>One way</span><span><i style="background:rgba(83,181,139,.55)"></i>Round trip</span><span><i style="background:#f29a2e;border-radius:50%;width:9px"></i>Fast charger in reach</span></div></div>
+          <div class="mapw"><svg role="img"></svg><div class="tg"><button class="key"><span>Climate</span><i class="led"></i></button></div><div class="tip"></div></div></div>`;
+      this.$('.tg .key').onclick = () => { this.set({ climate: !this.props.climate }); this.emit('climatetoggle', { climate: this.props.climate }); };
+      this.r = new BW.Spring(300, { k: 40, c: 12 });
+      this.update(Object.keys(this.props));
+    }
+    reach() { return this.props.climate ? this.props.range : this.props.rangeNoClimate; }
+    update(ch) {
+      const p = this.props;
+      this.$('.rg').innerHTML = `${Math.round(this.reach())}<span class="u">km</span>`;
+      const on = Math.round(p.soc * 20);
+      this.$$('.cells i').forEach((c, i) => { c.className = i < on ? (p.soc < 0.2 ? 'lowon' : 'on') : ''; });
+      this.$('.cells').setAttribute('aria-valuenow', Math.round(p.soc * 100));
+      this.$('.sc').innerHTML = `${Math.round(p.soc * 100)}% battery<br>Round trip ${Math.round(this.reach() / 2)} km<br>${p.climate ? `Climate costs ${Math.max(0, Math.round(p.rangeNoClimate - p.range))} km` : 'Climate excluded'}`;
+      this.$('.md').textContent = p.mode ? `${p.mode[0].toUpperCase()}${p.mode.slice(1)} mode` : '';
+      this.$('.tg .key').setAttribute('aria-pressed', String(p.climate));
+      this.r.to(this.reach());
+      if (ch.includes('region')) this.drawBase();
+      if (this.reducedMotion || !this._drawn) { this.r.set(this.reach()); this.drawReach(); this._drawn = true; }
+    }
+    resized() { this.drawBase(); this.drawReach(); }
+    proj() {
+      const svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight, ext = 380;
+      const s = Math.min(w, h) / (ext * 2) * 1.25;
+      return { w, h, s, X: (x) => w / 2 + x * s, Y: (y) => h / 2 + y * s };
+    }
+    drawBase() {
+      const p = this.props, svg = this.$('svg');
+      if (!p.region || !svg.clientWidth) return;
+      const { w, h, X, Y } = this.proj();
+      const path = (pts) => pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join('');
+      let g = `<defs><pattern id="rgh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#c9d6df" stroke-width="2"/></pattern></defs>`;
+      g += `<rect width="${w}" height="${h}" fill="#ebe8e2"/>`;
+      g += `<path d="${path(p.region.coast)}L${w + 10} ${h + 10}L${w + 10} -10Z" fill="#dfe6ea"/><path d="${path(p.region.coast)}L${w + 10} ${h + 10}L${w + 10} -10Z" fill="url(#rgh)" opacity=".6"/><path d="${path(p.region.coast)}" fill="none" stroke="#a9b9c4" stroke-width="1"/>`;
+      g += `<g class="reach"></g>`;
+      p.region.roads.forEach((r) => { g += `<path d="${path(r)}" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="${path(r)}" fill="none" stroke="#b5afa5" stroke-width="1.2" stroke-linecap="round"/>`; });
+      p.region.towns.forEach((t) => { g += `<circle cx="${X(t.x)}" cy="${Y(t.y)}" r="2" fill="#6e7177"/><text class="tw" x="${X(t.x) + 4}" y="${Y(t.y) - 4}">${t.name}</text>`; });
+      g += `<g class="chs"></g>`;
+      g += `<g transform="translate(${X(0)} ${Y(0)})"><circle r="9" fill="rgba(242,154,46,.25)"/><circle r="4.2" fill="#f29a2e" stroke="#fff" stroke-width="1.6"/></g>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', 'Reachable area map');
+    }
+    shape(r) {
+      // reach radius per bearing: road efficiency (noise) and the sea — a believable isochrone
+      const pts = [], N = 72;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * BW.TAU;
+        const eff = 0.72 + 0.18 * BW.noise(Math.cos(a) * 1.3 + 4, Math.sin(a) * 1.3 + 2) + 0.06 * Math.cos(a * 3 + 1);
+        pts.push([Math.cos(a) * r * eff, Math.sin(a) * r * eff]);
+      }
+      return pts;
+    }
+    drawReach() {
+      const g = this.$('.reach');
+      if (!g) return;
+      const { X, Y } = this.proj(), r = this.r.x;
+      const toPath = (pts) => BW.smoothPath(pts.concat([pts[0], pts[1]]).map((q) => [X(q[0]), Y(q[1])]), 0.9) + 'Z';
+      const one = this.shape(r), rt = this.shape(r / 2);
+      g.innerHTML = `<path d="${toPath(one)}" fill="rgba(83,181,139,.18)" stroke="#3f9e74" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${toPath(rt)}" fill="rgba(83,181,139,.32)"/>`;
+      // chargers lit when inside one-way reach
+      const p = this.props, chs = this.$('.chs');
+      if (!p.region || !chs) return;
+      chs.innerHTML = '';
+      p.region.chargers.forEach((c) => {
+        const d = Math.hypot(c.x, c.y), a = Math.atan2(c.y, c.x);
+        const eff = 0.72 + 0.18 * BW.noise(Math.cos(a) * 1.3 + 4, Math.sin(a) * 1.3 + 2) + 0.06 * Math.cos(a * 3 + 1);
+        const inR = d < r * eff;
+        const el = BW.s('g', { class: 'ch', transform: `translate(${X(c.x)} ${Y(c.y)})`, tabindex: '0', role: 'button', 'aria-label': `${c.name}, ${Math.round(d)} km, ${c.kw} kW${inR ? '' : ', out of reach'}` });
+        el.innerHTML = `<circle r="4.5" fill="${inR ? '#f29a2e' : '#ebe8e2'}" stroke="${inR ? '#fff' : '#9e988d'}" stroke-width="1.4"/><path d="M.6 -2.6-1.6.4H.2L-.6 2.6 1.6-.4H-.2Z" fill="${inR ? '#fff' : '#9e988d'}"/>`;
+        const show = () => { const t = this.$('.tip'); t.innerHTML = `<b>${c.name}</b><br>${Math.round(d)} km · ${c.kw} kW${inR ? '' : ' · out of reach'}`; t.style.opacity = 1; };
+        el.addEventListener('pointerenter', show); el.addEventListener('focus', show);
+        el.addEventListener('pointerleave', () => (this.$('.tip').style.opacity = 0));
+        el.addEventListener('click', () => this.emit('chargerselect', { name: c.name, km: Math.round(d), reachable: inR }));
+        chs.append(el);
+      });
+    }
+    tick(t, dt) { if (!this.r.settled) { this.r.step(dt); this.drawReach(); } }
+  }
+  BW.define(Range);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-energy",
+  "name": "Energy Consumption",
+  "category": "Time series",
+  "summary": "Consumption per kilometre for the current trip as precise bars around the trip average, with recovered regenerative energy hanging below the baseline. The current kilometre is drawn live from instantaneous power; hover any bar for its numbers.",
+  "preview": [460, 300],
+  "props": {
+    "trip": {"type": "{km, whkm, regen}[]", "desc": "Per-kilometre consumption (Wh/km) and regen recovered (kWh)"},
+    "consumption": {"type": "number", "desc": "Rolling consumption, Wh/km"},
+    "tripKm": {"type": "number", "desc": "Trip distance, km"},
+    "power": {"type": "number", "desc": "Instantaneous power kW (negative = regen)"},
+    "reference": {"type": "number", "desc": "Rated consumption shown as a reference line, Wh/km"}
+  },
+  "events": {"barselect": "{km, whkm, regen}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<au-energy></au-energy>\n<script>e.set({ trip:[{km:1, whkm:172, regen:.08}, …], consumption:166, tripKm:18.4 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  class Energy extends BW.Widget {
+    static tag = 'au-energy';
+    static defaults = { trip: [], consumption: 0, tripKm: 0, power: 0, reference: 175 };
+    static styles = A.CSS + `
+.kpis{display:flex;gap:22px;margin-top:10px;align-items:flex-end}
+.kpi b{display:block;font:200 30px/1 var(--fr);letter-spacing:-.035em}
+.kpi span{font:500 11px/1.2 var(--f);color:var(--ink-3)}
+.kpi.live{margin-left:auto;text-align:right}
+.kpi.live b{font-size:22px}
+.kpi.live b.rg{color:var(--cool)}
+.ch{flex:1;min-height:0;position:relative;margin-top:10px}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bar{transition:opacity .2s}
+.ax{font:500 9px var(--f);fill:var(--ink-3)}
+.tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--glass);color:var(--glass-ink);font:500 11px/1.3 var(--f);padding:5px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Energy</span><span class="sp"></span><span class="m">This trip</span></div>
+        <div class="kpis"><div class="kpi"><b class="num av"></b><span>Wh/km average</span></div><div class="kpi"><b class="num km"></b><span>km driven</span></div><div class="kpi"><b class="num re"></b><span>kWh recovered</span></div><div class="kpi live"><b class="num pw"></b><span>now</span></div></div>
+        <div class="ch"><svg role="img"></svg><div class="tip"></div></div>`;
+      this.$('svg').addEventListener('pointermove', (e) => this.hover(e));
+      this.$('svg').addEventListener('pointerleave', () => { this.hi = null; this.$('.tip').style.opacity = 0; this.draw(); });
+      this.update();
+    }
+    resized() { this.draw(); }
+    update() {
+      const p = this.props, t = p.trip;
+      const avg = t.length ? t.reduce((a, b) => a + b.whkm, 0) / t.length : 0;
+      this.avg = avg;
+      this.$('.av').textContent = Math.round(avg);
+      this.$('.km').textContent = p.tripKm.toFixed(1);
+      this.$('.re').textContent = t.reduce((a, b) => a + b.regen, 0).toFixed(1);
+      const pw = this.$('.pw'); pw.innerHTML = `${p.power < 0 ? '−' : ''}${Math.abs(p.power).toFixed(0)}<span class="u">kW</span>`; pw.classList.toggle('rg', p.power < -0.5);
+      this.draw();
+    }
+    hover(e) {
+      const r = this.$('svg').getBoundingClientRect(), n = this.props.trip.length;
+      const i = Math.floor(((e.clientX - r.left) / r.width) * n);
+      if (i < 0 || i >= n) return;
+      if (this.hi !== i) { this.hi = i; const b = this.props.trip[i]; this.emit('barselect', { ...b }); }
+      const b = this.props.trip[i], tip = this.$('.tip');
+      tip.innerHTML = `km ${b.km} · <b>${b.whkm}</b> Wh/km · ${b.regen.toFixed(2)} kWh regen`;
+      tip.style.left = `${BW.clamp(((i + 0.5) / n) * r.width, 80, r.width - 80)}px`; tip.style.opacity = 1;
+      this.draw();
+    }
+    draw() {
+      const p = this.props, svg = this.$('svg'), w = svg.clientWidth, h = svg.clientHeight;
+      if (!w || !h) return;
+      const t = p.trip, n = Math.max(t.length, 1);
+      const top = 300, base = h * 0.72, sc = (base - 10) / top, rsc = (h - base - 14) / 0.4;
+      const bw = w / n;
+      let g = `<defs><linearGradient id="eb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4146"/><stop offset="1" stop-color="#1d1f22"/></linearGradient></defs>`;
+      [100, 200, 300].forEach((v) => { g += `<line x1="0" x2="${w}" y1="${base - v * sc}" y2="${base - v * sc}" stroke="rgba(60,50,40,.1)"/>`; if (v === 300) g += `<text class="ax" x="0" y="${base - v * sc - 4}">${v} Wh/km</text>`; });
+      t.forEach((b, i) => {
+        const hh = Math.min(top, b.whkm) * sc, x = i * bw + bw * 0.18, ww = bw * 0.64;
+        const live = i === t.length - 1;
+        const op = this.hi != null && this.hi !== i ? 0.35 : 1;
+        g += `<rect class="bar" x="${x.toFixed(1)}" y="${(base - hh).toFixed(1)}" width="${ww.toFixed(1)}" height="${hh.toFixed(1)}" rx="${Math.min(3, ww / 2)}" fill="${live ? 'var(--amber)' : b.whkm > this.avg * 1.15 ? '#5b5f65' : 'url(#eb)'}" opacity="${op}"/>`;
+        const rh = b.regen * rsc;
+        if (rh > 0.5) g += `<rect class="bar" x="${x.toFixed(1)}" y="${base + 3}" width="${ww.toFixed(1)}" height="${rh.toFixed(1)}" rx="${Math.min(3, ww / 2)}" fill="var(--cool)" opacity="${op * 0.85}"/>`;
+      });
+      g += `<line x1="0" x2="${w}" y1="${base + 1.5}" y2="${base + 1.5}" stroke="var(--ink)" stroke-width="1"/>`;
+      const ay = base - this.avg * sc;
+      g += `<line x1="0" x2="${w}" y1="${ay}" y2="${ay}" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="5 3"/>`;
+      const ry = base - p.reference * sc;
+      g += `<line x1="0" x2="${w}" y1="${ry}" y2="${ry}" stroke="rgba(60,50,40,.35)" stroke-width="1" stroke-dasharray="1 3"/>`;
+      g += `<g font-size="9"><rect x="${w - 118}" y="${Math.min(ay, ry) - 30}" width="118" height="20" rx="6" fill="var(--al-1)" opacity=".9"/><circle cx="${w - 108}" cy="${Math.min(ay, ry) - 20}" r="3" fill="var(--amber)"/><text class="ax" x="${w - 101}" y="${Math.min(ay, ry) - 17}">avg ${Math.round(this.avg)} · rated ${p.reference}</text></g>`;
+      svg.innerHTML = g;
+      svg.setAttribute('aria-label', `Trip average ${Math.round(this.avg)} watt-hours per kilometre over ${p.tripKm.toFixed(1)} kilometres`);
+    }
+  }
+  BW.define(Energy);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-orientation",
+  "name": "Vehicle Attitude",
+  "category": "Gauges & meters",
+  "summary": "Inclinometer for pitch and roll — side and rear silhouettes of the car tilt on a fixed horizon with degree scales — under a sliding compass tape for heading. Angles are exaggerated ×3 for legibility (true values printed); beyond the warning angle the readout turns amber.",
+  "preview": [230, 300],
+  "props": {
+    "pitch": {"type": "number", "desc": "Degrees, nose up positive"},
+    "roll": {"type": "number", "desc": "Degrees, right side down positive"},
+    "heading": {"type": "number", "desc": "Degrees 0–360"},
+    "warn": {"type": "number", "desc": "Warning angle, degrees"},
+    "exaggerate": {"type": "number", "desc": "Visual multiplier for small on-road angles"}
+  },
+  "events": {},
+  "states": ["loading", "error", "disconnected"],
+  "usage": "<au-orientation></au-orientation>\n<script>o.set({ pitch:2.4, roll:-1.1, heading:72 })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  class Orientation extends BW.Widget {
+    static tag = 'au-orientation';
+    static defaults = { pitch: 0, roll: 0, heading: 0, warn: 20, exaggerate: 3 };
+    static styles = A.CSS + `
+.tape{position:relative;height:34px;margin-top:10px;overflow:hidden;border-radius:12px}
+.tape canvas{position:absolute;inset:0;width:100%;height:100%}
+.tape::before{content:"";position:absolute;left:50%;top:0;width:0;height:0;border:5px solid transparent;border-top-color:var(--amber);margin-left:-5px;z-index:1}
+.inc{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:8px;margin-top:8px}
+.cell{position:relative;min-height:0}
+.cell svg{position:absolute;inset:0;width:100%;height:100%}
+.cell .rd{position:absolute;right:10px;top:8px;text-align:right;font:500 9.5px/1 var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--glass-dim)}
+.cell .rd b{display:block;font:300 19px/1 var(--fr);letter-spacing:-.02em;color:var(--glass-ink);text-transform:none;margin-top:3px}
+.cell .rd b.w{color:var(--amber)}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Attitude</span><span class="sp"></span><span class="m hdg"></span></div>
+        <div class="tape well"><canvas aria-hidden="true"></canvas></div>
+        <div class="inc"><div class="cell well" data-k="pitch"><svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet"></svg><div class="rd">Pitch<b class="num"></b></div></div>
+          <div class="cell well" data-k="roll"><svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet"></svg><div class="rd">Roll<b class="num"></b></div></div></div>`;
+      const scale = (cx, cy) => { let s = ''; for (let a = -40; a <= 40; a += 10) { const r = (a * Math.PI) / 180; const x0 = cx + Math.sin(r) * 62, y0 = cy - Math.cos(r) * 62, x1 = cx + Math.sin(r) * (a % 20 ? 58 : 55), y1 = cy - Math.cos(r) * (a % 20 ? 58 : 55); s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="rgba(236,232,225,${a ? .35 : .8})" stroke-width="${a ? 1 : 1.6}"/>`; } return s; };
+      const ground = '<line x1="0" x2="200" y1="78" y2="78" stroke="rgba(236,232,225,.18)" stroke-dasharray="2 4"/>';
+      const tint = (svg) => svg.replace(/#e7e3dc/g, 'url(#clayg)').replace(/#5d6166/g, '#cfc9bf');
+      const defs = `<defs><linearGradient id="clayg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f3ee"/><stop offset="1" stop-color="#c9c3b9"/></linearGradient></defs>`;
+      this.$('.cell[data-k=pitch] svg').innerHTML = defs + ground + scale(70, 84) + `<g class="car" style="transform-origin:70px 76px"><g transform="translate(22 30) scale(.4)">${tint(A.carSide())}</g></g>`;
+      this.$('.cell[data-k=roll] svg').innerHTML = defs + ground + scale(70, 84) + `<g class="car" style="transform-origin:70px 78px"><g transform="translate(42 26) scale(.4)">${tint(A.carRear())}</g></g>`;
+      this.v = { p: 0, r: 0, h: 0 };
+      this.update();
+    }
+    update() {
+      const p = this.props;
+      if (this.reducedMotion) { this.v = { p: p.pitch, r: p.roll, h: p.heading }; this.paint(); }
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      this.$('.hdg').textContent = `${dirs[Math.round((((p.heading % 360) + 360) % 360) / 45) % 8]} ${Math.round(((p.heading % 360) + 360) % 360)}°`;
+      for (const k of ['pitch', 'roll']) {
+        const b = this.$(`.cell[data-k=${k}] b`), v = p[k];
+        b.textContent = `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}°`;
+        b.classList.toggle('w', Math.abs(v) > p.warn);
+      }
+      this.surface.setAttribute('aria-label', `Pitch ${p.pitch.toFixed(1)} degrees, roll ${p.roll.toFixed(1)} degrees, heading ${Math.round(p.heading)}`);
+    }
+    resized() { this.paint(); }
+    tick(t, dt) {
+      const p = this.props, k = Math.min(1, dt * 5), v = this.v;
+      v.p += (p.pitch - v.p) * k; v.r += (p.roll - v.r) * k;
+      const dh = ((p.heading - v.h + 540) % 360) - 180; v.h += dh * k;
+      this.paint();
+    }
+    paint() {
+      const p = this.props, v = this.v, x = p.exaggerate;
+      this.$('.cell[data-k=pitch] .car').style.transform = `rotate(${(-v.p * x).toFixed(2)}deg)`;
+      this.$('.cell[data-k=roll] .car').style.transform = `rotate(${(v.r * x).toFixed(2)}deg)`;
+      const cv = this.$('.tape canvas'), w = cv.clientWidth, h = cv.clientHeight;
+      if (!w) return;
+      const ctx = this.fitCanvas(cv, w, h);
+      ctx.clearRect(0, 0, w, h);
+      const pxPerDeg = 2.4, hd = v.h;
+      ctx.textAlign = 'center';
+      for (let d = Math.floor((hd - w / 2 / pxPerDeg) / 5) * 5; d <= hd + w / 2 / pxPerDeg; d += 5) {
+        const xx = w / 2 + (d - hd) * pxPerDeg, n = ((d % 360) + 360) % 360;
+        const card = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[n];
+        ctx.fillStyle = card ? (n === 0 ? '#e2553e' : '#ece8e1') : 'rgba(236,232,225,.45)';
+        ctx.fillRect(xx - 0.5, h - (n % 15 === 0 ? 11 : 6), 1, n % 15 === 0 ? 11 : 6);
+        if (n % 30 === 0) { ctx.font = card ? '700 11px -apple-system,system-ui' : '500 9px -apple-system,system-ui'; ctx.fillText((window.WidgetText?.display(card || String(n)) ?? (card || String(n))), xx, h - 15); }
+      }
+    }
+  }
+  BW.define(Orientation);
+})();
+
+</script><script>
+/*@meta
+{
+  "tag": "au-diagnostics",
+  "name": "Vehicle Health Check",
+  "category": "Status & alerts",
+  "summary": "System-by-system health with a real run cycle: press Run check and each subsystem is interrogated in turn (scan line, then a result that settles in), ending in a summary. Advisories are amber and expandable; nothing is reported until the scan reaches it.",
+  "preview": [230, 300],
+  "props": {
+    "systems": {"type": "{id, name, detail, status:'ok'|'warn'|'fault'|'info'}[]", "desc": "Latest results"},
+    "lastRun": {"type": "ISO string", "desc": "When the last check completed"},
+    "running": {"type": "boolean", "desc": "Externally drive the running state (optional)"}
+  },
+  "events": {"run": "{} — user started a check; respond by updating systems", "complete": "{ok, warn, fault}", "select": "{id}"},
+  "states": ["loading", "empty", "error", "disconnected"],
+  "usage": "<au-diagnostics></au-diagnostics>\n<script>d.set({ systems:[{id:'hv', name:'High-voltage battery', detail:'Cells balanced', status:'ok'}] })<\/script>"
+}
+@meta*/
+(function () {
+  const A = window.AutoArt;
+  const COL = { ok: 'var(--ok)', warn: 'var(--amber)', fault: 'var(--warn)', info: 'var(--cool)' };
+  class Diagnostics extends BW.Widget {
+    static tag = 'au-diagnostics';
+    static defaults = { systems: [], lastRun: '', running: false };
+    static styles = A.CSS + `
+.sum{display:flex;align-items:center;gap:10px;margin-top:10px}
+.sum .ring{width:40px;height:40px;flex:none}
+.sum b{font:600 14px/1.2 var(--f);display:block}
+.sum span{font:500 11px/1.2 var(--f);color:var(--ink-3)}
+ul{list-style:none;margin:10px -6px 0;padding:0;flex:1;min-height:0;overflow:auto;scrollbar-width:none}
+li{position:relative;border-radius:10px;overflow:hidden}
+li button{display:grid;grid-template-columns:10px 1fr;gap:2px 8px;align-items:center;width:100%;text-align:left;padding:5px 6px}
+li button:hover{background:rgba(255,255,255,.55)}
+li .d{width:8px;height:8px;border-radius:50%;background:#cfcac3;transition:background .3s,box-shadow .3s}
+li .n{font:600 11.5px/1.2 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li .x{grid-column:2;font:500 10.5px/1.3 var(--f);color:var(--ink-3);display:none}
+li[aria-expanded=true] .x{display:block}
+li.warn .n{color:#a3590d}
+li.scan::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(242,154,46,.22),transparent);animation:au-scan .55s linear infinite}
+@keyframes au-scan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.run{margin-top:8px;width:100%}
+`;
+    build() {
+      this.surface.innerHTML = `<div class="hd"><span class="t">Health</span><span class="sp"></span></div>
+        <div class="sum"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#d8d4cd" stroke-width="4"/><circle class="arc" cx="20" cy="20" r="16" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" transform="rotate(-90 20 20)" stroke-dasharray="100.5" stroke-dashoffset="0"/><g class="ic" transform="translate(11 11) scale(.75)" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" color="var(--ink)"></g></svg><div><b class="sv"></b><span class="sl"></span></div></div>
+        <ul></ul><button class="key run">${A.icon('wrench', 15)}<span>Run check</span></button>`;
+      this.$('.run').onclick = () => this.run();
+      this.shown = null;
+      this.update(['systems']);
+    }
+    run() {
+      if (this.scanning) return;
+      this.scanning = true; this.emit('run', {});
+      const items = this.props.systems;
+      this.shown = new Set();
+      this.$('.run').setAttribute('disabled', '');
+      this.$('.run span').textContent = 'Checking…';
+      this.render();
+      const step = this.reducedMotion ? 120 : 520;
+      items.forEach((s, i) => {
+        this.later(i * step, () => { this.cur = s.id; this.render(); });
+        this.later((i + 1) * step - 60, () => { this.shown.add(s.id); this.cur = null; this.render(); });
+      });
+      this.later(items.length * step + 100, () => {
+        this.scanning = false; this.shown = null; this.$('.run').removeAttribute('disabled'); this.$('.run span').textContent = 'Run again';
+        this.set({ lastRun: new Date().toISOString() });
+        const c = (st) => items.filter((x) => x.status === st).length;
+        this.emit('complete', { ok: c('ok'), warn: c('warn'), fault: c('fault') });
+        this.render();
+      });
+    }
+    update() { this.render(); }
+    render() {
+      const p = this.props, ul = this.$('ul');
+      const vis = (s) => !this.shown || this.shown.has(s.id);
+      ul.innerHTML = '';
+      p.systems.forEach((s) => {
+        const li = BW.h('li', { class: vis(s) ? s.status : '' });
+        if (this.cur === s.id) li.classList.add('scan');
+        li.innerHTML = `<button aria-label="${s.name}: ${vis(s) ? s.detail : 'pending'}"><i class="d" style="${vis(s) ? `background:${COL[s.status]};box-shadow:0 0 6px ${COL[s.status]}` : ''}"></i><span class="n">${s.name}</span><span class="x">${s.detail}</span></button>`;
+        if (s.status === 'warn' && vis(s)) li.setAttribute('aria-expanded', 'true');
+        li.querySelector('button').onclick = () => { li.setAttribute('aria-expanded', String(li.getAttribute('aria-expanded') !== 'true')); this.emit('select', { id: s.id }); };
+        ul.append(li);
+      });
+      const done = p.systems.filter(vis), warn = done.filter((s) => s.status === 'warn' || s.status === 'fault').length;
+      const frac = this.shown ? this.shown.size / Math.max(1, p.systems.length) : 1;
+      this.$('.arc').setAttribute('stroke-dashoffset', (100.5 * (1 - frac)).toFixed(1));
+      this.$('.arc').setAttribute('stroke', this.shown ? 'var(--amber)' : warn ? 'var(--amber)' : 'var(--ok)');
+      this.$('.ic').innerHTML = this.shown ? '' : A.icon(warn ? 'warn' : 'check', 24, 2).replace(/<\/?svg[^>]*>/g, '');
+      this.$('.sv').textContent = this.shown ? `Checking ${this.shown.size + 1} of ${p.systems.length}` : warn ? `${warn} advisory` : 'All systems OK';
+      this.$('.sl').textContent = this.shown ? 'Keep the vehicle powered' : p.lastRun ? `Checked ${this.ago(p.lastRun)}` : 'Not checked yet';
+    }
+    ago(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; }
+  }
+  BW.define(Diagnostics);
+})();
+
+</script><script>
+/*
+ * Collection 02 · Automotive — demo data & vehicle simulation.
+ *
+ * SIMULATED. A small longitudinal vehicle model drives a procedural city loop:
+ *   P = (m·a·v + ½ρ·CdA·v³ + Crr·m·g·v + m·g·grade·v) / η   (+ climate load)
+ * with mode-dependent acceleration limits and regenerative braking, a battery
+ * energy integrator, tyre temperature/pressure drift (one slow leak), heading
+ * from the route tangent, pitch from an elevation profile and roll from lateral
+ * acceleration. The loop includes a stop at "Home" where the car parks.
+ *
+ * Integration: provide the same state shape from your vehicle API
+ * (see `state` below); widgets only receive props and emit intent events.
+ */
+(function () {
+  const { rng, noise, clamp, lerp } = BW;
+  const R = rng(42);
+
+  /* ----------------------------------------------------- procedural city */
+  function catmull(pts, seg = 10, closed = false) {
+    const out = [], n = pts.length;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      const q0 = !closed && i === 0 ? p1 : p0, q3 = !closed && i >= n - 2 ? p2 : p3;
+      for (let k = 0; k < seg; k++) {
+        const t = k / seg, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map((d) => 0.5 * (2 * p1[d] + (-q0[d] + p2[d]) * t + (2 * q0[d] - 5 * p1[d] + 4 * p2[d] - q3[d]) * t2 + (-q0[d] + 3 * p1[d] - 3 * p2[d] + q3[d]) * t3)));
+      }
+    }
+    if (!closed) out.push(pts[n - 1]);
+    return out;
+  }
+  const roads = [];
+  for (let i = 0; i < 7; i++) { const y = 90 + i * 140; const pts = []; for (let x = -40; x <= 1040; x += 60) pts.push([x, y + noise(x * 0.004, i * 3.1) * 60]); roads.push({ kind: i % 3 === 1 ? 'major' : 'minor', pts }); }
+  for (let i = 0; i < 7; i++) { const x = 80 + i * 150; const pts = []; for (let y = -40; y <= 1040; y += 60) pts.push([x + noise(y * 0.004, i * 7.7 + 9) * 60, y]); roads.push({ kind: i % 3 === 2 ? 'major' : 'minor', pts }); }
+  // a dense old-town grid
+  for (let x = 560; x <= 760; x += 40) roads.push({ kind: 'local', pts: [[x, 520], [x + 10, 700]] });
+  for (let y = 520; y <= 700; y += 36) roads.push({ kind: 'local', pts: [[560, y], [770, y + 6]] });
+  const river = catmull([[-40, 430], [180, 470], [360, 420], [540, 500], [760, 470], [1040, 540]], 12);
+  const parks = [
+    catmull([[180, 180], [300, 150], [340, 250], [230, 300], [150, 250]], 6, true),
+    catmull([[780, 760], [900, 730], [930, 860], [820, 900], [760, 840]], 6, true),
+    catmull([[420, 640], [500, 620], [520, 720], [440, 740]], 6, true),
+  ];
+  const route = catmull([[180, 820], [140, 600], [260, 380], [420, 300], [620, 250], [820, 320], [880, 520], [760, 660], [560, 780], [360, 860]], 14, true);
+  roads.push({ kind: 'route', pts: route.concat([route[0]]) });
+  // cumulative distance (map unit = 10 m)
+  const cum = [0];
+  for (let i = 1; i <= route.length; i++) { const a = route[i - 1], b = route[i % route.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const LOOP = cum[cum.length - 1]; // map units
+  const HOME = LOOP * 0.04;
+  function at(d) {
+    d = ((d % LOOP) + LOOP) % LOOP;
+    let i = 0; while (cum[i + 1] < d) i++;
+    const a = route[i], b = route[(i + 1) % route.length], t = (d - cum[i]) / (cum[i + 1] - cum[i]);
+    return { x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), heading: (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI, i };
+  }
+  function curvature(d) { const h0 = at(d - 6).heading, h1 = at(d + 6).heading; let dh = h1 - h0; dh = ((dh + 540) % 360) - 180; return dh / 12; } // deg per map unit
+  function turnAhead(d) {
+    for (let k = 8; k < 260; k += 4) {
+      const c = curvature(d + k);
+      if (Math.abs(c) > 2.2) {
+        let dh = at(d + k + 30).heading - at(d + k - 30).heading; dh = ((dh + 540) % 360) - 180;
+        return { dist: k * 10, type: Math.abs(dh) < 25 ? 'straight' : dh > 0 ? (dh > 120 ? 'uturn' : 'right') : (dh < -120 ? 'uturn' : 'left'), angle: dh };
+      }
+    }
+    return { dist: 2600, type: 'straight', angle: 0 };
+  }
+  const STREETS = ['Harbour Rd', 'Kiln Street', 'Larch Avenue', 'Mill Lane', 'Observatory Way', 'Quarry Hill', 'Ropewalk', 'Station Parade', 'Tannery Row', 'Weir Bridge'];
+  const chargers = [[300, 640, 'Kiln St Hub', 8, 3, 150], [660, 560, 'Old Town', 4, 0, 50], [880, 180, 'Quarry Park', 12, 7, 250], [120, 300, 'Larch Retail', 6, 2, 150], [940, 880, 'Weir Services', 10, 1, 350], [470, 140, 'North Depot', 4, 4, 22]]
+    .map(([x, y, name, total, free, kw]) => ({ x, y, name, total, free, kw }));
+  const elevation = (d) => 40 * noise.fbm(d * 0.0025, 3.3, 0.2, 3);
+
+  /* ----------------------------------------------------------- model */
+  const MODES = {
+    eco: { name: 'Eco', accel: 1.3, regen: 0.9, eff: 0.93, throttle: 0.35, steering: 0.3, suspension: 0.55, height: 0.4, vmax: 120 },
+    comfort: { name: 'Comfort', accel: 2.1, regen: 0.6, eff: 0.9, throttle: 0.6, steering: 0.45, suspension: 0.3, height: 0.55, vmax: 160 },
+    sport: { name: 'Sport', accel: 3.6, regen: 0.75, eff: 0.86, throttle: 0.95, steering: 0.85, suspension: 0.9, height: 0.25, vmax: 200 },
+    snow: { name: 'Snow', accel: 0.9, regen: 0.3, eff: 0.88, throttle: 0.2, steering: 0.35, suspension: 0.45, height: 0.75, vmax: 90 },
+  };
+  const CAP = 82; // kWh
+  const state = {
+    t: 0, d: HOME + 60, v: 17, a: 0, gear: 'D', parkPending: false, mode: 'comfort', soc: 0.72, power: 0, consumption: 168,
+    locked: true, doors: { fl: false, fr: false, rl: false, rr: false }, frunk: false, trunk: false, lights: 'auto', mirrorsFolded: false, chargePort: false,
+    climate: { driver: 21.5, passenger: 22.0, fan: 3, auto: true, ac: true, seat: [1, 0], sync: false }, outside: 6.5,
+    tires: { fl: { bar: 2.9, temp: 18 }, fr: { bar: 2.91, temp: 18 }, rl: { bar: 2.58, temp: 18 }, rr: { bar: 2.88, temp: 18 } },
+    tireHist: { fl: [], fr: [], rl: [], rr: [] }, trip: [], kmAcc: 0, whAcc: 0, regenAcc: 0, tripKm: 18.4, odometer: 24318.6,
+    limit: 50, steer: 0, pitch: 0, roll: 0, stopTimer: 0, autoPark: false,
+  };
+  // trip history (prior km)
+  for (let k = 0; k < 18; k++) state.trip.push({ km: k + 1, whkm: Math.round(150 + noise(k * 0.4, 1) * 60 + R() * 20), regen: +(0.05 + R() * 0.12).toFixed(2) });
+  for (const k in state.tireHist) for (let i = 0; i < 48; i++) state.tireHist[k].push(+(state.tires[k].bar + (k === 'rl' ? (48 - i) * 0.004 : 0) + (R() - 0.5) * 0.01).toFixed(2));
+
+  function climateLoad() { const c = state.climate; return 0.25 + c.fan * 0.12 + Math.abs((c.driver + c.passenger) / 2 - state.outside) * 0.11 + (c.seat[0] + c.seat[1]) * 0.07; }
+  function rangeKm(extra = {}) {
+    const m = MODES[extra.mode || state.mode];
+    const base = 158 / m.eff * 0.9; // Wh/km cruise baseline
+    const climate = (extra.climate === false ? 0 : climateLoad()) * 1000 / 62; // Wh per km at ~62 km/h mixed average
+    return (state.soc * CAP * 1000) / (base + climate);
+  }
+
+  function step(dt) {
+    const s = state, m = MODES[s.mode];
+    s.t += dt;
+    const ahead = turnAhead(s.d);
+    let target = s.gear === 'D' ? Math.min(m.vmax / 3.6, (s.limit / 3.6) * (0.92 + 0.12 * noise(s.t * 0.05, 7))) : 0;
+    if (ahead.dist < 140 && ahead.type !== 'straight') target = Math.min(target, 7 + ahead.dist / 40);
+    // stop at home
+    const toHome = ((HOME - s.d) % LOOP + LOOP) % LOOP * 10; // metres
+    if (s.gear === 'D' && toHome < 200 && s.stopTimer <= 0 && s.t > 25) { target = Math.min(target, Math.max(0, (toHome - 8) / 14)); if (toHome < 12 && s.v < 0.6) { s.gear = 'P'; s.autoPark = true; s.stopTimer = 28; } }
+    if (s.parkPending) { target = 0; if (s.v < 0.4) { s.gear = 'P'; s.parkPending = false; } }
+    if (s.gear === 'P') { target = 0; s.v = 0; if (s.autoPark) { s.stopTimer -= dt; if (s.stopTimer <= 0 && !anyOpen()) { s.gear = 'D'; s.autoPark = false; s.d += 14; } } }
+    if (s.gear === 'N') target = s.v * 0.98;
+    if (s.gear === 'R') target = 0;
+    const dv = target - s.v;
+    s.a = clamp(dv * 0.9, -3.2, m.accel);
+    s.v = Math.max(0, s.v + s.a * dt);
+    const dm = (s.v * dt) / 10;
+    s.d = (s.d + dm) % LOOP;
+    const p = at(s.d);
+    const grade = (elevation(s.d + 2) - elevation(s.d - 2)) / 40;
+    const mass = 2050, v = s.v;
+    let P = (mass * s.a * v + 0.5 * 1.2 * 0.62 * v ** 3 + 0.011 * mass * 9.81 * v + mass * 9.81 * grade * v);
+    P = P > 0 ? P / m.eff : P * m.regen * 0.7;
+    P = clamp(P / 1000, -90 * m.regen, 320);
+    s.power = s.power + (P - s.power) * Math.min(1, dt * 6);
+    const load = s.gear === 'P' ? climateLoad() * 0.6 : climateLoad();
+    const kwh = ((s.power + load) * dt) / 3600;
+    s.soc = clamp(s.soc - kwh / CAP, 0.05, 1);
+    if (s.soc < 0.2) s.soc = 0.72; // keep the demo alive
+    s.kmAcc += dm * 10 / 1000; s.whAcc += kwh * 1000; if (s.power < 0) s.regenAcc += (-s.power * dt) / 3600;
+    if (s.kmAcc >= 0.25) { // record per quarter-km into the current km bucket
+      s.tripKm += s.kmAcc; s.odometer += s.kmAcc;
+      const whkm = s.whAcc / s.kmAcc; s.consumption = s.consumption * 0.8 + whkm * 0.2;
+      const kmIdx = Math.floor(s.tripKm);
+      const last = s.trip[s.trip.length - 1];
+      if (last && last.km === kmIdx) { last.whkm = Math.round(last.whkm * 0.6 + whkm * 0.4); last.regen = +(last.regen + s.regenAcc).toFixed(2); }
+      else { s.trip.push({ km: kmIdx, whkm: Math.round(whkm), regen: +s.regenAcc.toFixed(2) }); if (s.trip.length > 40) s.trip.shift(); }
+      s.kmAcc = 0; s.whAcc = 0; s.regenAcc = 0;
+    }
+    s.steer = clamp(curvature(s.d) * 6, -32, 32);
+    s.pitch = s.pitch + ((Math.atan(grade) * 180) / Math.PI - s.a * 0.35 - s.pitch) * Math.min(1, dt * 3);
+    const latG = (v * v * (curvature(s.d) * Math.PI / 180 / 10)) / 9.81;
+    s.roll = s.roll + (clamp(-latG * 6, -6, 6) + noise(s.t * 0.7, 5) * 0.6 - s.roll) * Math.min(1, dt * 3);
+    s.heading = p.heading; s.pos = { x: p.x, y: p.y };
+    s.limit = [30, 50, 50, 40, 60, 50][Math.floor((s.d / LOOP) * 12) % 6];
+    // tyres: heat with speed, pressure follows temp (+ slow leak on RL)
+    for (const k in s.tires) {
+      const tt = s.tires[k];
+      tt.temp += ((s.outside + 8 + v * 0.7) - tt.temp) * dt * 0.01;
+      const leak = k === 'rl' ? 0.00002 * dt : 0;
+      tt.base = (tt.base ?? tt.bar) - leak;
+      tt.bar = tt.base * (1 + (tt.temp - 18) * 0.0028);
+    }
+  }
+  const anyOpen = () => Object.values(state.doors).some(Boolean) || state.frunk || state.trunk;
+
+  function snapshot() {
+    const s = state, ahead = turnAhead(s.d), toHome = ((HOME - s.d) % LOOP + LOOP) % LOOP * 10;
+    const streetIdx = Math.floor((s.d / LOOP) * STREETS.length);
+    const avgV = 9.5;
+    return {
+      speed: s.v * 3.6, power: s.power, gear: s.gear, mode: s.mode, limit: s.limit, soc: s.soc, range: rangeKm(), rangeNoClimate: rangeKm({ climate: false }),
+      climateKw: climateLoad(), consumption: s.consumption, heading: s.heading, pitch: s.pitch, roll: s.roll, steer: s.steer, pos: s.pos,
+      route: { progress: s.d / LOOP, toDest: toHome, eta: new Date(Date.now() + (toHome / avgV) * 1000).toISOString(), arrivalSoc: clamp(s.soc - (toHome / 1000) * 0.18 / CAP, 0, 1),
+        next: { ...ahead, street: STREETS[(streetIdx + 1) % STREETS.length] }, current: STREETS[streetIdx], destination: 'Home · 14 Ropewalk' },
+      vehicle: { locked: s.locked, doors: { ...s.doors }, frunk: s.frunk, trunk: s.trunk, lights: s.lights, mirrorsFolded: s.mirrorsFolded, chargePort: s.chargePort, gear: s.gear, speed: s.v * 3.6, steer: s.steer, soc: s.soc, range: rangeKm(), odometer: s.odometer, outside: s.outside },
+      climate: { ...s.climate, seat: [...s.climate.seat], outside: s.outside, inside: 19.8 + Math.sin(s.t * 0.05) * 0.3 },
+      tires: Object.fromEntries(Object.entries(s.tires).map(([k, v]) => [k, { bar: +v.bar.toFixed(2), temp: Math.round(v.temp), hist: s.tireHist[k] }])),
+      trip: s.trip.map((x) => ({ ...x })), tripKm: s.tripKm,
+    };
+  }
+
+  function createFeed() {
+    const subs = new Set();
+    let timer = 0, last = 0, histT = 0;
+    const feed = {
+      state, modes: MODES, map: { roads, river, parks, chargers, route, size: 1000 },
+      on(fn) { subs.add(fn); fn(feed.snap); return () => subs.delete(fn); },
+      snap: null,
+      emit() { feed.snap = snapshot(); subs.forEach((f) => f(feed.snap)); },
+      start() {
+        if (timer) return; last = performance.now();
+        timer = setInterval(() => {
+          const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
+          step(dt);
+          histT += dt; if (histT > 2) { histT = 0; for (const k in state.tireHist) { state.tireHist[k].push(+state.tires[k].bar.toFixed(2)); state.tireHist[k].shift(); } }
+          feed.emit();
+        }, 100);
+      },
+      stop() { clearInterval(timer); timer = 0; },
+      /* intents ---------------------------------------------------------- */
+      command(cmd, arg) {
+        const s = state;
+        const moving = s.gear !== 'P' || s.v > 0.3;
+        switch (cmd) {
+          case 'gear':
+            if (arg === 'P') { if (s.v > 0.5) s.parkPending = true; else s.gear = 'P'; s.autoPark = false; }
+            else if (arg === 'D' || arg === 'R' || arg === 'N') { if (anyOpen()) return { ok: false, reason: 'Close doors and lids first' }; s.gear = arg; s.parkPending = false; s.autoPark = false; s.locked = true; s.mirrorsFolded = false; }
+            break;
+          case 'lock': if (arg && anyOpen()) return { ok: false, reason: 'A door or lid is open' }; s.locked = !!arg; if (!moving) s.mirrorsFolded = !!arg; break;
+          case 'door': if (moving) return { ok: false, reason: 'Shift to P to open doors' }; s.doors[arg.door] = arg.open; if (arg.open) s.locked = false; break;
+          case 'frunk': if (moving) return { ok: false, reason: 'Shift to P first' }; s.frunk = !!arg; if (arg) s.locked = false; break;
+          case 'trunk': if (moving) return { ok: false, reason: 'Shift to P first' }; s.trunk = !!arg; if (arg) s.locked = false; break;
+          case 'lights': s.lights = arg; break;
+          case 'mirrors': s.mirrorsFolded = !!arg; break;
+          case 'port': if (moving) return { ok: false, reason: 'Shift to P first' }; s.chargePort = !!arg; break;
+          case 'mode': if (MODES[arg]) s.mode = arg; break;
+          case 'climate': Object.assign(s.climate, arg); break;
+          case 'tirereset': for (const k in s.tires) s.tires[k].base = 2.9; break;
+        }
+        feed.emit();
+        return { ok: true };
+      },
+      rangeFor(opts) { return rangeKm(opts); },
+    };
+    step(0.02);
+    feed.snap = snapshot();
+    return feed;
+  }
+
+  /* Regional geography for the reach map (km, car at 0,0, north up). */
+  const region = {
+    coast: catmull([[150, -420], [190, -250], [140, -120], [205, 10], [170, 140], [250, 260], [215, 420]], 8),
+    towns: [{ name: 'Aldwick', x: -118, y: -70 }, { name: 'Bremmer', x: 58, y: -212 }, { name: 'Corran', x: 128, y: -36 }, { name: 'Dunmore', x: -262, y: 64 }, { name: 'Eskby', x: -64, y: 186 }, { name: 'Fenwick', x: 132, y: 228 }, { name: 'Garth', x: -205, y: -262 }, { name: 'Holm', x: -318, y: -128 }],
+    roads: [
+      catmull([[0, 0], [-60, -40], [-118, -70], [-220, -100], [-318, -128]], 6), catmull([[0, 0], [30, -110], [58, -212], [90, -380]], 6),
+      catmull([[0, 0], [70, -20], [128, -36]], 6), catmull([[0, 0], [-30, 90], [-64, 186], [-40, 380]], 6), catmull([[-64, 186], [40, 210], [132, 228]], 6),
+      catmull([[-118, -70], [-160, -160], [-205, -262]], 6), catmull([[-64, 186], [-170, 120], [-262, 64], [-380, 40]], 6),
+    ],
+    chargers: [{ name: 'Aldwick Services', x: -112, y: -78, kw: 250 }, { name: 'Bremmer Gate', x: 52, y: -200, kw: 150 }, { name: 'Corran Harbour', x: 120, y: -30, kw: 50 },
+      { name: 'Dunmore Cross', x: -255, y: 70, kw: 350 }, { name: 'Eskby Retail', x: -58, y: 180, kw: 150 }, { name: 'Garth Moor', x: -200, y: -255, kw: 250 }, { name: 'Holm Ferry', x: -310, y: -120, kw: 150 }, { name: 'North Pass', x: 88, y: -360, kw: 350 }],
+  };
+
+  /* ----------------------------------------------------------- wiring */
+  const reply = (el, r) => { if (r && !r.ok) el.set({ notice: r.reason + '|' + Date.now() }); };
+  const wire = {
+    'au-vehicle': (el, f) => {
+      f.on((s) => el.set({ ...s.vehicle }));
+      el.addEventListener('command', (e) => reply(el, f.command(e.detail.cmd, e.detail.value)));
+    },
+    'au-cluster': (el, f) => {
+      f.on((s) => el.set({ speed: +s.speed.toFixed(1), power: +s.power.toFixed(1), gear: s.gear, limit: s.limit, mode: s.mode, soc: +s.soc.toFixed(3), range: Math.round(s.range), maxPower: s.mode === 'sport' ? 320 : s.mode === 'eco' ? 150 : 240 }));
+      el.addEventListener('gearchange', (e) => reply(el, f.command('gear', e.detail.gear)));
+    },
+    'au-nav': (el, f) => { el.set({ map: { roads: f.map.roads, river: f.map.river, parks: f.map.parks } }); f.on((s) => el.set({ pos: s.pos, heading: s.heading, next: s.route.next, toDest: Math.round(s.route.toDest), eta: s.route.eta, arrivalSoc: +s.route.arrivalSoc.toFixed(3), destination: s.route.destination, street: s.route.current, speed: s.speed, route: f.map.route, progress: s.route.progress })); },
+    'au-climate': (el, f) => { f.on((s) => el.set({ climate: s.climate, climateKw: +s.climateKw.toFixed(2), rangeCost: Math.round(s.rangeNoClimate - s.range) })); el.addEventListener('change', (e) => f.command('climate', e.detail)); },
+    'au-modes': (el, f) => { el.set({ modes: f.modes }); f.on((s) => el.set({ mode: s.mode })); el.addEventListener('change', (e) => f.command('mode', e.detail.mode)); },
+    'au-tires': (el, f) => f.on((s) => el.set({ tires: s.tires, target: 2.9 })),
+    'au-range': (el, f) => { el.set({ region }); f.on((s) => el.set({ soc: +s.soc.toFixed(3), range: Math.round(s.range), rangeNoClimate: Math.round(s.rangeNoClimate), mode: s.mode })); },
+    'au-energy': (el, f) => f.on((s) => el.set({ trip: s.trip, consumption: Math.round(s.consumption), tripKm: +s.tripKm.toFixed(1), power: +s.power.toFixed(1) })),
+    'au-orientation': (el, f) => f.on((s) => el.set({ pitch: +s.pitch.toFixed(2), roll: +s.roll.toFixed(2), heading: +s.heading.toFixed(1) })),
+    'au-diagnostics': (el, f) => {
+      const systems = () => {
+        const s = f.state, low = Object.entries(s.tires).filter(([, t]) => t.bar < 2.7);
+        return [
+          { id: 'hv', name: 'High-voltage battery', detail: `${Math.round(s.soc * 100)}% · cells balanced`, status: 'ok' },
+          { id: 'drive', name: 'Drive units', detail: 'Front & rear inverters nominal', status: 'ok' },
+          { id: 'brakes', name: 'Brakes', detail: 'Pads 68% · fluid OK', status: 'ok' },
+          { id: 'tires', name: 'Tyres', detail: low.length ? `Rear left ${low[0][1].bar.toFixed(2)} bar — check for slow leak` : 'All within ±0.1 bar of target', status: low.length ? 'warn' : 'ok' },
+          { id: 'lv', name: '12 V system', detail: '12.8 V · charging', status: 'ok' },
+          { id: 'adas', name: 'Driver assistance', detail: 'Camera, radar, ultrasonics calibrated', status: 'ok' },
+          { id: 'sw', name: 'Software', detail: 'Update 26.48.2 ready to install', status: 'info' },
+        ];
+      };
+      el.set({ systems: systems(), lastRun: new Date(Date.now() - 86400000 * 2).toISOString() });
+      el.addEventListener('run', () => el.set({ systems: systems() }));
+    },
+  };
+
+  window.DEMO = { createFeed, wire };
+})();
+
+</script><script>
+/* Collection 02 · Automotive — composition wiring.
+ * One simulated vehicle feeds every widget. Intent flows back through the feed:
+ * gear → car stops & parks → doors become operable; climate & mode → range reach
+ * and power limits; diagnostics → tyre widget focuses the flagged tyre. */
+(function () {
+  const feed = DEMO.createFeed();
+  const $ = (t) => document.querySelector(t);
+  for (const tag in DEMO.wire) { const el = $(tag); if (el) DEMO.wire[tag](el, feed); }
+  $('au-diagnostics').addEventListener('select', (e) => { if (e.detail.id === 'tires') { const low = Object.entries(feed.snap.tires).sort((a, b) => a[1].bar - b[1].bar)[0][0]; $('au-tires').set({ selected: low }); } });
+  $('au-range').addEventListener('climatetoggle', (e) => { if (!e.detail.climate) $('au-climate').animate([{ opacity: 1 }, { opacity: .6 }, { opacity: 1 }], { duration: 500 }); });
+  feed.start();
+})();
+
+</script>
+</body>
+</html>
