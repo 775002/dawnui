@@ -21,6 +21,12 @@ node skills/dawnui/scripts/dawnui.mjs export shred-to-delete ./shred-demo.html
 
 ## Skill
 
+在项目终端运行以下命令，按提示选择客户端和安装位置。
+
+```sh
+npx skills add csuyincs-creator/dawnui --skill dawnui
+```
+
 将 <repo>/skills/dawnui 放到客户端的技能目录中，例如 Codex 的 ~/.agents/skills/dawnui 或 Claude Code 的 ~/.claude/skills/dawnui。离线使用时把环境变量 DAWNUI_ROOT 设为含 registry 的仓库绝对路径。单独安装时也可通过 DAWNUI_URL 指定已经部署的站点根地址。
 
 示例请求　「用 DawnUI 给文件管理器做一个可撤销的删除交互，先让我看独立预览。」

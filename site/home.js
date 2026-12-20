@@ -50,5 +50,32 @@
     if (!copyBtn.disabled) G.copy(copyBtn, pre.textContent, T('Copy full file', '复制完整文件'));
   });
 
+  // Keep the feedback local to the button and use the currently displayed language.
+  document.querySelectorAll('.hp-agent [data-copy-id]').forEach(button => {
+    const target = document.getElementById(button.dataset.copyId);
+    const label = button.querySelector('span');
+    let timer;
+    button.setAttribute('aria-live', 'polite');
+    function reset() {
+      clearTimeout(timer);
+      delete button.dataset.result;
+      label.textContent = label.dataset[LANG];
+    }
+    document.addEventListener('langchange', reset);
+    button.addEventListener('click', async () => {
+      reset();
+      try {
+        await G.writeClipboard(target.textContent);
+        button.dataset.result = 'ok';
+        label.textContent = LANG === 'zh' ? '已复制' : 'Copied';
+      } catch {
+        window.getSelection()?.selectAllChildren(target);
+        button.dataset.result = 'error';
+        label.textContent = LANG === 'zh' ? '请手动复制' : 'Copy manually';
+      }
+      timer = setTimeout(reset, 1900);
+    });
+  });
+
   G.boot();
 })();

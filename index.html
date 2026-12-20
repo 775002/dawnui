@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="lib/set-14.css">
 <link rel="stylesheet" href="site/site.css?v=pair17">
 <link rel="stylesheet" href="site/moss.css">
-<link rel="stylesheet" href="site/library.css?v=ops9"><script>if(!localStorage.getItem("uim-lang"))localStorage.setItem("uim-lang","zh");document.documentElement.dataset.mode=location.hash==="#creative"?"creative":["#apps","#web"].includes(location.hash)?"apps":"parts"</script></head>
+<link rel="stylesheet" href="site/library.css?v=agents1"><script>if(!localStorage.getItem("uim-lang"))localStorage.setItem("uim-lang","zh");document.documentElement.dataset.mode=location.hash==="#creative"?"creative":["#apps","#web"].includes(location.hash)?"apps":"parts"</script></head>
 <body data-page="home">
 
 <header class="hp-nav">
@@ -151,7 +151,36 @@
   </section>
 
   <!-- ============ use it ============ -->
-  <section class="hp-block" id="use"><div class="c-web">
+  <section class="hp-block" id="use">
+    <div class="hp-agent" id="agents">
+      <div class="hp-block-hd hp-row">
+        <div>
+          <p class="hp-kicker">DawnUI / Agents</p>
+          <h2 data-zh="让 AI 助手调用组件" data-en="Use DawnUI with your agent">让 AI 助手调用组件</h2>
+        </div>
+        <a class="hp-text-link" href="https://github.com/csuyincs-creator/dawnui/blob/main/docs/agents.md"><span data-zh="接入指南" data-en="Setup guide">接入指南</span> ↗</a>
+      </div>
+      <div class="hp-connect">
+        <div class="hp-method">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M8 9l4-4a5 5 0 0 1 7 7l-4 4M16 15l-4 4a5 5 0 0 1-7-7l4-4"/></svg>MCP</h3>
+          <p data-zh="在客户端添加远程服务器，粘贴地址，选择 Streamable HTTP 和无认证。" data-en="Add a remote server, paste the URL and choose Streamable HTTP with no authentication."></p>
+          <code id="agent-url">https://mcp.csuyincs.dpdns.org/mcp</code>
+          <button type="button" data-copy-id="agent-url"><span data-zh="复制地址" data-en="Copy URL">复制地址</span></button>
+        </div>
+        <div class="hp-method">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Skill</h3>
+          <p data-zh="在项目终端运行安装命令，按提示选择助手。使用本地脚本需 Node.js 22.13+。" data-en="Run in your project terminal and choose your agent. Local scripts require Node.js 22.13+."></p>
+          <code id="agent-install">npx skills add csuyincs-creator/dawnui --skill dawnui</code>
+          <button type="button" data-copy-id="agent-install"><span data-zh="复制命令" data-en="Copy command">复制命令</span></button>
+        </div>
+        <div class="hp-try">
+          <span data-zh="接入后试试" data-en="Try asking"></span>
+          <span id="agent-prompt" data-zh="用 DawnUI 找一个按住碎纸、松手取消的删除按钮。先给我预览，再把完整 HTML 保存为 demo.html。" data-en="Find a DawnUI delete button that shreds on hold and cancels on early release. Show me the preview, then save the full HTML as demo.html."></span>
+          <button type="button" data-copy-id="agent-prompt"><span data-zh="复制示例" data-en="Copy prompt">复制示例</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="c-web">
 <div class="hp-block-hd"><p class="hp-kicker" data-en="Use it" data-zh="开始使用"></p><h2 data-en="From an app to a component" data-zh="在应用里找到喜欢的组件"></h2></div>
 <div class="hp-steps">
 <a class="hp-step" href="/apps/#home"><span class="hp-pn">01</span><h3 data-en="Try the smart home ↗" data-zh="体验智能家居 ↗"></h3><p data-en="Set the temperature or compare daily energy use." data-zh="在客厅里调整温度，或点选不同日期查看用电量。"></p></a>
@@ -324,8 +353,8 @@
 <!-- the website -->
 <script src="site/catalog.js?v=pair17"></script>
 <script src="site/nav.js?v=pair17"></script>
-<script src="site/gallery.js?v=pair17"></script>
-<script src="site/home.js?v=paper4"></script>
+<script src="site/gallery.js?v=agents1"></script>
+<script src="site/home.js?v=agents1"></script>
 <script src="site/moss.js?v=pair17"></script><script src="web/catalog.js?v=analytics10"></script><script src="site/library.js?v=waves"></script>
 </body>
 </html>

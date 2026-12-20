@@ -57,7 +57,7 @@ html:lang(en) .hp-hero h1{font-size:9.2vw}.hp-lede{font-size:14px;line-height:1.
 }
 @media(max-width:365px){.hp-brand-mark{width:19px}.hp-brand{gap:4px}.hp-nav-in{padding-inline:8px;gap:4px}.hp-hero .hp-ctas a{font-size:12px;padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){.c-deck button,.c-switch:before{transition:none}}
-html:not([data-mode=parts]) #use > :not(.c-web),html:not([data-mode=parts]) #faq{display:none}
+html:not([data-mode=parts]) #use > :not(.c-web,.hp-agent),html:not([data-mode=parts]) #faq{display:none}
 #use .c-web .hp-steps a{text-decoration:none}
 #use .c-web .hp-steps a:hover h3{color:var(--dawn)}
 @media(max-width:640px){
@@ -112,3 +112,34 @@ html[data-mode=creative] .c-brands{
  .c-switch svg{display:none}
  html:lang(en) .c-switch button{padding-inline:6px}
 }
+
+/* Agent setup shares the Use section with the manual walkthrough. */
+.hp-agent { margin-bottom:64px; scroll-margin-top:90px }
+.hp-agent .hp-block-hd { margin-bottom:26px; gap:14px }
+.hp-connect { background:var(--bg2); border:1px solid var(--line); border-radius:18px; overflow:hidden }
+.hp-method,.hp-try { display:grid; align-items:center; gap:12px 24px; padding:24px 28px; grid-template-columns:114px minmax(0,1fr) auto }
+.hp-method + .hp-method,.hp-try { border-top:1px solid var(--line) }
+.hp-method h3 { margin:0; display:flex; align-items:center; gap:10px; font-size:19px; font-weight:620; letter-spacing:-.03em; grid-row:1/3 }
+.hp-method svg { width:23px; height:23px; fill:none; stroke:var(--dawn); stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.hp-method p { margin:0; color:var(--fg2); font-size:14px; line-height:1.55; grid-column:2; grid-row:2 }
+.hp-method code { font:500 15px/1.55 var(--mono); overflow-wrap:anywhere; user-select:all }
+.hp-connect button { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--btn); color:var(--btn-fg); border:0; font:550 13px/1.35 var(--sans); padding:11px 15px; min-width:110px; border-radius:30px; cursor:pointer; transition:transform .2s var(--ease),background .2s }
+.hp-method button { grid-column:3; grid-row:1/3 }
+.hp-connect button::before { content:""; width:9px; height:10px; border-radius:2px; border:1.4px solid; box-shadow:-3px -3px 0 -1px var(--btn),-3px -3px 0 0 currentColor; margin:2px 0 0 3px }
+.hp-connect button:hover { transform:translateY(-2px) }
+.hp-connect button:active { transform:scale(.96) }
+.hp-connect button:focus-visible { outline:2px solid var(--dawn); outline-offset:3px }
+.hp-connect button[data-result]::before { display:none }
+.hp-connect button[data-result=ok]::before { display:block; width:6px; height:11px; margin:0 2px 3px 0; border:solid var(--dawn); border-width:0 2px 2px 0; transform:rotate(45deg); box-shadow:none; border-radius:0 }
+.hp-try { background:var(--chip); font-size:14px; line-height:1.65; padding-block:18px }
+.hp-try > span:first-child { color:var(--fg2); font-weight:550 }
+.hp-try button { --btn:var(--chip); --btn-fg:var(--fg); border:1px solid var(--line2) }
+@media(max-width:850px) {
+ .hp-method,.hp-try { padding:18px; grid-template-columns:1fr auto; gap:12px }
+ .hp-method h3,.hp-method button,.hp-method p { grid-row:auto }
+ .hp-connect button { grid-column:2; grid-row:1; min-width:0; padding:11px 13px }
+ .hp-method code,.hp-method p,#agent-prompt { grid-column:1/-1; font-size:13px }
+ .hp-method p { grid-row:3 }
+ .hp-agent { margin-bottom:42px }
+}
+@media(prefers-reduced-motion:reduce) { .hp-connect button { transition:none; transform:none!important } }

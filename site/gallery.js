@@ -414,5 +414,5 @@ UIM.building = null;
   /* Call once the page has built its own content. */
   const boot = () => applyLang(LANG);
 
-  return { SITE, sets, axes, publicId, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, fullSnippet, boot };
+  return { SITE, sets, axes, publicId, types, typeOf, entries, setNo, makeItem, fitGrid, open, copy, writeClipboard, fullSnippet, boot };
 })();
