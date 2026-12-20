@@ -1,3 +1,4 @@
+import {writeReleaseInfo} from './release-info.mjs';
 import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import data from '../registry/index.json' with {type:'json'};
@@ -15,3 +16,4 @@ await writeFile(dir+'/registry/index.json',JSON.stringify({...data,examples:[]})
 await writeFile(dir+'/LICENSE.md',await readFile('LICENSE.md'));
 console.log(data.components.length,'verified components');
 await writeFile(dir+'/.assetsignore','**/._*\n._*\n.DS_Store\n');
+await writeReleaseInfo(dir, 'dawnui-mcp');

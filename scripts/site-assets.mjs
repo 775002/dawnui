@@ -1,3 +1,4 @@
+import {writeReleaseInfo} from './release-info.mjs';
 import {cp,rm,stat,writeFile} from 'node:fs/promises';
 import {basename,join} from 'node:path';
 const dest='.site-assets';
@@ -21,3 +22,4 @@ await writeFile(dest+'/404.html','<!doctype html><meta charset="utf-8"><title>40
 const pages=['apps','author','components','creative','process','works','web','web/vanta','web/thirty-three'];
 await writeFile(dest+'/_redirects',['/ /index.html 200',...pages.flatMap(p=>['/'+p+' /'+p+'/ 301','/'+p+'/ /'+p+'/index.html 200'])].join('\n')+'\n');
 console.log({count,total});
+await writeReleaseInfo(dest, 'dawnui-site');

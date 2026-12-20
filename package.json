@@ -14,7 +14,8 @@
     "build:site": "node scripts/site-assets.mjs",
     "build:mcp": "node scripts/worker-assets.mjs",
     "check:site": "node scripts/check-site.mjs",
-    "check:mcp": "node scripts/check-worker.mjs"
+    "check:mcp": "node scripts/check-worker.mjs",
+    "check:release": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
