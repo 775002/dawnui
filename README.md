@@ -10,6 +10,8 @@
 
 <p align="center">
   <a href="https://dawnui.csuyincs.dpdns.org/">在线体验 · Live</a>　·　
+  <a href="#mcp">Agent 接入 · MCP</a>　·　
+  <a href="skills/dawnui/SKILL.md">Skill</a>　·　
   <a href="#中文">中文</a>　·　
   <a href="#english">English</a>　·　
   <a href="https://dawnui.csuyincs.dpdns.org/works/">作品 · Works</a>　·　
@@ -20,6 +22,34 @@
   <a href="https://dawnui.csuyincs.dpdns.org/"><img src="docs/readme/home.png" width="880" alt="DawnUI 浅色首页，导航下方可切换组件、应用和创意，首屏展示八个可交互组件 · DawnUI in light mode"></a>
 </p>
 
+## MCP
+
+在支持远程 MCP 的客户端添加 **DawnUI**，选择 **Streamable HTTP**，认证选 **无**。无需克隆仓库或安装 Node.js。
+
+Add **DawnUI** as a remote MCP server. Choose **Streamable HTTP** and **no authentication**. No local installation is required.
+
+```text
+https://mcp.csuyincs.dpdns.org/mcp
+```
+
+> 在 DawnUI 里找一个按住时逐渐碎纸、松手就能取消的删除按钮。先给我预览，再把完整 HTML 保存为 demo.html。
+>
+> Find a DawnUI delete button that shreds a document while I hold it and cancels when I release early. Show me the preview, then save the standalone HTML as demo.html.
+
+[试用碎纸删除 · Try Cut Room](https://mcp.csuyincs.dpdns.org/registry/components/shred-to-delete.html) · [接入指南 · Setup](docs/agents.md) · [服务状态 · Status](https://mcp.csuyincs.dpdns.org/)
+
+<details>
+<summary>四个只读工具 · Four read-only tools</summary>
+
+| Tool | 用途 | Example |
+| --- | --- | --- |
+| `list_collections` | 查看合集、类型和许可 | `{}` |
+| `search_components` | 按中英文关键词、合集或类型搜索 | `{"query":"碎纸删除","collection":"08"}` |
+| `get_component` | 获取预览、完整文件地址和 SHA-256 | `{"id":"shred-to-delete"}` |
+| `read_component_source` | 分段读取 HTML，使用返回的 `next` 继续 | `{"id":"shred-to-delete","offset":0}` |
+
+</details>
+
 ## 中文
 
 在 DawnUI 里，可以从一处交互开始，也可以从完整的网页往回看。试着拖动首页的黑胶唱片，再打开 THIRTY-THREE 唱片厂牌，看看同一个搓碟动作怎样用在网站首屏。
@@ -28,7 +58,14 @@
 
 387 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnui.csuyincs.dpdns.org/components/?set=10)、[手感](https://dawnui.csuyincs.dpdns.org/components/?set=14)、[智能](https://dawnui.csuyincs.dpdns.org/components/?set=15)、[默契](https://dawnui.csuyincs.dpdns.org/components/?set=16)、[直觉](https://dawnui.csuyincs.dpdns.org/components/?set=17)十一个合集。按 11 种类型筛选，或用「问 MOSS」搜索。313 个可以动手操作，74 个自动演示。
 
-「09 智能」按提问、工作、回答分为三组，每组 12 个组件。演示在浏览器本地运行，无需 API 密钥。
+<details>
+<summary>09 智能 · 36 个 AI 交互组件 · AI interactions</summary>
+
+从输入提示词、引用上下文到审批操作，「提问」「工作」「回答」三组各有 12 个组件。演示在浏览器本地运行，无需 API 密钥。
+
+[![09 智能组件合集 · AI interactions](docs/readme/ai.png)](https://dawnui.csuyincs.dpdns.org/components/?set=15)
+
+</details>
 
 [3D 模型](https://dawnui.csuyincs.dpdns.org/components/?type=models)收录在「06 构件」。点一下 Codex 教授让他挥手，或拆开 MOSS 查看内部结构。可下载 GLB，也可复制完整 HTML 保留交互。
 
@@ -67,18 +104,27 @@
   <a href="https://dawnui.csuyincs.dpdns.org/process/"><img src="docs/readme/process.png" width="880" alt="过程灵感画廊中的褶影吊灯、列车与行李箱 · In Progress gallery"></a>
 </p>
 
-### [让 Agent 使用 DawnUI · Skill / MCP](docs/agents.md)
+### [作品 · Works](https://dawnui.csuyincs.dpdns.org/works/)
 
-远程 MCP 地址为 `https://mcp.csuyincs.dpdns.org/mcp`，选择 Streamable HTTP，无需密钥。详见[官网和 MCP 发布说明](docs/cloudflare.md)。
+<details>
+<summary>展开作品页 · Videos and articles</summary>
 
-在仓库根目录用 Node.js 22.13+ 搜索并导出一个可离线运行的组件。合集号使用页面上的两位数字，例如 `09` 对应智能。
+[![视频和文章 · Videos and articles](docs/readme/works.png)](https://dawnui.csuyincs.dpdns.org/works/)
+
+</details>
+
+### Skill 与本地导出 · Local export
+
+已克隆仓库时，在根目录用 Node.js 22.13+ 搜索并导出组件。命令直接读取本地索引，无需安装 npm 依赖。输出文件须使用新文件名。
+
+From a checkout, run these commands with Node.js 22.13+ to search offline and export a standalone file. Choose an unused filename.
 
 ```sh
-node skills/dawnui/scripts/dawnui.mjs search "碎纸删除"
+node skills/dawnui/scripts/dawnui.mjs search "碎纸删除" 08
 node skills/dawnui/scripts/dawnui.mjs export shred-to-delete ./demo.html
 ```
 
-[Skill](skills/dawnui/SKILL.md) · [机器可读索引](registry/index.json) · [GPT Actions 配置](gpt/openapi.json)
+[安装 Skill · Install](docs/agents.md#skill) · [组件索引 · Registry](registry/index.json) · [Cloudflare 部署 · Deployment](docs/cloudflare.md)
 
 ### 本地运行
 
@@ -92,6 +138,8 @@ python3 -m http.server 5178
 
 | 目录 · Directory | 内容 · Contents |
 | --- | --- |
+| `mcp/` · `skills/dawnui/` | 远程服务与本地工具 · MCP server and agent skill |
+| `registry/` | 双语索引与独立 HTML · Bilingual index and standalone HTML files |
 | `components/` | 组件搜索、筛选与单文件导出 · Search, filter and export components |
 | `apps/` · `creative/` | 应用和创意网站入口 · App and creative galleries |
 | `process/` | 页脚的「过程灵感」收录摄影实验室、动效试作与三套图鉴 · In Progress includes Camera Lab (WebGL 2), motion studies and three collections |
@@ -115,7 +163,7 @@ Try dragging the record on the home page, then open THIRTY-THREE to see how the 
 
 To run the site locally, follow the [setup steps](#本地运行) above. The static site includes the bundled libraries for the creative demos.
 
-Connect via Streamable HTTP at `https://mcp.csuyincs.dpdns.org/mcp` without an API key. For coding agents, see [Skill, MCP and GPT Actions setup](docs/agents.md). The standalone HTML exports work offline.
+Connect your agent via [remote MCP](#mcp) or [install the Skill](docs/agents.md#skill). The [standalone HTML exports](registry/components/) work offline.
 
 ### License
 
