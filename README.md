@@ -44,6 +44,10 @@
   <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="十个可交互应用界面，包含折线速递、航空旅行和智能体运维 · Ten interactive app interfaces"></a>
 </p>
 
+<p align="center">
+  <a href="https://dawnuix.vercel.app/apps/#analytics"><img src="docs/readme/analytics.png" width="880" alt="团队分析的任务趋势与活跃热力图 · Team analytics"></a>
+</p>
+
 ### [创意 · Creative](https://dawnuix.vercel.app/creative/)
 
 - [THIRTY-THREE](https://dawnuix.vercel.app/creative/#thirty-three)　拖动黑胶唱片，松手看它靠惯性继续转动。点开专辑封面，用左右键切换。
@@ -56,6 +60,10 @@
 ### [过程灵感 · In Progress](https://dawnuix.vercel.app/process/)
 
 从页脚进入独立实验区。在[暗房](https://dawnuix.vercel.app/process/#darkroom)里叠印底片，或打开 [Bento](https://dawnuix.vercel.app/process/#bento) 的天气主题，拨动雨夜油纸伞。试作和图鉴单独收录，不计入主展区的组件与应用总数。
+
+<p align="center">
+  <a href="https://dawnuix.vercel.app/process/"><img src="docs/readme/process.png" width="880" alt="过程灵感画廊中的褶影吊灯、列车与行李箱 · In Progress gallery"></a>
+</p>
 
 ### 本地运行
 

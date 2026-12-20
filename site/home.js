@@ -2,10 +2,9 @@
 (() => {
   const G = Gallery;
 
-  /* Keep Tactile's samples on the row that is also visible on phones. */
   const FEATURED = [
-    ['14', 'Tear Pass'], ['14', 'Wave Fader'], ['14', 'Swatch Fan'], ['14', 'Pocket Print'],
-    ['05', 'Heart Burst'], ['06', 'Vinyl Scrub'], ['07', 'Vernier Slider'], ['08', 'Face ID'],
+    ['14', 'Tear Pass'], ['06', 'Vinyl Scrub'], ['05', 'Day Night'], ['14', 'Swatch Fan'],
+    ['05', 'Heart Burst'], ['07', 'Tape Picker'], ['07', 'Vernier Slider'], ['08', 'Face ID'],
   ];
   const picked = FEATURED.map(([sid, en]) => G.entries.find(e => e.sid === sid && e.it.en === en)).filter(Boolean);
   const heroGrid = document.getElementById('heroGrid');
