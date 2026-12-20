@@ -143,3 +143,13 @@ html[data-mode=creative] .c-brands{
  .hp-agent { margin-bottom:42px }
 }
 @media(prefers-reduced-motion:reduce) { .hp-connect button { transition:none; transform:none!important } }
+
+#agent-support:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px 0; font:500 13px/1.5 var(--sans); color:var(--fg2) }
+#agent-support a { color:inherit; padding:9px 0 }
+#agent-support a:hover,#agent-support button:hover { color:var(--fg) }
+#agent-support a span:first-child { color:var(--dawn); margin-right:5px }
+#agent-support button { border:0; background:none; padding:11px 6px; font:inherit; color:inherit; cursor:pointer; flex:none }
+@media(prefers-reduced-motion:no-preference) {
+ #agent-support:not([hidden]) { animation:invite-in .24s var(--ease) }
+ @keyframes invite-in { from { opacity:0; transform:translateY(-4px) } }
+}

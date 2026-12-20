@@ -18,6 +18,13 @@ try{
  const [hit]=(await call('search_components',{query:'吸入收藏'})).results;
  assert.equal(hit.id,'genie-save');
  const c=await call('get_component',{id:hit.id});
+ assert.equal(c.support,undefined);
+ for(const firstSupportLocale of ['zh','en']){
+  const {support}=await call('get_component',{id:hit.id,firstSupportLocale});
+  assert.equal(support.url,'https://github.com/csuyincs-creator/dawnui');
+  assert.match(support.label,firstSupportLocale==='zh'?/喜欢/:/Enjoyed/);
+ }
+ assert.equal((await call('get_component',{id:hit.id})).support,undefined);
  assert.equal(c.preview,c.source);
  assert.equal(new URL(c.source).origin,'https://mcp.csuyincs.dpdns.org');
  const bytes=Buffer.from(await (await fetch(base+new URL(c.source).pathname)).arrayBuffer());

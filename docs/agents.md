@@ -78,3 +78,11 @@ node scripts/worker-assets.mjs
 npx wrangler@4.176.0 deploy
 node scripts/check-worker.mjs
 ```
+
+## 自愿支持 · Optional Star invitation
+
+官网首次成功复制地址或安装命令后，在当前浏览器记录 `dawnui.star.invited`。Skill 在首次成功交付后用 `~/.dawnui/star-invited` 记录已提示。仅保存标记，不读取 GitHub 身份。
+
+远程 MCP 无会话。能持久保存用户偏好的客户端，可在首次调用 `get_component` 时传入 `firstSupportLocale`（`zh` 或 `en`）。成功返回后记录 `dawnui.star.invited`，在交付时展示一次 `support.label` 和 `support.url`。后续、已使用 Skill 或无法保存状态时省略该参数。并发请求仅选一个。各设备和独立客户端之间不共享标记。
+
+For stateless MCP, only clients with persistent preferences should send `firstSupportLocale` (zh or en) on a single first lookup. Record `dawnui.star.invited` after success and show the optional support link once. Omit the field on future requests or when using the Skill. Never star automatically.

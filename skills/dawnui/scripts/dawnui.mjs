@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import {homedir} from 'node:os';
+import {mkdir} from 'node:fs/promises';
+import {supportLink} from './support.mjs';
 import {existsSync} from 'node:fs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -8,6 +11,15 @@ import {catalog} from './catalog.mjs';
 
 async function main(){
  const [cmd,arg,option]=process.argv.slice(2);
+ if(cmd==='support'){
+   if(!['zh','en'].includes(arg)||!homedir())return {};
+   const dir=resolve(homedir(),'.dawnui');
+   try {
+     await mkdir(dir,{recursive:true,mode:0o700});
+     await writeFile(resolve(dir,'star-invited'),'1',{flag:'wx',mode:0o600});
+     return {support:supportLink(arg)};
+   } catch {return {}}
+ }
  const bundle=fileURLToPath(new URL('../',import.meta.url));
  const checkout=fileURLToPath(new URL('../../../',import.meta.url));
  const root=process.env.DAWNUI_ROOT || (existsSync(resolve(bundle,'registry/index.json')) ? bundle : checkout);

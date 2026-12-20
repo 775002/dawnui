@@ -50,6 +50,19 @@
     if (!copyBtn.disabled) G.copy(copyBtn, pre.textContent, T('Copy full file', '复制完整文件'));
   });
 
+  const support = document.getElementById('agent-support');
+  const supportKey = 'dawnui.star.invited';
+  function inviteOnce() {
+    try {
+      if (localStorage.getItem(supportKey)) return;
+      localStorage.setItem(supportKey, '1');
+      support.hidden = false;
+    } catch { /* Skip when we cannot remember the invitation. */ }
+  }
+  support.addEventListener('click', event => {
+    if (event.target.closest('button, a')) support.hidden = true;
+  });
+
   // Keep the feedback local to the button and use the currently displayed language.
   document.querySelectorAll('.hp-agent [data-copy-id]').forEach(button => {
     const target = document.getElementById(button.dataset.copyId);
@@ -67,6 +80,7 @@
       try {
         await G.writeClipboard(target.textContent);
         button.dataset.result = 'ok';
+        if (target.id !== 'agent-prompt') inviteOnce();
         label.textContent = LANG === 'zh' ? '已复制' : 'Copied';
       } catch {
         window.getSelection()?.selectAllChildren(target);
