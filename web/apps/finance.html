@@ -203,6 +203,57 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .wallet .allocation{display:flex;justify-content:space-between;color:#c6f84b;font-size:13px;margin-top:8px}.allocation span:last-child{color:#b9adff}.allocation output{color:white;font-size:12px}.wallet .allocation{align-items:center;gap:6px;flex-wrap:wrap}
 .wallet #split{appearance:none;height:10px;border-radius:6px;margin:7px 0 8px}.wallet #split::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:white;border:3px solid #373e36;box-shadow:0 0 0 1px #fff9}
 #forecasts svg{width:100%;max-height:170px}#forecasts small{margin:4px 0 13px}#forecasts p{font-size:13px;line-height:1.55;margin-bottom:0}
+
+/* Personal ledger · a trace for every transaction */
+.fw-body .fw-stat{box-shadow:inset 0 0 0 1px #ffffff0b}
+.fw-body .fw-c-stat:nth-child(2) .fw-stat,.wallet .bank button:first-child{background:repeating-radial-gradient(ellipse at 125% 140%,transparent 0 8px,#deffa412 9px 10px),linear-gradient(130deg,#36452d,#1d2719)}
+.fw-body .fw-stat:hover{translate:0 -3px;filter:brightness(1.13)}
+.wallet .netTrail{margin:18px 0;color:#f2f3ee;font-variant-numeric:tabular-nums}
+.netTrail svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.netTrail input[type=range]{width:100%;height:4px;margin:10px 0 17px;accent-color:var(--lime)}
+.wallet .netTrail button{width:100%;padding:12px;background:#ffffff09;font-size:13px;flex-wrap:wrap;text-align:left}
+.netTrail button b,.netTrail output{color:var(--lime);font-weight:500}
+.wallet .entries button:focus-visible,.wallet .entries button:hover{background:#c6f84b12}
+.wallet .summary,.wallet .book,.wallet .worth,.wallet .portfolio>*{box-shadow:inset 0 0 0 1px #ffffff09}
+.wallet .summary #ruler i{border-radius:6px;transition:opacity .18s}
+.wallet .meter i{transition:width .26s}
+.details .receipt{margin:13px 0 6px;padding:21px 22px 28px;background:#f6f4e9;color:#20241f;border-radius:9px 9px 0 0;mask:radial-gradient(circle at 50% 100%,transparent 3px,#000 3.5px) bottom/12px 100% repeat-x}
+.receipt>div{display:flex;align-items:center;gap:10px;font-size:14px}
+.receipt strong{display:block;font-size:clamp(32px,6vw,46px);font-weight:510;letter-spacing:-.045em;padding:13px 0 17px;border-bottom:1px dashed #20241f55}
+.receipt>svg{width:145px;display:block;margin:18px 0 7px}
+.receipt small{font:12px ui-monospace,monospace;letter-spacing:.1em}
+@media(prefers-reduced-motion:no-preference){
+ .details .receipt{animation:slip .42s cubic-bezier(.22,.8,.26,1)}
+ @keyframes slip{from{clip-path:inset(0 0 100%);translate:0 -14px}to{clip-path:inset(0)}}
+}
+/* August statement · exact dated entries, separate from the adjustable plan. */
+.wallet .monthBook{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}
+.monthBook .billCalendar{grid-area:1/2;padding:22px;background:var(--panel);border-radius:24px}
+.monthBook .book{grid-column:1/-1}
+.wallet .dateGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:18px}
+.dateGrid small{padding-bottom:6px;text-align:center}
+.wallet .dateGrid button{position:relative;min-height:65px;border:1px solid transparent;border-radius:11px;padding:8px 6px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:13px;background:color-mix(in srgb,#657e32 var(--weight),#222629)}
+.wallet .dateGrid button:first-of-type{grid-column:5}
+.dateGrid b{font-size:clamp(10px,.92vw,14px);font-weight:510}
+.wallet .dateGrid button:disabled{opacity:.33;cursor:default}
+.wallet .dateGrid button:enabled:hover{border-color:#c6f84b88}
+.wallet .dateGrid button[aria-pressed=true]{background:var(--lime);color:#141714}
+.billCalendar .billTotal{margin-top:18px;padding:12px 0;border-top:1px solid #ffffff17}
+.wallet .billTotal strong{font-size:24px;margin:0}
+.wallet .dayTx{width:100%;padding:10px 14px;background:#ffffff08;margin-top:4px;font-size:14px}
+.dayTx b{font-weight:500;color:var(--lime)}
+.wallet .pace{margin:14px 0}.pace svg{display:block;margin:16px 0 8px;width:100%}
+.paceKey{display:flex;gap:16px;color:#ccd1cf;font-size:12px}
+.paceKey span:before{content:'';display:inline-block;width:12px;height:3px;background:var(--lime);margin:0 7px 3px 0}
+.paceKey span+span:before{background:#c5b9ff}
+.dailyLimit{margin:18px 0 0;border-top:1px solid #ffffff17;padding:14px 0 0;font-size:14px}
+.dailyLimit b{color:var(--lime);font-size:21px;font-weight:500}
+.wallet .summary:has(.pace) #ruler{height:16px;margin:15px 0 10px}
+.balanceSplit{display:flex;gap:10px;flex-wrap:wrap}
+.balanceSplit button{flex:1 1 145px;text-align:left}
+.balanceSplit span{color:var(--tone);display:block;margin-top:8px;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.wallet .monthBook{grid-template-columns:1fr}.monthBook .billCalendar{grid-area:auto;grid-row:2}.monthBook .book{grid-row:3}}
+@media(max-width:680px){.monthBook .billCalendar{padding:14px}.wallet .dateGrid button{min-height:36px;align-items:center}.dateGrid b{display:none}}
 </style>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHN0eWxlPi5we2ZpbGw6IzBhMGIwY31AbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOmRhcmspey5we2ZpbGw6I2ZhZmFmYX19PC9zdHlsZT48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEwLjU1KSI+PHJlY3QgY2xhc3M9InAiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjUiIHI9IjUiIGZpbGw9IiNmZTRkMDAiLz48cmVjdCBjbGFzcz0icCIgeD0iMTIiIHk9IjEyLjkiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxMCIgcng9IjUiLz48L2c+PC9zdmc+Cg==">
 <style>body,#page.dash-stage{margin:0;padding:0;display:block;min-height:0}.fw-frame,.sb-frame{width:100%;min-height:100vh;border-radius:0;box-shadow:none}
@@ -255,11 +306,31 @@ html:lang(zh) .fw-header .fw-tab{padding-inline:24px}html:lang(zh) .sb-legend sp
  @keyframes viewIn{from{opacity:.45;transform:translateY(7px)}}
  .wallet .scene,.desk .paper,.desk .profile,.desk .analysis,.desk .quote{animation:viewIn .22s ease-out}
 }
+
+/* In-place navigation and contextual notifications */
+.details[data-theme=billing]{background:linear-gradient(150deg,#292321,#19191b 45%);border-radius:18px}
+.details[data-theme=ledger]{background:linear-gradient(152deg,#292f2b,#191c20 45%);border-radius:28px}
+.details .notice span{flex:1}
+.details .notice b{font-size:12px;border-radius:16px;background:#ffffff0d;padding:6px 10px;font-weight:500}
+.details .notice small{display:block;font-size:13px;color:#bbb;margin-top:5px;font-variant-numeric:tabular-nums}
+.details .notice:before{content:'';width:9px;aspect-ratio:1;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent);margin:0 9px}
+.details .notice:nth-child(2):before{background:#c3b6f4;box-shadow:0 0 0 6px #c3b6f421}
+.details button.action,.details button.close,.desk button,.wallet button,.sb-panel,.fw-stat{transition:background-color .2s,box-shadow .22s,filter .2s,translate .2s}
+.details .action:active,.wallet .primary:active,.desk .hot:active{translate:0 2px}
+.details button.drow:hover{background:#ffffff05}
+.details button:focus-visible,.desk button:focus-visible,.wallet button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+ .details[open] .content,.desk .preview,.wallet .scene>div{animation:panelReveal .32s cubic-bezier(.22,.8,.26,1)}
+ .details[open]::backdrop{animation:shadeIn .24s ease-out}
+ @keyframes shadeIn{from{opacity:0}}
+ @keyframes panelReveal{from{opacity:0;transform:translateY(9px)}}
+}
+.details .notice[data-read=true]:before{background:#888;box-shadow:none}
 </style><script>// Shared offline detail views. All data and controls live in the current page.
 function panelTools(container,accent){
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const dialog=document.createElement('dialog')
- dialog.className='details';dialog.style.setProperty('--accent',accent)
+ dialog.className='details';dialog.dataset.theme=container==='.fw-header'?'ledger':'billing';dialog.style.setProperty('--accent',accent)
  dialog.innerHTML='<div class="detailhead"><button class="previous" aria-label="Back">←</button><h2 id="heading"></h2><button class="close" aria-label="Close">×</button></div><div class="content"></div>'
  dialog.setAttribute('aria-labelledby','heading');document.body.append(dialog)
  const body=dialog.lastChild, back=dialog.querySelector('.previous'),stack=[]
@@ -308,7 +379,11 @@ function panelTools(container,accent){
  function notifications(items){
   const seen=new Set(),bell=$(container+' .dot')
   function show(){open('Notifications',()=>{
-   for(const [label,fn] of items)row(label,seen.has(label)?'Read':'Unread',()=>{seen.add(label);bell.classList.toggle('dot',seen.size<items.length);fn()})
+   for(const [label,fn,detail] of items){const notice=row(label,seen.has(label)?'Read':'Unread',()=>{seen.add(label);bell.classList.toggle('dot',seen.size<items.length);fn()})
+    notice.classList.add('notice')
+    notice.dataset.read=seen.has(label)
+    if(detail)make('small','',typeof detail==='function'?detail():detail,notice.firstChild)
+   }
    if(seen.size<items.length)action('Mark all as read',()=>{items.forEach(([x])=>seen.add(x));bell.classList.remove('dot');render()})
   })}
   bind(bell,show)
@@ -591,9 +666,14 @@ addEventListener('DOMContentLoaded',()=>{
    const base=slice?ledger.filter(t=>slice.includes(t.id)):byTime(p)
    const items=base.filter(t=>(account<0||account===t.account)&&(page!==7||t.cat===0||t.title==='Train pass'))
    const income=sum(items.filter(t=>t.cat===5)),spent=income-sum(items)
-   $('.summary').innerHTML=page===7?`<small>Recurring bills</small><strong>${money(spent)}</strong><div class="streams">${['Rent','Train pass'].map((n,j)=>`<button data-fn="cat" data-n="${2*j}"><div class="line"><span>${n}</span>${money(-sum(items.filter(t=>t.title===n)))}</div>${bar(-100*sum(items.filter(t=>t.title===n))/Math.max(1,spent))}</button>`).join('')}</div>`:`<small>Net cash flow</small><strong>${money(income-spent)}</strong>
+   $('.summary').innerHTML=page===7?`<small>Recurring bills</small><strong>${money(spent)}</strong><div class="streams">${['Rent','Train pass'].map((n,j)=>`<button data-fn="cat" data-n="${2*j}"><div class="line"><span>${n}</span>${money(-sum(items.filter(t=>t.title===n)))}</div>${bar(-100*sum(items.filter(t=>t.title===n))/Math.max(1,spent))}</button>`).join('')}</div>`:`<small>Net cash flow</small><strong>${money(income-spent)}</strong><div class="netTrail"></div>
    <div class="streams">${[income,spent].map((x,j)=>`<button data-fn="${j?'expense':'cat'}" data-n="${j?-1:5}"><div class="line"><span>${j?'Expenses':'Income'}</span>${money(x)}</div>${bar(100*x/Math.max(income,spent,1),j?'#ffaf73':'var(--lime)')}</button>`).join('')}</div>
    <div class="chips">${['All',...names].map((x,j)=>btn('cat',j-1,x,cat===j-1?'chosen':'')).join('')}</div>`
+  }
+  if(spending&&(state().p??1)===1&&(state().account??-1)===-1&&cat===-1&&!slice){
+   $('.flayout').insertAdjacentHTML('beforeend','<article class="billCalendar"></article>')
+   $('.flayout').classList.add('monthBook')
+   spendingCalendar()
   }
   $('#find').value=q;$('#find').oninput=e=>{nav.update({q:e.target.value});entries()}
   entries()
@@ -602,15 +682,61 @@ addEventListener('DOMContentLoaded',()=>{
   const {account=-1,p=1}=state()
   return SPEND.map((s,k)=>-sum(byTime(p).filter(t=>t.cat===k&&(account<0||t.account===account))))
  }
+ // Each point is a transaction. Keep the time-ordered running net separate from account balance.
+ function trail(list){
+  const root=$('.netTrail')
+  if(!root)return
+  root.hidden=!list.length
+  if(!list.length)return
+  const rows=list.slice().reverse()
+  const totals=[0]
+  for(const t of rows)totals.push(totals.at(-1)+t.cents)
+  const lo=Math.min(...totals),hi=Math.max(...totals)
+  const x=j=>8+344*j/rows.length,y=v=>114-102*(v-lo)/Math.max(1,hi-lo)
+  const path=totals.map((v,j)=>(j?'L':'M')+x(j)+' '+y(v)).join(' ')
+  root.innerHTML=`<div class="line"><small>Running net</small><output></output></div>
+   <svg viewBox="0 0 360 128" aria-hidden="true"><defs><linearGradient id="netInk" x2="0" y2="1"><stop stop-color="#c6f84b" stop-opacity=".26"/><stop offset="1" stop-color="#c6f84b" stop-opacity="0"/></linearGradient></defs>
+   <path d="M8 ${y(0)}H352" stroke="#ffffff50" stroke-dasharray="3 5"/>
+   <path d="${path}V120H8Z" fill="url(#netInk)"/><path d="${path}" stroke="#c6f84b" stroke-width="2" fill="none" stroke-linejoin="round"/>
+   <line y1="0" y2="125" stroke="#ffffff57"/><circle r="5" fill="#c6f84b" stroke="#1e221a" stroke-width="2"/></svg>
+   <input type="range" min="0" max="${rows.length-1}" value="${rows.length-1}" aria-label="Running net">
+   <button class="line" data-fn="tx"><span></span><b></b></button>`
+  const slider=root.querySelector('input'),link=root.querySelector('button')
+  function point(j){
+   const t=rows[j],px=x(j+1)
+   root.querySelector('output').textContent=money(totals[j+1])
+   root.querySelector('circle').setAttribute('cx',px)
+   root.querySelector('circle').setAttribute('cy',y(totals[j+1]))
+   for(const key of ['x1','x2'])root.querySelector('line').setAttribute(key,px)
+   link.dataset.n=ledger.indexOf(t)
+   link.firstChild.replaceChildren(...[t.date,' · ',t.title].map(s=>document.createTextNode(s)))
+   link.lastChild.textContent=money(t.cents)+' ↗'
+   slider.setAttribute('aria-valuetext',t.date+' '+money(totals[j+1]))
+   slider.value=j
+  }
+  slider.oninput=()=>point(+slider.value)
+  const graph=root.querySelector('svg')
+  graph.onpointermove=e=>{
+   const v=new DOMPoint(e.clientX,e.clientY).matrixTransform(graph.getScreenCTM().inverse())
+   point(Math.max(0,Math.min(rows.length-1,Math.round((v.x-8)*rows.length/344)-1)))
+  }
+  graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);graph.onpointermove(e)}
+  point(rows.length-1)
+ }
  function entries(){
   const list=filtered(),isCost=[2,7].includes(state().page)
+  trail(list)
   $('.entries').scrollTop=0
   $('.amount').innerHTML=`<span><span>Results</span> · ${list.length}</span><b>${money(sum(list)*(isCost?-1:1))}</b>`
   $('.entries').innerHTML=list.map((t,k)=>`${!k||list[k-1].date!==t.date?'<small>'+t.date+'</small>':''}
    <button data-fn="tx" data-n="${ledger.indexOf(t)}"><i style="color:${SPEND[t.cat]?.[3]||'#76dea7'}">${i(ACCTS[t.account].ic,19)}</i><div>${t.title}<small><span>${names[t.cat]}</span> · •• ${ACCTS[t.account].no}</small></div><b>${money(t.cents)}</b></button>`).join('')||'<p>No results</p>'
  }
  function tx(t){
-  open(t.title,()=>{make('div','big',money(t.cents));row('Category',names[t.cat]);row('Date',t.date+', 2025');row(ACCTS[t.account].n,'•• '+ACCTS[t.account].no);row('Reference',t.id);action('Download record',()=>exportTx([t]))})
+  open(t.title,()=>{
+   const stamp=make('div','receipt')
+   stamp.innerHTML=`<div>${i(ACCTS[t.account].ic,24)} <span>${t.cents<0?'Expenses':'Income'}</span></div><strong>${money(t.cents)}</strong>
+   <svg viewBox="0 0 220 25" aria-hidden="true">${[...t.id].map((ch,j)=>Array.from({length:5},(_,n)=>`<rect width="${1+((ch.charCodeAt(0)>>n)&1)}" height="22" x="${j*22+n*4}"/>`).join('')).join('')}</svg><small>${t.id}</small>`
+   row('Category',names[t.cat]);row('Date',t.date+', 2025');row(ACCTS[t.account].n,'•• '+ACCTS[t.account].no);action('Download record',()=>exportTx([t]))})
  }
  function ring(el,a,active){
   const net=total(a);let offset=0
@@ -621,20 +747,58 @@ addEventListener('DOMContentLoaded',()=>{
  }
  function accounts(){
   const net=ACCTS.reduce((n,a,j)=>n+(j===2?-1:1)*a.v,0)
-  $('.scene').innerHTML=`<div class="worth"><small>Net Worth</small><strong>${cash(net)}</strong><div class="alloc">${ACCTS.map((a,j)=>`<i style="width:${a.v/total(ACCTS.map(a=>a.v))*100}%;background:${['#c6f84b','#659732','#f4a075','#dce7ec'][j]}"></i>`).join('')}</div></div>
+  $('.scene').innerHTML=`<div class="worth"><small>Net Worth</small><strong>${cash(net)}</strong><div class="balanceSplit">${ACCTS.map((a,j)=>`<button data-fn="account" data-n="${j}" style="--tone:${['#c6f84b','#75c3a2','#ff9772','#c0afff'][j]}"><small>${a.n}</small><span>${j===2?'−':'+'}${cash(a.v)}</span></button>`).join('')}</div><div class="alloc">${ACCTS.map((a,j)=>`<i style="width:${a.v/total(ACCTS.map(a=>a.v))*100}%;background:${['#c6f84b','#659732','#f4a075','#dce7ec'][j]}"></i>`).join('')}</div></div>
   <div class="bank">${ACCTS.map((a,j)=>`<button data-fn="account" data-n="${j}">${i(a.ic,26)}<small>${a.n}</small><b>${cash(a.v*(j===2?-1:1))}</b><div class="line">•• ${a.no} ${i('arrowUR',18)}</div></button>`).join('')}</div>`
   $('.options').innerHTML=btn('balances',0,'Export CSV')
  }
+ // August is complete only through the 26th. Beyond that, show the allowance, not forecasts.
+ function planDays(spent){
+  const values=Array.from({length:26},(_,j)=>-sum(byTime().filter(t=>t.day===j+1&&t.cents<0)))
+  const cumulative=values.map((_,k)=>total(values.slice(0,k+1)))
+  const ceiling=Math.max(spent,limit,1)
+  const host=$('.pace')
+  function render(c){
+   const cap=Math.max(ceiling,c||0)
+   const x=d=>8+d*16,y=v=>137-126*v/cap
+   const points=cumulative.map((v,j)=>`H${x(j+1)}V${y(v)}`).join('')
+   const remaining=Math.max(0,c-spent),budgetColor=c<spent?'#ff9970':'#c6f84b'
+   host.innerHTML=`<div class="line"><span>Spending pace</span><small>Aug 2025</small></div>
+   <svg viewBox="0 0 512 157" aria-hidden="true">
+    <defs><linearGradient id="paceInk" x2="0" y2="1"><stop stop-color="${budgetColor}" stop-opacity=".32"/><stop offset="1" stop-color="${budgetColor}" stop-opacity="0"/></linearGradient></defs>
+    <path d="M8 11H504M8 53H504M8 95H504M8 137H504" stroke="#ffffff18" stroke-dasharray="3 4"/>
+    <path d="M8 137${points}V137Z" fill="url(#paceInk)"/><path d="M8 137${points}" fill="none" stroke="${budgetColor}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M8 137L504 ${y(c)}" stroke="#c5b9ff" stroke-width="2" stroke-dasharray="5 5"/>
+    <path d="M424 6V138" stroke="#ffffff52"/><circle cx="424" cy="${y(spent)}" r="5" fill="${budgetColor}"/>
+    ${[1,8,15,22,26,31].map(d=>`<text x="${x(d)}" y="155" text-anchor="middle" fill="#b8beba" font-size="12">${d}</text>`).join('')}
+   </svg><div class="paceKey"><span>Actual spending</span><span>Even pace</span></div>
+   <div class="line dailyLimit"><span>Daily limit for 5 days</span><b>${money(Math.floor(remaining/5))}</b></div>`
+  }
+  return render
+ }
+ function spendingCalendar(){
+  const rows=byTime().filter(t=>t.cents<0)
+  const totals=Array.from({length:31},(_,k)=>-sum(rows.filter(t=>t.day===k+1)))
+  const max=Math.max(...totals),day=state().day||totals.indexOf(max)+1
+  const view=$('.billCalendar')
+  if(!view)return
+  view.innerHTML=`<div class="line"><h2>Spending days</h2><small>Aug 2025</small></div>
+   <div class="dateGrid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<small>${d}</small>`).join('')}
+   ${totals.map((v,j)=>`<button data-fn="day" data-n="${j+1}" ${!v?'disabled':''} aria-pressed="${day===j+1}" style="--weight:${Math.sqrt(v/max)*80}%" title="${money(v)}"><span>${j+1}</span><b>${v?money(v):''}</b></button>`).join('')}</div>
+   <div class="line billTotal"><span>Aug ${day}</span><strong>${money(totals[day-1])}</strong></div>
+   ${rows.filter(t=>t.day===day).map(t=>`<button class="line dayTx" data-fn="tx" data-n="${ledger.indexOf(t)}"><span>${t.title}</span><b>${money(t.cents)} ↗</b></button>`).join('')}`
+ }
  function budget(){
   const a=costs(1),spent=total(a)
-  $('.scene').innerHTML=`<div class="flayout"><section class="summary"><small>Remaining</small><strong id="remaining"></strong><div id="ruler"></div><div class="line"><span>This Month</span>${money(spent)}</div>
+  $('.scene').innerHTML=`<div class="flayout"><section class="summary"><small>Remaining</small><strong id="remaining"></strong><div class="pace"></div><div id="ruler"></div><div class="line"><span>This Month</span>${money(spent)}</div>
   <label><span>Monthly budget</span> · USD<input id="budget" type="number" min="1" max="10000000" step=".01" required value="${limit/100}"></label><input id="adjust" type="range" min="100" max="${Math.max(12000,limit/100)}" step="25" value="${limit/100}" aria-label="Monthly budget">${btn('save',0,'Save budget','primary')}</section>
   <section class="book"><h2>Budget allocation</h2><div id="allocations"></div><p role="status"></p></section></div>`
+  const drawPace=planDays(spent)
   const input=$('#budget'),slider=$('#adjust')
   function preview(){
    const c=Math.round(+input.value*100)
    $('.book p').textContent=''
    $('#remaining').textContent=input.validity.valid?money(c-spent):'—'
+   drawPace(input.validity.valid?c:0)
    $('#remaining').style.color=c<spent?'#ffac78':'var(--lime)'
    $('#ruler').innerHTML=Array.from({length:50},(_,k)=>`<i style="opacity:${k*2<spent/Math.max(1,c)*100?1:.14}"></i>`).join('')
    $('#allocations').innerHTML=a.map((v,k)=>`<button data-fn="expense" data-n="${k}"><div class="line"><span>${names[k]}</span><b>${money(v)}　${c>0?(100*v/c).toFixed(1)+'%':'—'}</b></div>${bar(v/Math.max(1,c)*100,SPEND[k][3])}</button>`).join('')
@@ -724,6 +888,7 @@ addEventListener('DOMContentLoaded',()=>{
   if(k==='back')return nav.back()
   if(k==='export')return exportTx(filtered())
   if(k==='balances')return download('accounts',[['Account','USD'],...ACCTS.map((a,j)=>[a.n,j===2?-a.v:a.v])])
+  if(k==='day'){nav.update({day:n});spendingCalendar();hub.querySelector('.dateGrid [aria-pressed=true]').focus({preventScroll:true});return}
   if(k==='tx')return tx(ledger[n])
   if(k==='reset'){nav.update({q:'',account:-1,cat:-1,slice:null,p:1});draw(state());return}
   if(k==='account')return n===3?go(4):go(1,{account:n})
@@ -751,8 +916,8 @@ addEventListener('DOMContentLoaded',()=>{
  rail.forEach((b,j)=>bind(b,()=>launch([0,7,2,6,5,3][j])))
  bind($('.fw-rail .back'),()=>{if(state().page)nav.back();else if(parent!==window)parent.location.hash='';else go(6)})
  bind($('.fw-header > button:not(.dot)'),()=>{go(1);$('#find').focus()})
- notifications([['Salary received',()=>tx(ledger.find(t=>t.title==='Salary'))],['Savings progress',()=>go(5)]])
- bind($('.dash-av'),()=>open('Imran Khan',()=>{row('Accounts','',()=>go(6));row('Bills','',()=>go(7));row('Budget','',()=>go(3));row('Savings','',()=>go(5))}),'Imran Khan')
+ notifications([['Salary received',()=>tx(ledger.find(t=>t.title==='Salary')),money(ledger.find(t=>t.title==='Salary').cents)],['Savings progress',()=>go(5),()=>cash(GOALS[0].have)+' / '+cash(GOALS[0].want)]])
+ bind($('.dash-av'),()=>open('Imran Khan',()=>{row('Accounts',String(ACCTS.length),()=>go(6));row('Bills',money(-sum(byTime().filter(t=>t.cat===0||t.title==='Train pass'))),()=>go(7));row('Budget',money(limit),()=>go(3));row('Savings',cash(total(GOALS.map(g=>g.have))),()=>go(5))}),'Imran Khan')
  all('.fw-stat').forEach((el,j)=>{el.classList.add('clickable');el.onclick=()=>j<2?go(6):go(1,j===2?{account:0}:{cat:5})})
  all('.fw-goal').forEach((el,goal)=>bind(el,()=>go(5,{goal})))
  all('.fw-tx').forEach((el,j)=>bind(el,()=>tx(ledger.find(t=>t.title===TX[j][0]))))
@@ -882,7 +1047,7 @@ addEventListener('DOMContentLoaded',()=>{
 <script>// Keep the English source for each node, including content created after initial render.
 (()=>{
 const words=new Map((
-"DawnUI · Living room|DawnUI · 客厅\nDawnUI · Form studies|DawnUI · 形态研究\nDawnUI · Subscription analytics|DawnUI · 订阅分析\nDawnUI · Personal finance overview|DawnUI · 个人财务\nMy home|我的家\nLiving room|客厅\nFirst floor  /  01|一层  /  01\n23°C indoors|室内 23°C\n48% humidity|湿度 48%\nSunlit living room|白天的客厅\nLiving room at sunset|黄昏的客厅\nLiving room at night|夜晚的客厅\nExpand room|放大客厅\nClose large view|退出大图\nDay|白天\nDusk|黄昏\nNight|夜晚\nClimate|室内温控\nClimate control|温控开关\nHeating|制热中\nCooling|制冷中\nIdle|恒温\nOff|已关闭\nSet temperature|设定温度\nLower temperature|降低温度\nRaise temperature|升高温度\nFilament lamp|钨丝落地灯\nLamp power|灯光开关\nLamp brightness|灯光亮度\nBrightness|亮度\nInspect bulb|查看灯泡细节\nEdison bulb|爱迪生灯泡\nSmoked glass · Tungsten filament|烟色玻璃 · 钨丝\nEnergy usage|用电量\nLast 7 days|近七天\nCreator Studio|创作者工作室\nSaved (|收藏 (\nForm studies  /  Vol. 01|形态研究  /  第一辑\nDigital sculpture by DawnUI.|DawnUI 数字雕塑系列。\nHigh-resolution transparent WebP.|高清透明背景 WebP。\nDownload|下载作品\nEnlarge artwork|放大作品\nSave artwork|收藏作品\nZoom|放大\nMaterial|材质\nPleated silk|褶裥丝绸\nGlazed pearl|珠光釉面\nSatin glass|缎面玻璃\nDimensions|图像尺寸\nPalette|作品配色\nCollection 01|系列 01\nStudio editions|工作室作品\nNO. 01|作品 01\nNO. 02|作品 02\nNO. 03|作品 03\nSilk|丝绸\nBloom|绽放\nTidal|潮汐\nKnot|之结\nViolet|紫罗兰\nIris|之环\nSilk Bloom|丝绸绽放\nTidal Knot|潮汐之结\nViolet Iris|紫罗兰之环\nSaved editions|我的收藏\nBookmark an artwork to keep it here.|点击作品旁的书签，即可在这里查看收藏。\nPrevious artwork|上一件作品\nNext artwork|下一件作品\nClose|关闭\nActive Subscribers|活跃订阅者\nChurn Rate|流失率\nVs. last month|相比上月\nMRR|月经常性收入\nARR|年经常性收入\nStarter|入门版\nGrowth|成长版\nBusiness|商业版\nEnterprise|企业版\nPer user/month, billed monthly|按用户每月计费\nDashboard|总览\nSubscriptions|订阅管理\nCustomers|客户\nPlans & Pricing|套餐与定价\nBilling & Invoices|账单与发票\nAnalytics|数据分析\nCollapse|收起侧栏\nExpand|展开侧栏\nSetting|设置\nSupport|帮助\nSearch...|搜索客户或套餐\nCalendar|日历\nNotifications|通知\nRevenue Growth|收入增长\nThis month|本月\nSubscription Health|订阅健康度\nTotal Subscribers|订阅者总数\nActive|生效中\nTrial|试用中\nUpgraded|已升级\nDowngraded|已降级\nMore|查看详情\nTop Plans by Revenue|热门套餐\nView All|查看全部\nRecent Subscriptions|最近订阅\nTotal Balance|总余额\nNet Worth|净资产\nCash Available|可用现金\nMonthly Income|月收入\n4.3% from last month|较上月增长 4.3%\n7.6% this month|本月增长 7.6%\nSafe to spend|可用于消费\n5.2% from last month|较上月增长 5.2%\nHousing|住房\nFood & Dining|餐饮\nTransportation|交通\nShopping|购物\nEntertainment|娱乐\nEmergency Fund|应急储备金\nEurope Trip|欧洲旅行\nCoffee break|咖啡\nSalary|工资\nDesk supplies|办公用品\nCity ride|市内出行\nFilm pass|电影票\nChecking Account|活期账户\nSavings Account|储蓄账户\nCredit Card|信用卡\nInvestment Account|投资账户\nOverview|总览\nTransactions|交易记录\nSpending|支出\nBudget|预算\nInvestments|投资\nAI Money Coach|AI 理财助手\nSearch|搜索\nBack|返回\nBills|账单\nStatements|对账单\nSavings|储蓄\nAI coach|理财助手\nOverview Dashboard|财务总览\nGood morning, Imran 👋|早上好，Imran 👋\nCash Flow Overview|现金流概览\nIncome|收入\nExpenses|支出\nWeek|周\nMonth|月\nQuarter|季度\nTotal Spending|支出分布\nThis Week|本周\nThis Month|本月\nThis Year|今年\nTop Category|最大支出\nOn track|进度正常\nPlan|套餐\nPrice|价格\nStatus|状态\nStart date|开始日期\nDownload record|下载记录\nNo results|没有匹配的结果\nExport CSV|导出 CSV\nSubscribers|订阅者\nPreview only. No payment will be made.|仅作演示，选择套餐不会扣费。\nClear selection|取消选择\nSelect plan|选择此套餐\nHide trials|隐藏试用记录\nOn|已开启\nReset filters|重置筛选\nAll dates|全部日期\nRead|已读\nUnread|未读\nMark all as read|全部标为已读\nNew subscription|新增订阅\nTrial started|试用已开始\nFilter recent subscriptions by customer, plan or date. Click a record to download its CSV.|按客户、套餐或日期筛选最近订阅。打开记录即可下载 CSV。\n6 months|近六个月\n3 months|近三个月\n1 month|近一个月\nAccount ending|账户尾号\nCategory|类别\nDate|日期\nRent|房租\nGroceries|日常采购\nInternet|网络费\nElectricity|电费\nSearch transactions|搜索交易\nSaved|已存入\nGoal|目标金额\nRemaining|剩余金额\nAdd to savings|新增储蓄金额\nThis changes the demo balance only.|仅更新本地演示数据。\nUpdate progress|更新进度\nShare|占比\nMonthly budget|月预算\nSave budget|保存预算\nExplore this sample budget with the offline calculator.|输入每月储蓄金额，估算实现各个目标需要的时间。\nMonthly savings|每月储蓄金额\nChange|变动\nAccounts|账户\nSalary received|工资已到账\nSavings progress|储蓄进度\nTarget|目标值\nAll|全部\nSample records|示例记录\nPaid|已付款\nOpen invoice|待付款\nINVOICE|发票\nBill to|购买方\nIssue date|开票日\nMonthly access|按月订阅\nInvoice total|发票金额\nPaid on|付款日\nDue date|付款截止日\nSample invoice|模拟发票\nView subscription|查看订阅\nDownload invoice|下载发票明细\nTrial ends|试用结束\nNext renewal|下次续费\nAccount created|创建账户\nSubscription started|开通订阅\nContact|联系人\nActivity|客户动态\nTrial cost|试用费用\nCustomer profile|客户档案\nCompare plans|对比套餐\nView invoice|查看发票\nMonthly estimate|每月费用试算\nSeats|使用席位\nOpening MRR|期初月收入\nNew business|新增订阅\nExpansion|增购与升级\nContraction|降级\nLost revenue|收入流失\nOpening ARR|期初年收入\nOpening base|期初订阅者\nNew customers|新增客户\nReactivated|重新激活\nChurned|流失\nPrevious rate|上期流失率\nRecoveries|恢复订阅\nRetained|成功挽留\nCancellations|新增取消\nSubscribers by plan|套餐人数分布\nExplore sample customers by plan.|选择套餐查看示例客户。\nOct 2025|2025 年 10 月\nSavings planner|储蓄计划\nCash accounts|活期与储蓄\nAssets less credit|资产减去信用卡欠款\nAug 2025|2025 年 8 月\nJul 2025|2025 年 7 月\nJun 2025|2025 年 6 月\nSep 2025|2025 年 9 月\nDesign fee|设计稿费\nTrain pass|通勤月票\nMarket|超市采购\nConcert|演唱会\nClient payment|项目回款\nWeekend trip|周末出行\nTeam dinner|团队聚餐\nBookshop|书店\nRoyalties|版权收入\nHeadphones|耳机\nStudio rental|工作室租用\nFarmers market|农贸市场\nDinner|晚餐\nInterest|利息\nAll accounts|全部账户\nNet cash flow|净现金流\nResults|交易笔数\nReference|交易编号\nBudget allocation|各类支出占月预算比重\nGlobal equities|全球股票\nBond fund|债券基金\nReal estate|房地产\n12 months|近十二个月\nHoldings|持仓构成\nIllustrative monthly values|月末历史数据与本月估值均为模拟。\nCompare one goal at a time.|将每月储蓄全部用于单个目标，分别估算达成时间。\nGoal reached|已达成目标\nProgress updated|已更新储蓄进度\nBudget saved|已保存预算\nvs target|与目标相差\nSelected chart interval|图表所选时段\nSave current artwork|收藏当前作品\nRemove current artwork|移除当前作品\nFine folds gather at the core and open into a soft, translucent edge.|细密的褶皱聚向中心，在边缘舒展成轻薄的透光层。\nA continuous surface bends through its own shadow. The glaze catches a thin band of light.|曲面穿过自身的阴影，珠光釉面留下一道细长的高光。\nA satin finish softens the reflection along the violet rim.|缎面质感让紫色边缘的反光柔和地散开。\nScene saved|场景已保存\nSave scene|保存场景\nReset scene|恢复默认\nDaily breakdown|当日明细\nLighting|照明\nOther devices|其他设备\n\nRecurring bills|周期账单\nFind unpaid invoices|核对待付发票\nSelect an invoice to check the billing period, amount and due date. Export the filtered set as CSV.|选择发票查看账期、金额和付款截止日。可以将筛选结果导出为 CSV。\nOutstanding|待付总额\nReview trials|跟进试用客户\nA trial has a start date and an end date. Invoices appear only after paid service begins.|查看每位客户的试用起止日期。进入付费期后才会生成发票。\nEstimate team costs|估算团队费用\nChoose a plan and adjust the seat count. The estimate updates without changing any subscription.|选择套餐并拖动席位滑块试算月费。实际订阅不会改变。\nOpen invoices|查看待付发票\nView trials|查看试用客户\nGallery|展廊\n3D Studio|三维转台\nPoster Lab|海报工坊\nDrag to rotate|拖动旋转\nDrag to compose|拖动作品调整构图\nAuto rotate|自动旋转\nPause rotation|暂停旋转\nReset view|重置视角\nScale|缩放\nLight direction|光照方位\nMake a poster|制作海报\n3D view|使用三维视角\nPrint this view|用此视角制作海报\nSignature|署名\nRecenter|还原构图\nCover|封面\nCrop|特写\nOrbit|轨道\nIvory|象牙白\nInk|墨黑\nTint|浅色\nPaper|纸色\nExport PNG|导出 PNG\n3D unavailable. Using studio renders.|当前浏览器不支持实时三维，已使用原始渲染图。\nDaylight study|光影预演\nTap to toggle, drag to dim|轻点开关灯，上下拖动调亮度\nReturn to room|返回客厅\nTime of day|预演时间\nPlay a day|播放全天\nPreview using your saved scenes|按已保存的场景预演\nPause|暂停\nNight light|夜灯\nRelax|休憩\nReading|阅读\nFull|全亮\nSavings split|储蓄分配比例\nAfter one goal is funded, its share moves to the other.|一个目标存满后，剩余资金自动分配给另一个目标。\nScenario|情景试算\nReported|原始合计\nCumulative change|累计变化\nToggle a driver to isolate its effect.|点选下方因素，查看它对合计的影响。\nReset|重置\n"
+"DawnUI · Living room|DawnUI · 客厅\nDawnUI · Form studies|DawnUI · 形态研究\nDawnUI · Subscription analytics|DawnUI · 订阅分析\nDawnUI · Personal finance overview|DawnUI · 个人财务\nMy home|我的家\nLiving room|客厅\nFirst floor  /  01|一层  /  01\n23°C indoors|室内 23°C\n48% humidity|湿度 48%\nSunlit living room|白天的客厅\nLiving room at sunset|黄昏的客厅\nLiving room at night|夜晚的客厅\nExpand room|放大客厅\nClose large view|退出大图\nDay|白天\nDusk|黄昏\nNight|夜晚\nClimate|室内温控\nClimate control|温控开关\nHeating|制热中\nCooling|制冷中\nIdle|恒温\nOff|已关闭\nSet temperature|设定温度\nLower temperature|降低温度\nRaise temperature|升高温度\nFilament lamp|钨丝落地灯\nLamp power|灯光开关\nLamp brightness|灯光亮度\nBrightness|亮度\nInspect bulb|查看灯泡细节\nEdison bulb|爱迪生灯泡\nSmoked glass · Tungsten filament|烟色玻璃 · 钨丝\nEnergy usage|用电量\nLast 7 days|近七天\nCreator Studio|创作者工作室\nSaved (|收藏 (\nForm studies  /  Vol. 01|形态研究  /  第一辑\nDigital sculpture by DawnUI.|DawnUI 数字雕塑系列。\nHigh-resolution transparent WebP.|高清透明背景 WebP。\nDownload|下载作品\nEnlarge artwork|放大作品\nSave artwork|收藏作品\nZoom|放大\nMaterial|材质\nPleated silk|褶裥丝绸\nGlazed pearl|珠光釉面\nSatin glass|缎面玻璃\nDimensions|图像尺寸\nPalette|作品配色\nCollection 01|系列 01\nStudio editions|工作室作品\nNO. 01|作品 01\nNO. 02|作品 02\nNO. 03|作品 03\nSilk|丝绸\nBloom|绽放\nTidal|潮汐\nKnot|之结\nViolet|紫罗兰\nIris|之环\nSilk Bloom|丝绸绽放\nTidal Knot|潮汐之结\nViolet Iris|紫罗兰之环\nSaved editions|我的收藏\nBookmark an artwork to keep it here.|点击作品旁的书签，即可在这里查看收藏。\nPrevious artwork|上一件作品\nNext artwork|下一件作品\nClose|关闭\nActive Subscribers|活跃订阅者\nChurn Rate|流失率\nVs. last month|相比上月\nMRR|月经常性收入\nARR|年经常性收入\nStarter|入门版\nGrowth|成长版\nBusiness|商业版\nEnterprise|企业版\nPer user/month, billed monthly|按用户每月计费\nDashboard|总览\nSubscriptions|订阅管理\nCustomers|客户\nPlans & Pricing|套餐与定价\nBilling & Invoices|账单与发票\nAnalytics|数据分析\nCollapse|收起侧栏\nExpand|展开侧栏\nSetting|设置\nSupport|帮助\nSearch...|搜索客户或套餐\nCalendar|日历\nNotifications|通知\nRevenue Growth|收入增长\nThis month|本月\nSubscription Health|订阅健康度\nTotal Subscribers|订阅者总数\nActive|生效中\nTrial|试用中\nUpgraded|已升级\nDowngraded|已降级\nMore|查看详情\nTop Plans by Revenue|热门套餐\nView All|查看全部\nRecent Subscriptions|最近订阅\nTotal Balance|总余额\nNet Worth|净资产\nCash Available|可用现金\nMonthly Income|月收入\n4.3% from last month|较上月增长 4.3%\n7.6% this month|本月增长 7.6%\nSafe to spend|可用于消费\n5.2% from last month|较上月增长 5.2%\nHousing|住房\nFood & Dining|餐饮\nTransportation|交通\nShopping|购物\nEntertainment|娱乐\nEmergency Fund|应急储备金\nEurope Trip|欧洲旅行\nCoffee break|咖啡\nSalary|工资\nDesk supplies|办公用品\nCity ride|市内出行\nFilm pass|电影票\nChecking Account|活期账户\nSavings Account|储蓄账户\nCredit Card|信用卡\nInvestment Account|投资账户\nOverview|总览\nTransactions|交易记录\nSpending|支出\nBudget|预算\nInvestments|投资\nAI Money Coach|AI 理财助手\nSearch|搜索\nBack|返回\nBills|账单\nStatements|对账单\nSavings|储蓄\nAI coach|理财助手\nOverview Dashboard|财务总览\nGood morning, Imran 👋|早上好，Imran 👋\nCash Flow Overview|现金流概览\nIncome|收入\nExpenses|支出\nWeek|周\nMonth|月\nQuarter|季度\nTotal Spending|支出分布\nThis Week|本周\nThis Month|本月\nThis Year|今年\nTop Category|最大支出\nOn track|进度正常\nPlan|套餐\nPrice|价格\nStatus|状态\nStart date|开始日期\nDownload record|下载记录\nNo results|没有匹配的结果\nExport CSV|导出 CSV\nSubscribers|订阅者\nPreview only. No payment will be made.|仅作演示，选择套餐不会扣费。\nClear selection|取消选择\nSelect plan|选择此套餐\nHide trials|隐藏试用记录\nOn|已开启\nReset filters|重置筛选\nAll dates|全部日期\nRead|已读\nUnread|未读\nMark all as read|全部标为已读\nNew subscription|新增订阅\nTrial started|试用已开始\nFilter recent subscriptions by customer, plan or date. Click a record to download its CSV.|按客户、套餐或日期筛选最近订阅。打开记录即可下载 CSV。\n6 months|近六个月\n3 months|近三个月\n1 month|近一个月\nAccount ending|账户尾号\nCategory|类别\nDate|日期\nRent|房租\nGroceries|日常采购\nInternet|网络费\nElectricity|电费\nSearch transactions|搜索交易\nSaved|已存入\nGoal|目标金额\nRemaining|剩余金额\nAdd to savings|新增储蓄金额\nThis changes the demo balance only.|仅更新本地演示数据。\nUpdate progress|更新进度\nShare|占比\nMonthly budget|月预算\nSave budget|保存预算\nExplore this sample budget with the offline calculator.|输入每月储蓄金额，估算实现各个目标需要的时间。\nMonthly savings|每月储蓄金额\nChange|变动\nAccounts|账户\nSalary received|工资已到账\nSavings progress|储蓄进度\nTarget|目标值\nAll|全部\nSample records|示例记录\nPaid|已付款\nOpen invoice|待付款\nINVOICE|发票\nBill to|购买方\nIssue date|开票日\nMonthly access|按月订阅\nInvoice total|发票金额\nPaid on|付款日\nDue date|付款截止日\nSample invoice|模拟发票\nView subscription|查看订阅\nDownload invoice|下载发票明细\nTrial ends|试用结束\nNext renewal|下次续费\nAccount created|创建账户\nSubscription started|开通订阅\nContact|联系人\nActivity|客户动态\nTrial cost|试用费用\nCustomer profile|客户档案\nCompare plans|对比套餐\nView invoice|查看发票\nMonthly estimate|每月费用试算\nSeats|使用席位\nOpening MRR|期初月收入\nNew business|新增订阅\nExpansion|增购与升级\nContraction|降级\nLost revenue|收入流失\nOpening ARR|期初年收入\nOpening base|期初订阅者\nNew customers|新增客户\nReactivated|重新激活\nChurned|流失\nPrevious rate|上期流失率\nRecoveries|恢复订阅\nRetained|成功挽留\nCancellations|新增取消\nSubscribers by plan|套餐人数分布\nExplore sample customers by plan.|选择套餐查看示例客户。\nOct 2025|2025 年 10 月\nSavings planner|储蓄计划\nCash accounts|活期与储蓄\nAssets less credit|资产减去信用卡欠款\nAug 2025|2025 年 8 月\nJul 2025|2025 年 7 月\nJun 2025|2025 年 6 月\nSep 2025|2025 年 9 月\nDesign fee|设计稿费\nTrain pass|通勤月票\nMarket|超市采购\nConcert|演唱会\nClient payment|项目回款\nWeekend trip|周末出行\nTeam dinner|团队聚餐\nBookshop|书店\nRoyalties|版权收入\nHeadphones|耳机\nStudio rental|工作室租用\nFarmers market|农贸市场\nDinner|晚餐\nInterest|利息\nAll accounts|全部账户\nNet cash flow|净现金流\nResults|交易笔数\nReference|交易编号\nBudget allocation|各类支出占月预算比重\nGlobal equities|全球股票\nBond fund|债券基金\nReal estate|房地产\n12 months|近十二个月\nHoldings|持仓构成\nIllustrative monthly values|月末历史数据与本月估值均为模拟。\nCompare one goal at a time.|将每月储蓄全部用于单个目标，分别估算达成时间。\nGoal reached|已达成目标\nProgress updated|已更新储蓄进度\nBudget saved|已保存预算\nvs target|与目标相差\nSelected chart interval|图表所选时段\nSave current artwork|收藏当前作品\nRemove current artwork|移除当前作品\nFine folds gather at the core and open into a soft, translucent edge.|细密的褶皱聚向中心，在边缘舒展成轻薄的透光层。\nA continuous surface bends through its own shadow. The glaze catches a thin band of light.|曲面穿过自身的阴影，珠光釉面留下一道细长的高光。\nA satin finish softens the reflection along the violet rim.|缎面质感让紫色边缘的反光柔和地散开。\nScene saved|场景已保存\nSave scene|保存场景\nReset scene|恢复默认\nDaily breakdown|当日明细\nLighting|照明\nOther devices|其他设备\n\nRecurring bills|周期账单\nFind unpaid invoices|核对待付发票\nSelect an invoice to check the billing period, amount and due date. Export the filtered set as CSV.|选择发票查看账期、金额和付款截止日。可以将筛选结果导出为 CSV。\nOutstanding|待付总额\nReview trials|跟进试用客户\nA trial has a start date and an end date. Invoices appear only after paid service begins.|查看每位客户的试用起止日期。进入付费期后才会生成发票。\nEstimate team costs|估算团队费用\nChoose a plan and adjust the seat count. The estimate updates without changing any subscription.|选择套餐并拖动席位滑块试算月费。实际订阅不会改变。\nOpen invoices|查看待付发票\nView trials|查看试用客户\nGallery|展廊\n3D Studio|三维转台\nPoster Lab|海报工坊\nDrag to rotate|拖动旋转\nDrag to compose|拖动作品调整构图\nAuto rotate|自动旋转\nPause rotation|暂停旋转\nReset view|重置视角\nScale|缩放\nLight direction|光照方位\nMake a poster|制作海报\n3D view|使用三维视角\nPrint this view|用此视角制作海报\nSignature|署名\nRecenter|还原构图\nCover|封面\nCrop|特写\nOrbit|轨道\nIvory|象牙白\nInk|墨黑\nTint|浅色\nPaper|纸色\nExport PNG|导出 PNG\n3D unavailable. Using studio renders.|当前浏览器不支持实时三维，已使用原始渲染图。\nDaylight study|光影预演\nTap to toggle, drag to dim|轻点开关灯，上下拖动调亮度\nReturn to room|返回客厅\nTime of day|预演时间\nPlay a day|播放全天\nPreview using your saved scenes|按已保存的场景预演\nPause|暂停\nNight light|夜灯\nRelax|休憩\nReading|阅读\nFull|全亮\nSavings split|储蓄分配比例\nAfter one goal is funded, its share moves to the other.|一个目标存满后，剩余资金自动分配给另一个目标。\nScenario|情景试算\nReported|原始合计\nCumulative change|累计变化\nToggle a driver to isolate its effect.|点选下方因素，查看它对合计的影响。\nReset|重置\n\nRunning net|累计净收支\nBilling cycle|账期\nNext 31 days|未来 31 天\nScheduled renewals|预计续费\nNext event|下个节点\nCustomer|客户\nLocal simulation|本地模拟\nReopen invoice|撤销收款\nRecord payment|模拟收款\n12 months|全年费用\nSpending days|消费日历\nSpending pace|支出进度\nActual spending|累计支出\nEven pace|匀速预算\nDaily limit for 5 days|剩余五天 · 每日可用\nProofs|留样\nKeep view|保存此版\nRestore proof|恢复此版\nRemove proof|移除留样\nUsage simulation|用电模拟\nDaily average|七日均值\nReduce by|节电目标\nAfter reduction|模拟用电量\n"
 ).split('\n').filter(Boolean).map(line=>line.split('|')))
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 function translate(s){

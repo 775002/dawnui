@@ -4,8 +4,8 @@
 </h1>
 
 <p align="center">
-  <b>243 个组件 · 8 个应用界面 · 2 个创意网站</b><br>
-  243 components · 8 app interfaces · 2 creative websites
+  <b>279 个组件 · 10 个应用界面 · 2 个创意网站</b><br>
+  279 components · 10 app interfaces · 2 creative websites
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ### [组件 · Components](https://dawnuix.vercel.app/components/)
 
-243 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnuix.vercel.app/components/?set=10)七个合集。按 11 种类型筛选，或用「问 MOSS」搜索。169 个可以动手操作，74 个自动演示。
+279 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnuix.vercel.app/components/?set=10)、[手感](https://dawnuix.vercel.app/components/?set=14)八个合集。按 11 种类型筛选，或用「问 MOSS」搜索。205 个可以动手操作，74 个自动演示。
 
 [3D 模型](https://dawnuix.vercel.app/components/?type=models)收录在「06 构件」。点一下 Codex 教授让他挥手，或拆开 MOSS 查看内部结构。可下载 GLB，也可复制完整 HTML 保留交互。
 
@@ -38,10 +38,10 @@
 
 ### [应用 · Applications](https://dawnuix.vercel.app/apps/)
 
-在[折线速递](https://dawnuix.vercel.app/apps/#delivery)追踪包裹，或在[航空旅行](https://dawnuix.vercel.app/apps/#air)切换航班、挑选座位。八个应用均支持中英切换。运单和航班使用演示数据。
+在[折线速递](https://dawnuix.vercel.app/apps/#delivery)追踪包裹，在[航空旅行](https://dawnuix.vercel.app/apps/#air)挑选座位，或在[智能体运维](https://dawnuix.vercel.app/apps/#agents)的三维城市中查看任务、模拟审批。在[团队分析](https://dawnuix.vercel.app/apps/#analytics)中旋转任务图、聚焦单日或切换到平面热力图。十个应用均支持中英切换。运单、航班、智能体和团队统计使用演示数据。
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="八个可交互应用界面，包含折线速递和航空旅行 · Eight interactive app interfaces"></a>
+  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="十个可交互应用界面，包含折线速递、航空旅行和智能体运维 · Ten interactive app interfaces"></a>
 </p>
 
 ### [创意 · Creative](https://dawnuix.vercel.app/creative/)
@@ -52,6 +52,10 @@
 <p align="center">
   <a href="https://dawnuix.vercel.app/creative/"><img src="docs/readme/creative.png" width="880" alt="THIRTY-THREE 独立唱片厂牌与 VANTA 机能服饰 · Two interactive brand sites"></a>
 </p>
+
+### [过程灵感 · In Progress](https://dawnuix.vercel.app/process/)
+
+从页脚进入独立实验区。在[暗房](https://dawnuix.vercel.app/process/#darkroom)里叠印底片，或打开 [Bento](https://dawnuix.vercel.app/process/#bento) 的天气主题，拨动雨夜油纸伞。试作和图鉴单独收录，不计入主展区的组件与应用总数。
 
 ### 本地运行
 
@@ -80,9 +84,11 @@ DawnUI 采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。个人学习�
 
 Try dragging the record on the home page, then open THIRTY-THREE to see how the same gesture works at the scale of a full website.
 
-- **[Components](https://dawnuix.vercel.app/components/)** — 243 interactions in seven sets, including 36 [Dimensions](https://dawnuix.vercel.app/components/?set=10) cards. Filter by type or search with Ask MOSS. Try 169 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page. Dimensions exports include the React runtime. The [3D models](https://dawnuix.vercel.app/components/?type=models) in Blocks support GLB downloads and offline interaction.
-- **[Applications](https://dawnuix.vercel.app/apps/)** — Track a parcel in [Fold Express](https://dawnuix.vercel.app/apps/#delivery) or choose a seat in [Dawn Air](https://dawnuix.vercel.app/apps/#air). All eight demos support English and Chinese. Shipments and flights use demo data.
+- **[Components](https://dawnuix.vercel.app/components/)** — 279 interactions in eight sets, including 36 [Dimensions](https://dawnuix.vercel.app/components/?set=10) cards and 36 [Tactile](https://dawnuix.vercel.app/components/?set=14) controls. Filter by type or search with Ask MOSS. Try 205 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page. Dimensions exports include the React runtime. The [3D models](https://dawnuix.vercel.app/components/?type=models) in Blocks support GLB downloads and offline interaction.
+- **[Applications](https://dawnuix.vercel.app/apps/)** — Track a parcel in [Fold Express](https://dawnuix.vercel.app/apps/#delivery), choose a seat in [Dawn Air](https://dawnuix.vercel.app/apps/#air), or review a request in the 3D city of [Agent Operations](https://dawnuix.vercel.app/apps/#agents). Explore daily deliveries in [Team Analytics](https://dawnuix.vercel.app/apps/#analytics). All ten demos support English and Chinese. Shipments, flights, agents and team metrics use simulated data.
 - **[Creative](https://dawnuix.vercel.app/creative/)** — Spin the vinyl and browse album art at THIRTY-THREE. Inspect the fabric and take apart a 3D sling bag at VANTA.
+
+- **[In Progress](https://dawnuix.vercel.app/process/)** — Layer negatives in the [Darkroom](https://dawnuix.vercel.app/process/#darkroom) or explore the interactive paper umbrella in [Bento](https://dawnuix.vercel.app/process/#bento). The footer links to these experiments, which are counted separately from the main library.
 
 To run the site locally, follow the [setup steps](#本地运行) above. The static site includes the bundled libraries for the creative demos.
 

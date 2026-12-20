@@ -35,7 +35,7 @@ html:not([data-mode=parts]) .hp-hero h1 .hp-l:nth-child(2){color:var(--dawn)}
 .c-label{font-size:15px;font-weight:550;min-width:148px;text-decoration:none}
 .c-label:hover{color:var(--dawn)}
 .c-label small{font:11px var(--mono);margin-right:10px;color:var(--fg2)}
-.c-catalog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px}
+.c-catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 20px}
 .c-catalog a{display:block;text-decoration:none;font-weight:540}
 .c-catalog img{width:100%;display:block;border-radius:12px;margin-bottom:14px;box-shadow:0 0 0 1px var(--line);transition:transform .32s var(--ease)}
 .c-catalog a:hover img{transform:translateY(-5px)}

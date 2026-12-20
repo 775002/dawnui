@@ -1,0 +1,31 @@
+/* DawnUI · 08 Tactile · page styles. Controls have isolated styles in their shadow trees. */
+@font-face {
+  font-family: TactileInstrument;
+  src: url("../site/dawn/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
+.tactile-host { --motion-size: .452; }
+.z-stage:has(.tactile-host) { overflow: hidden; }
+.z-stage:has(.tactile-host) .z-how { pointer-events: none; }
+.z-stage .tactile-reset {
+  position: absolute; z-index: 2; right: 12px; top: 10px;
+  display: grid; place-items: center; padding: 0; width: 34px; height: 34px;
+  color: #ccc; background: #ffffff0e; border: 1px solid #ffffff19; border-radius: 50%;
+  cursor: pointer; transition: background .2s;
+}
+.z-stage .tactile-reset:hover { background: #ffffff24; }
+.z-stage .tactile-reset[hidden] { display: none; }
+.hp-window .hp-win-bar .hp-tactile-link {
+  display: inline-flex; align-items: center; gap: 7px; margin: auto; color: #dedede;
+  font-size: 13px; font-weight: 500; text-decoration: none; letter-spacing: 0;
+}
+.hp-tactile-link .hp-tactile-count { color: #999; font: 11px var(--mono); }
+.hp-tactile-link svg { color: #ff7743; transition: transform .22s; }
+.hp-tactile-link:hover svg { transform: translate(2px,-2px); }
+@media (max-width: 460px) {
+  .hp-window .hp-win-bar { padding-inline: 12px; gap: 6px; }
+  .hp-window .hp-win-bar .hp-tactile-link { gap: 5px; font-size: 12px; }
+  .hp-window .hp-win-bar .hp-win-dots { gap: 4px; }
+  .hp-window .hp-win-bar .hp-win-dots i { width: 8px; height: 8px; }
+}

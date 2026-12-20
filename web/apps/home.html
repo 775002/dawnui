@@ -92,6 +92,54 @@ dialog::backdrop{background:linear-gradient(to right,#0001,#100b0559);backdrop-f
  .sceneSave button,#previewDay{padding-inline:8px;font-size:11px}
  #previewDay svg{width:16px}
 }
+
+/* Tungsten meter and historical consumption */
+dialog[open]{background:radial-gradient(ellipse at 50% 38%,rgb(208 122 47 / calc(var(--light)*.32)),transparent 58%),linear-gradient(160deg,#352d25f5,#171614f5);border:1px solid #ffe4be33}
+dialog h2{font-size:24px;letter-spacing:.015em}
+.exposure{display:flex;align-items:center;gap:3px;height:22px;margin:26px 0 6px;pointer-events:none}
+.exposure i{flex:1;border-radius:2px;background:#ffcc85;opacity:clamp(.16,calc(var(--light)*50 - var(--step) + .5),1);transition:opacity .12s}
+dialog #bigLamp{height:min(38vh,322px)}
+dialog .intensities button{transition:color .2s,background .2s}
+#bigVal,.energy output,#val{font-variant-numeric:tabular-nums}
+#usage-detail{grid-template-columns:minmax(66px,31%) 1fr;column-gap:6%;align-items:center}
+#usage-detail svg{width:100%;max-height:108px;grid-row:1/4}
+#usage-detail circle{transition:opacity .18s}
+#usage-detail div{font-size:clamp(11px,1vw,14px);border:0}
+#usage-detail div i{height:2px;transform-origin:left}
+.energy .chart i{width:72%;border-radius:6px 6px 2px 2px;background:linear-gradient(#66645f,#464540)}
+.energy .chart [aria-pressed=true] i{background:linear-gradient(#ffe1b6,#ed9e50);box-shadow:0 0 24px #f7b26122}
+.energy .chart button:hover i{background:#ffe0bb}
+@media(prefers-reduced-motion:no-preference){
+ #usage-detail svg{animation:meterIn .52s cubic-bezier(.16,.7,.23,1)}
+ #usage-detail div i,.energy .chart i{animation:meterIn .4s ease-out}
+ .energy .chart i{transform-origin:bottom}
+ @keyframes meterIn{from{opacity:0;scale:.73}}
+}
+main.audit>:not(.view,.energyRoom){visibility:hidden}
+.energyRoom{position:absolute;inset:0;display:grid;grid-template-columns:1.85fr 1fr;gap:18px;padding:3vw;background:#130e085c;backdrop-filter:blur(12px)}
+.weekPane,.forecastPane{min-width:0;border-radius:22px;border:1px solid #ffffff25;background:#211b16ba;padding:clamp(18px,2.4vw,36px);display:flex;flex-direction:column}
+.weekPane{background:#20171095}
+.meterHead,.saving,.energyKeys{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meterHead h2{margin:0;font-size:23px;font-weight:450}
+.meterHead button{width:30px;height:30px;border-radius:50%;background:#fff2}
+.energyKeys{justify-content:start;margin:18px 0;flex-wrap:wrap}
+.energyKeys button{font-size:13px;padding:8px 12px;border-radius:24px;color:var(--ink);background:#ffffff0d}
+.energyKeys button[aria-pressed=true]{color:#27231f;background:var(--ink)}
+.energyBars{display:flex;flex:1;gap:5%;min-height:150px;align-items:stretch;background:repeating-linear-gradient(#ffffff16 0 1px,transparent 1px 25%)}
+.energyBars button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:3px;color:white;font-size:13px;opacity:.68}
+.energyBars button:is([aria-pressed=true],:hover){opacity:1}
+.energyBars button[aria-pressed=true] span{color:#ffc285}
+.energyBars i{width:min(100%,42px);border-radius:5px;transition:height .25s}
+.energyBars small{margin-top:6px}
+.forecastPane>small{margin-top:26px;color:var(--gold)}
+.readout{font-size:clamp(44px,5vw,76px);font-weight:380;letter-spacing:-.06em;margin:4px 0}
+.readout small,.delta{font-size:14px;letter-spacing:0;color:#e9d7c5}
+.forecastPane label{display:block;margin:auto 0 12px;padding-top:18px}
+.forecastPane label output{float:right}
+.forecastPane input[type=range]{width:100%;display:block;margin:18px 0;accent-color:var(--gold);height:5px;background:#ffffff26}
+.saving{color:#ffc285;font-size:15px}
+@media(max-width:850px){main.audit{height:auto;min-height:0}.energyRoom{position:relative;grid-template-columns:1fr;gap:10px}.energyKeys{gap:4px}.energyKeys button{padding:6px 8px;font-size:11px}.energyBars{gap:2%;height:185px;flex:auto}.energyBars button{font-size:11px}.forecastPane>small{margin-top:8px}}
+@media(prefers-reduced-motion:no-preference){.energyRoom .weekPane,.energyRoom .forecastPane{animation:lift .32s ease-out}.energyBars i{animation:meterIn .32s ease-out;transform-origin:bottom}}
 </style>
 <body><header><div class=logo><svg class="du-mark" viewBox="0 0 44 22.9" width="29" height="15" aria-hidden="true"><rect width="32" height="10" rx="5" fill="currentColor"/><circle cx="39" cy="5" r="5" fill="#fe4d00"/><rect x="12" y="12.9" width="32" height="10" rx="5" fill="currentColor"/></svg>DawnUI</div><span>My home</span><time></time></header>
 <main>
@@ -183,11 +231,26 @@ $('#usageToggle').onclick=()=>{
  $('#usageToggle').textContent=on?'Last 7 days':'Daily breakdown'
  if(on)breakdown()
 }
-function breakdown(){
- const j=$$('.chart button').findIndex(b=>b.ariaPressed==='true')
+function loads(j){
  const daily=Math.round(usage[j]*10)
  const climate=Math.round(daily*[.42,.39,.54,.44,.58,.36,.48][j]),light=[9,7,13,10,14,9,12][j]
- detail.innerHTML=[climate,light,daily-climate-light].map((v,k)=>`<div><span>${['Climate','Lighting','Other devices'][k]}</span><b>${(v/10).toFixed(1)} kWh</b><i style="width:${v/daily*100}%;background:${['#ffc288','#e6d9bb','#a9b4a1'][k]}"></i></div>`).join('')
+ return [climate,light,daily-climate-light]
+}
+function breakdown(){
+ const j=$$('.chart button').findIndex(b=>b.ariaPressed==='true')
+ const values=loads(j),daily=Math.round(usage[j]*10)
+ const colors=['#ffc288','#e6d9bb','#a9b4a1']
+ let start=0
+ const arcs=values.map((v,k)=>{
+  const len=v/daily*100
+  const arc=`<circle cx="50" cy="50" r="40" fill="none" stroke="${colors[k]}" stroke-width="9" pathLength="100" stroke-dasharray="${len-1} 100" stroke-dashoffset="${-start}" transform="rotate(-90 50 50)"/>`
+  start+=len;return arc
+ }).join('')
+ detail.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${arcs}<path d="M54 29 37 54H49L46 71 63 46H51Z" fill="#efd5b5"/></svg>`+values.map((v,k)=>`<div><span>${['Climate','Lighting','Other devices'][k]}</span><b>${(v/10).toFixed(1)} kWh</b><i style="width:${v/daily*100}%;background:${colors[k]}"></i></div>`).join('')
+ detail.querySelectorAll('div').forEach((row,i)=>{
+  row.onpointerenter=()=>detail.querySelectorAll('circle').forEach((c,j)=>c.style.opacity=i===j?1:.24)
+  row.onpointerleave=()=>detail.querySelectorAll('circle').forEach(c=>c.style.opacity=1)
+ })
 }
 </script><script>// Place the dimmer on the paper lamp, compensating for object-fit cropping.
 const room=$('main'),pin=$('#pinLight'),dial=$('.dial')
@@ -306,10 +369,58 @@ lampDialog.onclick=e=>{
  const r=lampDialog.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)lampDialog.close()
 }
+
+// Mark each degree on the same radius as the interactive thermostat.
+$('#heat').insertAdjacentHTML('afterend',Array.from({length:57},(_,i)=>
+ `<path d="M120 25v${i%4?3:8}" stroke="white" opacity="${i%4?.24:.7}" transform="rotate(${i*180/56-90} 120 120)"/>`).join(''))
+// The light meter follows the actual dimmer, including stored scenes.
+$('#bigLamp').insertAdjacentHTML('beforebegin','<div class="exposure" aria-hidden="true">'+
+ Array.from({length:51},(_,i)=>`<i style="--step:${i};height:${i%5?9:17}px"></i>`).join('')+'</div>')
+
+// Seven-day energy ledger. Compare the recorded totals with a separate what-if scenario.
+const meter=document.createElement('div')
+meter.className='energyRoom';meter.hidden=true
+room.append(meter)
+const channels=['Climate','Lighting','Other devices']
+let isolate=-1,cut=15
+function energyView(){
+ const index=$$('.chart button').findIndex(b=>b.ariaPressed==='true')
+ const data=usage.map((v,j)=>loads(j))
+ const value=row=>isolate<0?row.reduce((a,b)=>a+b):row[isolate]
+ const today=value(data[index]),mean=data.reduce((s,row)=>s+value(row),0)/7
+ const colors=['#ffc281','#f6eed6','#90c7b7']
+ meter.innerHTML=`<div class="weekPane"><div class="meterHead"><h2>Last 7 days</h2><small>kWh</small></div>
+ <div class="energyKeys">${['All',...channels].map((name,j)=>`<button aria-pressed="${isolate===j-1}" style="--ink:${colors[j-1]||'#fff'}">${name}</button>`).join('')}</div>
+ <div class="energyBars">${data.map((row,j)=>`<button aria-pressed="${j===index}"><span>${(value(row)/10).toFixed(1)}</span>${row.map((n,k)=>`<i style="height:${isolate<0||isolate===k?n*0.61:0}%;background:${colors[k]}"></i>`).join('')}<small>${$('.chart').children[j].textContent}</small></button>`).join('')}</div></div>
+ <div class="forecastPane"><div class="meterHead"><span>Usage simulation</span><button aria-label="Close">×</button></div>
+ <small>${isolate<0?'All':channels[isolate]}</small>
+ <div class="readout">${(today/10).toFixed(1)} <small>kWh</small></div>
+ <div class="delta"><span>Daily average</span> · ${(mean/10).toFixed(1)} kWh</div>
+ <label><span>Reduce by</span><output></output><input type="range" min="0" max="60" value="${cut}" step="5" aria-label="Reduce by"></label>
+ <div class="saving"><span>After reduction</span><output></output></div></div>`
+ const slider=$('.forecastPane input')
+ slider.oninput=()=>{
+  cut=+slider.value
+  $('.forecastPane label output').textContent=cut+'%'
+  $('.saving output').textContent=(today*(100-cut)/1000).toFixed(2)+' kWh'
+ }
+ slider.oninput()
+ $$('.energyKeys button').forEach((b,j)=>b.onclick=()=>{isolate=j-1;energyView();$$('.energyKeys button')[j].focus({preventScroll:true})})
+ $$('.energyBars button').forEach((b,j)=>b.onclick=()=>{$$('.chart button')[j].click();breakdown();energyView();$$('.energyBars button')[j].focus({preventScroll:true})})
+ $('.forecastPane button').onclick=()=>$('#usageToggle').click()
+}
+$('#usageToggle').addEventListener('click',()=>{
+ const on=$('.energy').classList.contains('drill')
+ meter.hidden=!on;room.classList.toggle('audit',on)
+ for(const el of room.querySelectorAll('.headline,#expand,#pinLight,nav,.sceneSave'))el.inert=on
+ if(on){energyView();$('.forecastPane button').focus({preventScroll:true});room.scrollIntoView({block:'nearest'})}
+ else $('#usageToggle').focus({preventScroll:true})
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!meter.hidden&&!lampDialog.open)$('#usageToggle').click()})
 </script><script>// Keep the English source for each node, including content created after initial render.
 (()=>{
 const words=new Map((
-"DawnUI · Living room|DawnUI · 客厅\nDawnUI · Form studies|DawnUI · 形态研究\nDawnUI · Subscription analytics|DawnUI · 订阅分析\nDawnUI · Personal finance overview|DawnUI · 个人财务\nMy home|我的家\nLiving room|客厅\nFirst floor  /  01|一层  /  01\n23°C indoors|室内 23°C\n48% humidity|湿度 48%\nSunlit living room|白天的客厅\nLiving room at sunset|黄昏的客厅\nLiving room at night|夜晚的客厅\nExpand room|放大客厅\nClose large view|退出大图\nDay|白天\nDusk|黄昏\nNight|夜晚\nClimate|室内温控\nClimate control|温控开关\nHeating|制热中\nCooling|制冷中\nIdle|恒温\nOff|已关闭\nSet temperature|设定温度\nLower temperature|降低温度\nRaise temperature|升高温度\nFilament lamp|钨丝落地灯\nLamp power|灯光开关\nLamp brightness|灯光亮度\nBrightness|亮度\nInspect bulb|查看灯泡细节\nEdison bulb|爱迪生灯泡\nSmoked glass · Tungsten filament|烟色玻璃 · 钨丝\nEnergy usage|用电量\nLast 7 days|近七天\nCreator Studio|创作者工作室\nSaved (|收藏 (\nForm studies  /  Vol. 01|形态研究  /  第一辑\nDigital sculpture by DawnUI.|DawnUI 数字雕塑系列。\nHigh-resolution transparent WebP.|高清透明背景 WebP。\nDownload|下载作品\nEnlarge artwork|放大作品\nSave artwork|收藏作品\nZoom|放大\nMaterial|材质\nPleated silk|褶裥丝绸\nGlazed pearl|珠光釉面\nSatin glass|缎面玻璃\nDimensions|图像尺寸\nPalette|作品配色\nCollection 01|系列 01\nStudio editions|工作室作品\nNO. 01|作品 01\nNO. 02|作品 02\nNO. 03|作品 03\nSilk|丝绸\nBloom|绽放\nTidal|潮汐\nKnot|之结\nViolet|紫罗兰\nIris|之环\nSilk Bloom|丝绸绽放\nTidal Knot|潮汐之结\nViolet Iris|紫罗兰之环\nSaved editions|我的收藏\nBookmark an artwork to keep it here.|点击作品旁的书签，即可在这里查看收藏。\nPrevious artwork|上一件作品\nNext artwork|下一件作品\nClose|关闭\nActive Subscribers|活跃订阅者\nChurn Rate|流失率\nVs. last month|相比上月\nMRR|月经常性收入\nARR|年经常性收入\nStarter|入门版\nGrowth|成长版\nBusiness|商业版\nEnterprise|企业版\nPer user/month, billed monthly|按用户每月计费\nDashboard|总览\nSubscriptions|订阅管理\nCustomers|客户\nPlans & Pricing|套餐与定价\nBilling & Invoices|账单与发票\nAnalytics|数据分析\nCollapse|收起侧栏\nExpand|展开侧栏\nSetting|设置\nSupport|帮助\nSearch...|搜索客户或套餐\nCalendar|日历\nNotifications|通知\nRevenue Growth|收入增长\nThis month|本月\nSubscription Health|订阅健康度\nTotal Subscribers|订阅者总数\nActive|生效中\nTrial|试用中\nUpgraded|已升级\nDowngraded|已降级\nMore|查看详情\nTop Plans by Revenue|热门套餐\nView All|查看全部\nRecent Subscriptions|最近订阅\nTotal Balance|总余额\nNet Worth|净资产\nCash Available|可用现金\nMonthly Income|月收入\n4.3% from last month|较上月增长 4.3%\n7.6% this month|本月增长 7.6%\nSafe to spend|可用于消费\n5.2% from last month|较上月增长 5.2%\nHousing|住房\nFood & Dining|餐饮\nTransportation|交通\nShopping|购物\nEntertainment|娱乐\nEmergency Fund|应急储备金\nEurope Trip|欧洲旅行\nCoffee break|咖啡\nSalary|工资\nDesk supplies|办公用品\nCity ride|市内出行\nFilm pass|电影票\nChecking Account|活期账户\nSavings Account|储蓄账户\nCredit Card|信用卡\nInvestment Account|投资账户\nOverview|总览\nTransactions|交易记录\nSpending|支出\nBudget|预算\nInvestments|投资\nAI Money Coach|AI 理财助手\nSearch|搜索\nBack|返回\nBills|账单\nStatements|对账单\nSavings|储蓄\nAI coach|理财助手\nOverview Dashboard|财务总览\nGood morning, Imran 👋|早上好，Imran 👋\nCash Flow Overview|现金流概览\nIncome|收入\nExpenses|支出\nWeek|周\nMonth|月\nQuarter|季度\nTotal Spending|支出分布\nThis Week|本周\nThis Month|本月\nThis Year|今年\nTop Category|最大支出\nOn track|进度正常\nPlan|套餐\nPrice|价格\nStatus|状态\nStart date|开始日期\nDownload record|下载记录\nNo results|没有匹配的结果\nExport CSV|导出 CSV\nSubscribers|订阅者\nPreview only. No payment will be made.|仅作演示，选择套餐不会扣费。\nClear selection|取消选择\nSelect plan|选择此套餐\nHide trials|隐藏试用记录\nOn|已开启\nReset filters|重置筛选\nAll dates|全部日期\nRead|已读\nUnread|未读\nMark all as read|全部标为已读\nNew subscription|新增订阅\nTrial started|试用已开始\nFilter recent subscriptions by customer, plan or date. Click a record to download its CSV.|按客户、套餐或日期筛选最近订阅。打开记录即可下载 CSV。\n6 months|近六个月\n3 months|近三个月\n1 month|近一个月\nAccount ending|账户尾号\nCategory|类别\nDate|日期\nRent|房租\nGroceries|日常采购\nInternet|网络费\nElectricity|电费\nSearch transactions|搜索交易\nSaved|已存入\nGoal|目标金额\nRemaining|剩余金额\nAdd to savings|新增储蓄金额\nThis changes the demo balance only.|仅更新本地演示数据。\nUpdate progress|更新进度\nShare|占比\nMonthly budget|月预算\nSave budget|保存预算\nExplore this sample budget with the offline calculator.|输入每月储蓄金额，估算实现各个目标需要的时间。\nMonthly savings|每月储蓄金额\nChange|变动\nAccounts|账户\nSalary received|工资已到账\nSavings progress|储蓄进度\nTarget|目标值\nAll|全部\nSample records|示例记录\nPaid|已付款\nOpen invoice|待付款\nINVOICE|发票\nBill to|购买方\nIssue date|开票日\nMonthly access|按月订阅\nInvoice total|发票金额\nPaid on|付款日\nDue date|付款截止日\nSample invoice|模拟发票\nView subscription|查看订阅\nDownload invoice|下载发票明细\nTrial ends|试用结束\nNext renewal|下次续费\nAccount created|创建账户\nSubscription started|开通订阅\nContact|联系人\nActivity|客户动态\nTrial cost|试用费用\nCustomer profile|客户档案\nCompare plans|对比套餐\nView invoice|查看发票\nMonthly estimate|每月费用试算\nSeats|使用席位\nOpening MRR|期初月收入\nNew business|新增订阅\nExpansion|增购与升级\nContraction|降级\nLost revenue|收入流失\nOpening ARR|期初年收入\nOpening base|期初订阅者\nNew customers|新增客户\nReactivated|重新激活\nChurned|流失\nPrevious rate|上期流失率\nRecoveries|恢复订阅\nRetained|成功挽留\nCancellations|新增取消\nSubscribers by plan|套餐人数分布\nExplore sample customers by plan.|选择套餐查看示例客户。\nOct 2025|2025 年 10 月\nSavings planner|储蓄计划\nCash accounts|活期与储蓄\nAssets less credit|资产减去信用卡欠款\nAug 2025|2025 年 8 月\nJul 2025|2025 年 7 月\nJun 2025|2025 年 6 月\nSep 2025|2025 年 9 月\nDesign fee|设计稿费\nTrain pass|通勤月票\nMarket|超市采购\nConcert|演唱会\nClient payment|项目回款\nWeekend trip|周末出行\nTeam dinner|团队聚餐\nBookshop|书店\nRoyalties|版权收入\nHeadphones|耳机\nStudio rental|工作室租用\nFarmers market|农贸市场\nDinner|晚餐\nInterest|利息\nAll accounts|全部账户\nNet cash flow|净现金流\nResults|交易笔数\nReference|交易编号\nBudget allocation|各类支出占月预算比重\nGlobal equities|全球股票\nBond fund|债券基金\nReal estate|房地产\n12 months|近十二个月\nHoldings|持仓构成\nIllustrative monthly values|月末历史数据与本月估值均为模拟。\nCompare one goal at a time.|将每月储蓄全部用于单个目标，分别估算达成时间。\nGoal reached|已达成目标\nProgress updated|已更新储蓄进度\nBudget saved|已保存预算\nvs target|与目标相差\nSelected chart interval|图表所选时段\nSave current artwork|收藏当前作品\nRemove current artwork|移除当前作品\nFine folds gather at the core and open into a soft, translucent edge.|细密的褶皱聚向中心，在边缘舒展成轻薄的透光层。\nA continuous surface bends through its own shadow. The glaze catches a thin band of light.|曲面穿过自身的阴影，珠光釉面留下一道细长的高光。\nA satin finish softens the reflection along the violet rim.|缎面质感让紫色边缘的反光柔和地散开。\nScene saved|场景已保存\nSave scene|保存场景\nReset scene|恢复默认\nDaily breakdown|当日明细\nLighting|照明\nOther devices|其他设备\n\nRecurring bills|周期账单\nFind unpaid invoices|核对待付发票\nSelect an invoice to check the billing period, amount and due date. Export the filtered set as CSV.|选择发票查看账期、金额和付款截止日。可以将筛选结果导出为 CSV。\nOutstanding|待付总额\nReview trials|跟进试用客户\nA trial has a start date and an end date. Invoices appear only after paid service begins.|查看每位客户的试用起止日期。进入付费期后才会生成发票。\nEstimate team costs|估算团队费用\nChoose a plan and adjust the seat count. The estimate updates without changing any subscription.|选择套餐并拖动席位滑块试算月费。实际订阅不会改变。\nOpen invoices|查看待付发票\nView trials|查看试用客户\nGallery|展廊\n3D Studio|三维转台\nPoster Lab|海报工坊\nDrag to rotate|拖动旋转\nDrag to compose|拖动作品调整构图\nAuto rotate|自动旋转\nPause rotation|暂停旋转\nReset view|重置视角\nScale|缩放\nLight direction|光照方位\nMake a poster|制作海报\n3D view|使用三维视角\nPrint this view|用此视角制作海报\nSignature|署名\nRecenter|还原构图\nCover|封面\nCrop|特写\nOrbit|轨道\nIvory|象牙白\nInk|墨黑\nTint|浅色\nPaper|纸色\nExport PNG|导出 PNG\n3D unavailable. Using studio renders.|当前浏览器不支持实时三维，已使用原始渲染图。\nDaylight study|光影预演\nTap to toggle, drag to dim|轻点开关灯，上下拖动调亮度\nReturn to room|返回客厅\nTime of day|预演时间\nPlay a day|播放全天\nPreview using your saved scenes|按已保存的场景预演\nPause|暂停\nNight light|夜灯\nRelax|休憩\nReading|阅读\nFull|全亮\nSavings split|储蓄分配比例\nAfter one goal is funded, its share moves to the other.|一个目标存满后，剩余资金自动分配给另一个目标。\nScenario|情景试算\nReported|原始合计\nCumulative change|累计变化\nToggle a driver to isolate its effect.|点选下方因素，查看它对合计的影响。\nReset|重置\n"
+"DawnUI · Living room|DawnUI · 客厅\nDawnUI · Form studies|DawnUI · 形态研究\nDawnUI · Subscription analytics|DawnUI · 订阅分析\nDawnUI · Personal finance overview|DawnUI · 个人财务\nMy home|我的家\nLiving room|客厅\nFirst floor  /  01|一层  /  01\n23°C indoors|室内 23°C\n48% humidity|湿度 48%\nSunlit living room|白天的客厅\nLiving room at sunset|黄昏的客厅\nLiving room at night|夜晚的客厅\nExpand room|放大客厅\nClose large view|退出大图\nDay|白天\nDusk|黄昏\nNight|夜晚\nClimate|室内温控\nClimate control|温控开关\nHeating|制热中\nCooling|制冷中\nIdle|恒温\nOff|已关闭\nSet temperature|设定温度\nLower temperature|降低温度\nRaise temperature|升高温度\nFilament lamp|钨丝落地灯\nLamp power|灯光开关\nLamp brightness|灯光亮度\nBrightness|亮度\nInspect bulb|查看灯泡细节\nEdison bulb|爱迪生灯泡\nSmoked glass · Tungsten filament|烟色玻璃 · 钨丝\nEnergy usage|用电量\nLast 7 days|近七天\nCreator Studio|创作者工作室\nSaved (|收藏 (\nForm studies  /  Vol. 01|形态研究  /  第一辑\nDigital sculpture by DawnUI.|DawnUI 数字雕塑系列。\nHigh-resolution transparent WebP.|高清透明背景 WebP。\nDownload|下载作品\nEnlarge artwork|放大作品\nSave artwork|收藏作品\nZoom|放大\nMaterial|材质\nPleated silk|褶裥丝绸\nGlazed pearl|珠光釉面\nSatin glass|缎面玻璃\nDimensions|图像尺寸\nPalette|作品配色\nCollection 01|系列 01\nStudio editions|工作室作品\nNO. 01|作品 01\nNO. 02|作品 02\nNO. 03|作品 03\nSilk|丝绸\nBloom|绽放\nTidal|潮汐\nKnot|之结\nViolet|紫罗兰\nIris|之环\nSilk Bloom|丝绸绽放\nTidal Knot|潮汐之结\nViolet Iris|紫罗兰之环\nSaved editions|我的收藏\nBookmark an artwork to keep it here.|点击作品旁的书签，即可在这里查看收藏。\nPrevious artwork|上一件作品\nNext artwork|下一件作品\nClose|关闭\nActive Subscribers|活跃订阅者\nChurn Rate|流失率\nVs. last month|相比上月\nMRR|月经常性收入\nARR|年经常性收入\nStarter|入门版\nGrowth|成长版\nBusiness|商业版\nEnterprise|企业版\nPer user/month, billed monthly|按用户每月计费\nDashboard|总览\nSubscriptions|订阅管理\nCustomers|客户\nPlans & Pricing|套餐与定价\nBilling & Invoices|账单与发票\nAnalytics|数据分析\nCollapse|收起侧栏\nExpand|展开侧栏\nSetting|设置\nSupport|帮助\nSearch...|搜索客户或套餐\nCalendar|日历\nNotifications|通知\nRevenue Growth|收入增长\nThis month|本月\nSubscription Health|订阅健康度\nTotal Subscribers|订阅者总数\nActive|生效中\nTrial|试用中\nUpgraded|已升级\nDowngraded|已降级\nMore|查看详情\nTop Plans by Revenue|热门套餐\nView All|查看全部\nRecent Subscriptions|最近订阅\nTotal Balance|总余额\nNet Worth|净资产\nCash Available|可用现金\nMonthly Income|月收入\n4.3% from last month|较上月增长 4.3%\n7.6% this month|本月增长 7.6%\nSafe to spend|可用于消费\n5.2% from last month|较上月增长 5.2%\nHousing|住房\nFood & Dining|餐饮\nTransportation|交通\nShopping|购物\nEntertainment|娱乐\nEmergency Fund|应急储备金\nEurope Trip|欧洲旅行\nCoffee break|咖啡\nSalary|工资\nDesk supplies|办公用品\nCity ride|市内出行\nFilm pass|电影票\nChecking Account|活期账户\nSavings Account|储蓄账户\nCredit Card|信用卡\nInvestment Account|投资账户\nOverview|总览\nTransactions|交易记录\nSpending|支出\nBudget|预算\nInvestments|投资\nAI Money Coach|AI 理财助手\nSearch|搜索\nBack|返回\nBills|账单\nStatements|对账单\nSavings|储蓄\nAI coach|理财助手\nOverview Dashboard|财务总览\nGood morning, Imran 👋|早上好，Imran 👋\nCash Flow Overview|现金流概览\nIncome|收入\nExpenses|支出\nWeek|周\nMonth|月\nQuarter|季度\nTotal Spending|支出分布\nThis Week|本周\nThis Month|本月\nThis Year|今年\nTop Category|最大支出\nOn track|进度正常\nPlan|套餐\nPrice|价格\nStatus|状态\nStart date|开始日期\nDownload record|下载记录\nNo results|没有匹配的结果\nExport CSV|导出 CSV\nSubscribers|订阅者\nPreview only. No payment will be made.|仅作演示，选择套餐不会扣费。\nClear selection|取消选择\nSelect plan|选择此套餐\nHide trials|隐藏试用记录\nOn|已开启\nReset filters|重置筛选\nAll dates|全部日期\nRead|已读\nUnread|未读\nMark all as read|全部标为已读\nNew subscription|新增订阅\nTrial started|试用已开始\nFilter recent subscriptions by customer, plan or date. Click a record to download its CSV.|按客户、套餐或日期筛选最近订阅。打开记录即可下载 CSV。\n6 months|近六个月\n3 months|近三个月\n1 month|近一个月\nAccount ending|账户尾号\nCategory|类别\nDate|日期\nRent|房租\nGroceries|日常采购\nInternet|网络费\nElectricity|电费\nSearch transactions|搜索交易\nSaved|已存入\nGoal|目标金额\nRemaining|剩余金额\nAdd to savings|新增储蓄金额\nThis changes the demo balance only.|仅更新本地演示数据。\nUpdate progress|更新进度\nShare|占比\nMonthly budget|月预算\nSave budget|保存预算\nExplore this sample budget with the offline calculator.|输入每月储蓄金额，估算实现各个目标需要的时间。\nMonthly savings|每月储蓄金额\nChange|变动\nAccounts|账户\nSalary received|工资已到账\nSavings progress|储蓄进度\nTarget|目标值\nAll|全部\nSample records|示例记录\nPaid|已付款\nOpen invoice|待付款\nINVOICE|发票\nBill to|购买方\nIssue date|开票日\nMonthly access|按月订阅\nInvoice total|发票金额\nPaid on|付款日\nDue date|付款截止日\nSample invoice|模拟发票\nView subscription|查看订阅\nDownload invoice|下载发票明细\nTrial ends|试用结束\nNext renewal|下次续费\nAccount created|创建账户\nSubscription started|开通订阅\nContact|联系人\nActivity|客户动态\nTrial cost|试用费用\nCustomer profile|客户档案\nCompare plans|对比套餐\nView invoice|查看发票\nMonthly estimate|每月费用试算\nSeats|使用席位\nOpening MRR|期初月收入\nNew business|新增订阅\nExpansion|增购与升级\nContraction|降级\nLost revenue|收入流失\nOpening ARR|期初年收入\nOpening base|期初订阅者\nNew customers|新增客户\nReactivated|重新激活\nChurned|流失\nPrevious rate|上期流失率\nRecoveries|恢复订阅\nRetained|成功挽留\nCancellations|新增取消\nSubscribers by plan|套餐人数分布\nExplore sample customers by plan.|选择套餐查看示例客户。\nOct 2025|2025 年 10 月\nSavings planner|储蓄计划\nCash accounts|活期与储蓄\nAssets less credit|资产减去信用卡欠款\nAug 2025|2025 年 8 月\nJul 2025|2025 年 7 月\nJun 2025|2025 年 6 月\nSep 2025|2025 年 9 月\nDesign fee|设计稿费\nTrain pass|通勤月票\nMarket|超市采购\nConcert|演唱会\nClient payment|项目回款\nWeekend trip|周末出行\nTeam dinner|团队聚餐\nBookshop|书店\nRoyalties|版权收入\nHeadphones|耳机\nStudio rental|工作室租用\nFarmers market|农贸市场\nDinner|晚餐\nInterest|利息\nAll accounts|全部账户\nNet cash flow|净现金流\nResults|交易笔数\nReference|交易编号\nBudget allocation|各类支出占月预算比重\nGlobal equities|全球股票\nBond fund|债券基金\nReal estate|房地产\n12 months|近十二个月\nHoldings|持仓构成\nIllustrative monthly values|月末历史数据与本月估值均为模拟。\nCompare one goal at a time.|将每月储蓄全部用于单个目标，分别估算达成时间。\nGoal reached|已达成目标\nProgress updated|已更新储蓄进度\nBudget saved|已保存预算\nvs target|与目标相差\nSelected chart interval|图表所选时段\nSave current artwork|收藏当前作品\nRemove current artwork|移除当前作品\nFine folds gather at the core and open into a soft, translucent edge.|细密的褶皱聚向中心，在边缘舒展成轻薄的透光层。\nA continuous surface bends through its own shadow. The glaze catches a thin band of light.|曲面穿过自身的阴影，珠光釉面留下一道细长的高光。\nA satin finish softens the reflection along the violet rim.|缎面质感让紫色边缘的反光柔和地散开。\nScene saved|场景已保存\nSave scene|保存场景\nReset scene|恢复默认\nDaily breakdown|当日明细\nLighting|照明\nOther devices|其他设备\n\nRecurring bills|周期账单\nFind unpaid invoices|核对待付发票\nSelect an invoice to check the billing period, amount and due date. Export the filtered set as CSV.|选择发票查看账期、金额和付款截止日。可以将筛选结果导出为 CSV。\nOutstanding|待付总额\nReview trials|跟进试用客户\nA trial has a start date and an end date. Invoices appear only after paid service begins.|查看每位客户的试用起止日期。进入付费期后才会生成发票。\nEstimate team costs|估算团队费用\nChoose a plan and adjust the seat count. The estimate updates without changing any subscription.|选择套餐并拖动席位滑块试算月费。实际订阅不会改变。\nOpen invoices|查看待付发票\nView trials|查看试用客户\nGallery|展廊\n3D Studio|三维转台\nPoster Lab|海报工坊\nDrag to rotate|拖动旋转\nDrag to compose|拖动作品调整构图\nAuto rotate|自动旋转\nPause rotation|暂停旋转\nReset view|重置视角\nScale|缩放\nLight direction|光照方位\nMake a poster|制作海报\n3D view|使用三维视角\nPrint this view|用此视角制作海报\nSignature|署名\nRecenter|还原构图\nCover|封面\nCrop|特写\nOrbit|轨道\nIvory|象牙白\nInk|墨黑\nTint|浅色\nPaper|纸色\nExport PNG|导出 PNG\n3D unavailable. Using studio renders.|当前浏览器不支持实时三维，已使用原始渲染图。\nDaylight study|光影预演\nTap to toggle, drag to dim|轻点开关灯，上下拖动调亮度\nReturn to room|返回客厅\nTime of day|预演时间\nPlay a day|播放全天\nPreview using your saved scenes|按已保存的场景预演\nPause|暂停\nNight light|夜灯\nRelax|休憩\nReading|阅读\nFull|全亮\nSavings split|储蓄分配比例\nAfter one goal is funded, its share moves to the other.|一个目标存满后，剩余资金自动分配给另一个目标。\nScenario|情景试算\nReported|原始合计\nCumulative change|累计变化\nToggle a driver to isolate its effect.|点选下方因素，查看它对合计的影响。\nReset|重置\n\nRunning net|累计净收支\nBilling cycle|账期\nNext 31 days|未来 31 天\nScheduled renewals|预计续费\nNext event|下个节点\nCustomer|客户\nLocal simulation|本地模拟\nReopen invoice|撤销收款\nRecord payment|模拟收款\n12 months|全年费用\nSpending days|消费日历\nSpending pace|支出进度\nActual spending|累计支出\nEven pace|匀速预算\nDaily limit for 5 days|剩余五天 · 每日可用\nProofs|留样\nKeep view|保存此版\nRestore proof|恢复此版\nRemove proof|移除留样\nUsage simulation|用电模拟\nDaily average|七日均值\nReduce by|节电目标\nAfter reduction|模拟用电量\n"
 ).split('\n').filter(Boolean).map(line=>line.split('|')))
 const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 function translate(s){

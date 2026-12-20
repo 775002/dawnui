@@ -18,6 +18,10 @@ const CATALOG = (() => {
   ];
 
   const TYPE = {
+    // 08 Tactile
+    '14': `lists sliders inputs buttons buttons lists sliders inputs buttons loaders toggles buttons
+           menus buttons sliders buttons buttons text text text text lists status inputs
+           charts inputs inputs inputs inputs toggles toggles menus menus status loaders menus`,
     '12': 'lists',
     '13': 'models models',
     // 01 Elastic
@@ -54,6 +58,7 @@ const CATALOG = (() => {
 
   /* What each set is, in a line (from the set notes). */
   const ABOUT = {
+    '14': ['Tear a ticket, fan out color swatches and flick a ruler to set letter spacing.', '撕开票根，展开扇形色卡，拨动滚尺调整字距。'],
     '10': ['Explore depth, height and breadth through stacks, lifts and stretches.', '用叠层、提拉和拉伸，感受深度、高度与广度。'],
     '04': ['Springy loops: toggles, tab bars, dials and loaders with a little overshoot.', '带回弹的循环动效：开关、标签栏、旋钮与加载动画。'],
     '05': ['Timed micro-interactions: loaders, reactions, toggles, status and text.', '按节奏循环的微交互：加载、点赞、开关、状态与文字。'],

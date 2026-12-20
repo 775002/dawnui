@@ -232,9 +232,20 @@ html[lang=en] #tab-day{letter-spacing:-.08px}
 .medForecast .chart{height:145px}
 .forecastDrivers{display:flex;gap:4px;margin-top:6px}
 .forecastDrivers .chip{flex:1;justify-content:space-between;font-size:7.4px}
-.clusterPlot{width:100%;height:86%;margin-top:7px;position:relative;min-height:140px}
-.clusterPlot button{position:absolute;color:#181818;display:grid;place-items:center;line-height:1.1;border-radius:100%;aspect-ratio:1;}
-.clusterPlot small{color:inherit;font-size:7px}
+.clusterCard{display:flex;flex-direction:column}
+.clusterPlot{position:relative;container-type:size;flex:1;min-height:0;margin-top:8px}
+.clusterPlot button{
+  /* Fit the 240 × 134 composition on both axes, including each bubble's radius. */
+  --unit:min(calc(100cqw / 240),calc(100cqh / 134));
+  --size:calc(var(--d) * var(--unit));
+  position:absolute;left:calc(50% + var(--x) * var(--unit));top:calc(50% + var(--y) * var(--unit));
+  translate:-50% -50%;width:var(--size);height:var(--size);border-radius:50%;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:clamp(11px,calc(var(--size) * .24),30px);font-weight:600;line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+.clusterPlot button small{color:inherit;font-size:clamp(8px,calc(9 * var(--unit)),14px);font-weight:500;white-space:nowrap;line-height:1.1}
+.clusterPlot button:is(:hover,:focus-visible){outline:1px solid currentColor;outline-offset:-3px}
 .chatBox{flex:1.5}
 .chatBox .medForm{background:#242424;margin-top:auto}.chatBox .medForm input{color:#fff}
 .chatBubble{align-self:end;margin:12px 0 6px;border-radius:12px 12px 2px 12px;background:#e65f3d;color:#fff;padding:9px 11px;max-width:82%;line-height:1.45}
@@ -258,6 +269,8 @@ html:not(.proof) .medHero h1{font-size:27px}
 html:not(.proof) .medStats{grid-template-columns:repeat(2,1fr)}
 html:not(.proof) .medStats>.card:last-child{grid-column:1/-1;height:114px}
 html:not(.proof) .medBottom{flex-direction:column}
+html:not(.proof) .medBottom .clusterCard{flex:none}
+html:not(.proof) .clusterPlot{flex:none;aspect-ratio:240/134;max-height:240px}
 html:not(.proof) .medRight>.card,html:not(.proof) .medOverview .shade,html:not(.proof) .aiSummary{min-height:220px}
 html:not(.proof) .medRight>.flow{min-height:175px}
 html:not(.proof) .medMetric{padding:5px}
@@ -495,6 +508,195 @@ html:not(.proof) .aDrawer{width:min(420px,calc(100vw - 12px));max-height:calc(10
 .traceScreen.paired svg{display:block;width:100%}
 .traceReadings em{display:block;color:#16776e;font:500 14px/1.6 system-ui}
 @media(max-width:720px){.traceLayout article>.between{flex-wrap:wrap;gap:8px}.traceLayout .traceReadings b{font-size:17px}.compareRef select{min-height:35px;margin:0}.traceLayout .traceScreen{margin:0 -9px}.traceScreen.paired{padding:15px 2px 30px}.workSplit .sourceNote{padding:14px 16px}}
+
+/* Atlas · day, focus and agent studies */
+.workSplit .aCard{border:1px solid #ffffffb8;box-shadow:0 3px 10px #39375504}
+.workSplit .aCard+article{background:#fffc}
+.workSplit .workItem{background:#fff9;transition:box-shadow .22s,background .22s}
+.workSplit .workItem[aria-pressed=true]{background:#fff;box-shadow:0 4px 18px #20132d09,inset 0 0 0 1px #211f2d20}
+.workItem[aria-pressed=true]>span{background:#26272a;color:white}
+.dayRibbon{margin:28px 20px 26px 8px;position:relative;height:100px;background:repeating-linear-gradient(to right,#26223613 0 1px,transparent 1px 2.77778%) bottom/100% 12px no-repeat,linear-gradient(transparent 68%,#13162021 68% 69%,transparent 69%)}
+.dayRibbon>div{display:flex;justify-content:space-between;font:11px ui-monospace,monospace;color:#696877}
+.dayRibbon button{position:absolute;top:28px;transform:translateX(-50%);padding:6px 8px;border-radius:9px;background:color-mix(in srgb,var(--tone) 18%,white);font:500 12px ui-monospace,monospace}
+.dayRibbon button:after{content:'';position:absolute;left:50%;top:36px;width:9px;height:9px;border-radius:50%;background:var(--tone);transform:translateX(-50%)}
+.dayRibbon button:is(:hover,[aria-pressed=true]){background:#18191b;color:white}
+.calendar .workItem[aria-pressed=true]{background:#fff}
+.meetingStamp{background:radial-gradient(ellipse at 94% 100%,color-mix(in srgb,var(--tone) 45%,white),transparent 85%),#f6f7f8;border-radius:20px;padding:23px;position:relative;overflow:hidden}
+.meetingStamp:after{content:'';position:absolute;inset:15% 0 0 48%;background:repeating-radial-gradient(circle at 90% 110%,transparent 0 7px,#fff9 8px 9px);mask-image:linear-gradient(90deg,transparent,#000)}
+.meetingStamp strong{margin-bottom:0;font-variant-numeric:tabular-nums}
+.progressRail{display:flex;gap:5px;margin:16px 0 30px}
+.progressRail i{flex:1;height:9px;background:#19163110;border-radius:6px}
+.progressRail .filled{background:#26b987}
+.taskStamp{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+.taskStamp>span:first-child{font:500 38px/1 ui-monospace,monospace;letter-spacing:-.08em;color:#1e2026}
+.priorities textarea{line-height:29px;background:repeating-linear-gradient(#fff 0 28px,#e8e8eb 28px 29px) 0 11px;min-height:145px}
+.workSplit .aCard textarea:focus{outline:2px solid #7968ce66}
+.voicePrint{display:block;width:100%;max-height:150px;opacity:.85}
+@media(min-width:721px){.workSplit.workforce{grid-template-columns: .8fr 1.2fr}.workforce article+article{background:linear-gradient(145deg,#fff,#f6f5fc)}.workSplit.calendar{grid-template-columns:1fr 1.13fr}}
+@media(prefers-reduced-motion:no-preference){
+ .workSplit article+article,.focusWork .decision,.focusWork .response{animation:atlasOpen .32s cubic-bezier(.2,.75,.28,1) both}
+ .voicePrint path{stroke-dasharray:660;animation:agentInk .9s ease-out both}
+ .progressRail i{animation:railFill .36s both;transform-origin:left}
+ @keyframes railFill{from{transform:scaleX(.3)}}
+ @keyframes atlasOpen{from{opacity:0;transform:translateY(8px)}}
+ @keyframes agentInk{from{stroke-dashoffset:660}}
+}
+.officeReport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:32px 0}
+.officeReport button{position:relative;text-align:center;border-radius:18px;padding:12px 0;align-self:start}
+.officeReport button:hover{background:#00000005}
+.officeReport svg{width:100%;max-width:100px;display:block;margin:0 auto}
+.officeReport b{position:absolute;inset:12px 0 auto;display:grid;place-items:center;margin:auto;width:100%;max-width:100px;aspect-ratio:1;font-size:14px;font-weight:540}
+.officeReport span{font-size:12px;display:block;margin-top:12px}
+.aDrawer .amountRow{position:relative;padding:13px 0;border:none}
+.aDrawer .amountRow:after{content:'';position:absolute;inset:auto 0 0;height:5px;border-radius:5px;background:linear-gradient(to right,var(--color) var(--fill),#eaeaea var(--fill));transform-origin:left}
+@media(prefers-reduced-motion:no-preference){.aDrawer .amountRow:after{animation:railFill .48s .16s both}.officeReport circle+circle{animation:officeSweep .6s both}@keyframes officeSweep{from{stroke-dasharray:0 100}}}
+
+/* Workspace chapters use the header for context rather than repeating the home greeting. */
+.atlasBoard:has(.subhead){background:#f4f5f7}
+.atlasBoard .subhead{align-items:center;height:52px}
+.subhead .focusTitle{padding:0;gap:12px}
+.subhead .focusTitle h2{font-size:26px;letter-spacing:-.045em}
+.focusWork{height:auto;overflow:auto;scrollbar-width:thin;scrollbar-color:#ddd transparent}
+.focusWork .aCard,.focusWork .workSplit .aCard{background:#fff;border:1px solid #191a200b;border-radius:19px;box-shadow:0 3px 12px #29253c03}
+.focusWork button:focus-visible,.aAsk button:focus-visible{outline:2px solid #8065cf;outline-offset:-2px}
+.focusWork .pill{transition:background .18s,translate .18s}
+.focusWork .pill:hover{translate:0 -2px}
+.agentStudio{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;flex:1;min-height:0}
+.agentTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.agentTabs button{position:relative;overflow:hidden;isolation:isolate;text-align:left;background:white;border:1px solid #17191f0c;padding:17px 21px;border-radius:19px;transition:background .22s}
+.agentTabs button:after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse 105% 160% at 112% 126%,transparent 0 6px,var(--accent) 7px 8px);mask-image:linear-gradient(110deg,transparent 42%,#000 108%);opacity:.26}
+.agentTabs button[aria-pressed=true]{background:linear-gradient(125deg,white,color-mix(in srgb,var(--accent) 19%,white));border-color:color-mix(in srgb,var(--accent) 38%,white)}
+.agentTabs button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.agentTabs .row b{font-size:16px;font-weight:530}.agentTabs small{color:#5f6268;font-size:12px}
+.agentCounter{display:block;font-size:34px;font-weight:500;letter-spacing:-.045em;margin:16px 0 2px}
+.agentStudio article{padding:24px;overflow:auto}
+.agentStudio article>.between h2{font-size:21px;letter-spacing:-.03em}
+.agentStudio article>.between small{color:#74747d;font-size:12px}
+.leadBoard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.leadBoard>div{background:#f6f6f8;border-radius:14px;padding:12px;min-height:315px}
+.leadBoard header,.leadBoard button{display:flex;align-items:center;text-align:left;gap:9px;font-size:13px}
+.leadBoard header{margin-bottom:14px;font-weight:540}
+.leadBoard header b,.leadBoard button span{margin-left:auto;color:#888;font-weight:450}
+.leadBoard header i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.leadBoard button{padding:12px 10px;width:100%;background:#fff;border-radius:11px;box-shadow:0 1px 4px #1718280a;margin-top:8px}
+.leadBoard button:hover{box-shadow:0 3px 8px #291f3320}
+.leadBoard button i{font:600 13px system-ui;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,white);color:var(--accent)}
+.budgetStudio{display:flex;align-items:center;gap:8%;padding:34px}
+.expenseOrbit{width:33%;aspect-ratio:1;position:relative;border-radius:50%;background:conic-gradient(#8362ce 49.6%,white 49.6% 50%,#f0a959 50% 80.25%,white 80.25% 80.65%,#72c6a5 80.65% 99.6%,white 99.6%)}
+.expenseOrbit>div{position:absolute;inset:14%;display:grid;place-content:center;text-align:center;border-radius:50%;background:white}
+.expenseOrbit b{font-size:34px;font-weight:520;letter-spacing:-.05em}
+.financeSheet{flex:1;font-size:15px}.financeSheet .costLine,.financeSheet>.between{padding:16px 0;border-bottom:1px solid #eee}
+.financeSheet .pill,.passFoot .pill{padding:12px 16px;margin:22px 8px 0 0;font-size:13px}
+.drafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.drafts b{display:block;font-size:15px;font-weight:510;margin:14px 0 9px}
+.drafts textarea{border-radius:12px;border:1px solid #0001;background:#fafafa;padding:13px;font:14px/1.65 inherit;font-family:inherit;font-size:14px;line-height:1.65;width:100%;height:108px;resize:vertical}
+.posterArt{position:relative;isolation:isolate;overflow:hidden;border-radius:13px;aspect-ratio:1.6;background:#6439bd;color:white}
+.posterArt span{position:absolute;bottom:-.16em;left:.04em;font-size:104px;line-height:1.2;font-weight:600;letter-spacing:-.09em}
+.posterArt i{position:absolute;inset:-30% -30% -20% 20%;background:repeating-radial-gradient(ellipse at center,#dfd2ff 0 3px,transparent 4px 11px);transform:rotate(-41deg) scaleX(.61);z-index:-1}
+.drafts label:nth-child(2) .posterArt{background:#f86332;color:#281809}
+.drafts label:nth-child(2) i{background:repeating-conic-gradient(#ffbc69 0deg 5deg,transparent 5deg 10deg);transform:rotate(12deg)}
+.drafts label:last-child .posterArt{background:#10473d;color:#eef9b7}
+.drafts label:last-child i{background:repeating-linear-gradient(110deg,#8ae195 0 8px,transparent 8px 20px);border-radius:50%;transform:rotate(32deg)}
+/* Brief, activity, profile */
+.workSplit.digest{grid-template-rows:auto minmax(0,1fr);grid-template-columns:1fr 1fr}
+.briefCover{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:30px;padding:30px;border-radius:21px;background:radial-gradient(ellipse at 29% 135%,#ffd3ac,transparent 58%),linear-gradient(135deg,#fff9f1,#e7e3fa)}
+.briefCover h2{font-weight:510;font-size:33px;letter-spacing:-.05em;margin:18px 0}
+.briefCover .between{font-size:12px}.briefCover .meters{width:45%}.briefCover .meters button{background:#fffd;padding:22px 14px}
+.workSplit.inbox,.workSplit.prefs,.workSplit.assign{display:flex;flex-direction:column;max-width:780px;width:100%;margin:0 auto;gap:14px;flex:none}
+.workSplit.inbox .feedRow{border-radius:0;border-bottom:1px solid #eee;margin-top:0;padding:17px 5px}
+.workSplit.inbox .feedRow:hover{background:#f8f7fc}
+.inbox nav{text-align:center}
+.workSplit.prefs .officeReport{margin:10px 0}
+.workSplit.prefs article+article{order:-1}
+.workSplit.prefs .pill{margin:0 9px 0 0}
+.workSplit.prefs p{font-size:14px;margin:8px 0 12px}
+.workSplit.prefs .aCard,.workSplit.assign .aCard{padding:20px 26px}
+.workSplit.assign article:first-child{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;background:linear-gradient(120deg,#e9edfa,#fff)}
+.assign article:first-child strong{grid-area:2/1;font-size:31px;margin:0}
+.assign article:first-child h3{margin:0}.assign .sourceNote{margin:0}
+.identity{display:grid;place-items:center;flex:1}
+.pass{width:min(410px,96%);border-radius:25px;background:radial-gradient(ellipse at 20% 5%,#f7d4ba,transparent 40%),linear-gradient(160deg,#edeaf7 10%,#fafaff 55%,white 55%);box-shadow:0 14px 65px #29164614;padding:27px;text-align:center}
+.pass h2{font-size:26px;font-weight:520}.pass p{font-size:14px;color:#777;line-height:1.6}
+.portrait{display:grid;place-items:center;background:linear-gradient(145deg,#69628a,#272337);color:white;font-size:60px;width:122px;height:122px;border-radius:50%;border:6px solid #ffffffbb;margin:46px auto 24px}
+.passFoot{margin-top:26px;border-top:1px dashed #aaa}
+/* Calendar strip, task focus and metric reports */
+.workSplit.calendar,.workSplit.priorities,.workSplit.metric{display:flex;flex-direction:column;gap:15px}
+.workSplit.calendar>article,.workSplit.priorities>article,.workSplit.metric>article{flex:none;overflow:visible;padding:21px 25px}
+.calendar article:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.calendar article:first-child h2,.calendar .dayRibbon{grid-column:1/-1}
+.calendar .dayRibbon{margin:10px 24px 5px}
+.calendar .workItem,.priorities .workItem{margin:0;background:#f6f6f8;border-radius:12px;padding:15px 12px;gap:9px}
+.calendar .workItem[aria-pressed=true],.priorities .workItem[aria-pressed=true]{background:#ede9ff;box-shadow:inset 0 0 0 1px #cfc3fe}
+.calendar article+article{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;align-items:center}
+.calendar .meetingStamp{grid-row:1/4;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.calendar article+article p,.calendar article+article label,.calendar article+article h3{margin:0}
+.calendar article+article .pill{margin:0;justify-self:start}
+.calendar article+article textarea{margin:8px 0 0}
+.calendar article+article h3{display:none}
+.workSplit.priorities>article:first-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}
+.priorities article:first-child .between,.progressRail{grid-column:1/-1}
+.priorities .progressRail{margin:0 0 7px}
+.priorities .workItem{display:block;position:relative}
+.priorities .workItem>span{margin-bottom:9px}
+.priorities .workItem>svg{position:absolute;top:18px;right:14px}
+.priorities .workItem b{font-size:14px}
+.priorities .workItem small{font-size:11px}
+.priorities article+article{position:relative}
+.priorities article+article .taskStamp{float:right;gap:16px;margin:0}
+.priorities article+article .taskStamp>span:first-child{display:none}
+.priorities article+article p{margin:6px 0 14px;font-size:14px}
+.taskSteps{display:flex;flex-wrap:wrap;gap:8px}
+.taskSteps button{padding:10px 15px;background:#f6f6f8;border-radius:10px;display:flex;gap:9px;align-items:center;font-size:13px}
+.taskSteps i{width:19px;height:19px;border:1px solid #ddd;border-radius:6px;background:white;font-style:normal}
+.taskSteps button[aria-pressed=true] i{background:#318565;color:white;border-color:transparent}
+.priorities article+article label{margin-top:16px}
+.priorities article+article textarea{min-height:88px;margin-bottom:6px}
+.priorities article+article>small:last-of-type{display:inline-block;margin-top:14px}
+.priorities article+article .pill.solid{float:right}
+.workSplit.metric article:first-child{position:relative}
+.workSplit.metric article:first-child .between{justify-content:start}
+.workSplit.metric .sparkDays{margin:0;height:188px}
+.workSplit.metric article:first-child>small{margin-top:14px}
+.workSplit.metric article+article h3{margin:14px 0 0}
+.workSplit.metric .contribution{display:inline-flex;width:24%;gap:10px;padding:12px 16px;margin-right:1%;border:0;border-radius:10px;background:#f6f7f9;font-size:13px}
+.workSplit.metric article+article strong{font-size:33px;margin-bottom:8px}
+.workSplit.metric article+article p{margin:7px 0}
+.workSplit.metric .months{height:94px}
+@media(prefers-reduced-motion:no-preference){
+ .focusWork .agentStudio article,.briefCover,.workSplit.inbox,.identity .pass,.calendar article+article,.taskSteps{animation:atlasOpen .28s ease-out both}
+ .posterArt i{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+ .drafts label:focus-within .posterArt i{transform:rotate(0deg) scale(1.18)}
+ .expenseOrbit{animation:orbitArrive .55s ease-out}
+ @keyframes orbitArrive{from{rotate:-15deg;opacity:.35}}
+}
+@media(max-width:720px){
+ .atlasBoard .subhead{height:auto;align-items:start}
+ .subhead .focusTitle h2{font-size:21px}
+ .focusWork{overflow:visible}
+ .agentStudio{display:block}.agentStudio article{margin-top:10px}
+ .agentTabs{gap:5px}.agentTabs button{padding:10px 6px}
+ .agentTabs .row{gap:5px;flex-wrap:wrap}.agentTabs .row b{font-size:12px}
+ .agentTabs .row .aBlob{width:20px;height:20px}.agentTabs small{font-size:10px}
+ .agentCounter{font-size:18px;letter-spacing:-.04em;margin-top:9px}
+ .leadBoard{grid-template-columns:1fr 1fr;gap:6px}.leadBoard>div{padding:6px;min-height:0}
+ .leadBoard button{font-size:11px;padding:8px 4px;gap:4px;flex-wrap:wrap}
+ .leadBoard button i{width:18px;height:18px}.leadBoard header{font-size:11px;gap:4px}
+ .agentStudio article>.between{gap:8px;flex-wrap:wrap}
+ .budgetStudio,.briefCover{display:block;padding:16px}
+ .expenseOrbit{width:170px;margin:auto}.expenseOrbit b{font-size:23px}
+ .drafts,.workSplit.digest,.calendar article:first-child,.calendar article+article,.workSplit.priorities>article:first-child{display:block}
+ .drafts label{display:block;margin:18px 0}.briefCover .meters{width:100%;margin-top:18px}.briefCover .meters button{padding:9px 6px;font-size:11px}
+ .briefCover h2{font-size:24px}.digest article{margin-top:12px}
+ .calendar .dayRibbon{margin:22px 14px 12px}
+ .calendar .workItem,.priorities .workItem{display:flex;margin:7px 0}
+ .priorities .workItem>span{margin:0}.priorities .workItem svg{display:none}
+ .calendar article+article .pill,.calendar article+article p{margin:8px 5px 8px 0}
+ .calendar article+article label{margin-top:12px}
+ .workSplit.metric .contribution{width:49%;padding:10px 6px;margin-bottom:5px;font-size:11px}
+ .workSplit.assign article:first-child{grid-template-columns:86px 1fr}
+ .workSplit.priorities article+article .pill.solid{float:none}
+ .workSplit .taskSteps button{padding:8px 10px}.workSplit .taskSteps{gap:5px}
+}
  .hub,.caption,.demoActions{display:none!important}
 @media(min-width:721px){.mat{height:100vh;max-width:none;aspect-ratio:auto;margin:0}.reference{width:1086px;height:760.2px}.board,.atlasBoard{inset:0;border:0;box-shadow:none;border-radius:0}}
 @media(max-width:720px){.medChart .chartTools,.medForecast .between{flex-wrap:wrap;gap:6px}}
@@ -1248,10 +1450,25 @@ function forecast(){
  let A='M0 91 C19 89 43 81 64 84 S102 87 123 82 S164 78 190 81 S239 72 264 75 S289 74 320 75';let now=M.opts.Forecast||'Admissions';let shift=now==='Admissions'?0:now==='ICU load'?-12:13;
  return '<svg class="chart" viewBox="0 0 700 143" aria-label="Synthetic '+esc(now)+' forecast"><rect x="320" y="7" width="377" height="122" rx="13" fill="#fcf1ec"/><path d="'+A+'" fill="none" stroke="#161616" stroke-width="1.6"/><g transform="translate(0,'+shift+')"><path d="M320 75 C370 68 427 40 480 34 S558 57 700 62L700 95 C563 88 543 64 480 58 S370 72 320 78Z" fill="#f8dcd2"/><path d="M320 75 C425 59 430 51 480 46 S555 64 700 74" fill="none" stroke="#ea6343" stroke-dasharray="3 4" stroke-width="1.8"/><circle cx="480" cy="49" r="4.5" fill="#fff" stroke="#ec6444" stroke-width="1.7"/><rect x="441" y="22" rx="9" width="79" height="17" fill="#e86140"/><text x="480" y="30.5" text-anchor="middle" font-size="8" fill="#fff">'+(shift===0?'62 admissions · Wed':shift<0?'81% peak · Wed':'49 visits · Wed')+'</text></g><path d="M320 15v115" stroke="#777" stroke-dasharray="2 3"/><circle cx="320" cy="75" r="3.3" fill="#131616"/><rect x="303" y="1" width="35" height="18" rx="9" fill="#131616"/><text x="320" y="10" text-anchor="middle" fill="#fff" font-size="8">Today</text>'+Array.from({length:14},(_,i)=>'<text x="'+(4+i*52)+'" y="138" text-anchor="start" font-size="6.7" fill="#868686">'+(i===6?'Today':'Nov '+(16+i))+'</text>').join('')+'</svg>';
 }
+function patientClusters(){
+ const [,labels,values]=breakdowns.cluster
+ const total=values.reduce((sum,value)=>sum+value,0).toLocaleString('en-US')
+ const largest=Math.max(...values)
+ // Center offsets and palette. Circle area represents the number of records.
+ const layout={
+  Cardiac:[-74,-4,'#ef8769'], Diabetes:[10,-27,'#121615'], Respiratory:[87,-33,'#f2c2b4'],
+  Neuro:[-26,46,'#fae5da'], Renal:[91,33,'#e2e5e4'], Other:[33,40,'#eeeae6']
+ }
+ const bubbles=labels.map((label,i)=>{
+  const [x,y,bg]=layout[label],count=values[i],diameter=90*Math.sqrt(count/largest)
+  return `<button type="button" data-act="cluster" data-val="${label} ${count}" style="--x:${x};--y:${y};--d:${diameter};background:${bg};color:${label==='Diabetes'?'#fff':'#211a18'}">${count}<small>${label}</small></button>`
+ }).join('')
+ return `<article class="card clusterCard"><h2>Patient Clusters</h2><small>${total} synthetic records by category</small><div class="clusterPlot">${bubbles}</div></article>`
+}
 function insights(){
  let asked=M.ask||'Show the synthetic readmission demo';
  let reply=M.askReply||'Three fictional sample records appear in the demo queue. Values are illustrative only.';
- return '<div class="medGrid medInsight"><div class="medLeft animate-in">'+mh('Insights that think ahead.','4 new patterns found today.','Ask DawnUI','ask-med')+'<article class="card medForecast medChart"><div class="chartTools"><div><h2>7-Day Forecast '+chip('Demo model v3.2')+'</h2>'+kpi('+22%','expected admission change<br>sample peak on Wednesday')+'</div><div>'+options('Forecast',['Admissions','ICU load','ER visits'])+'<div class="legend">━ Actual　<span style="color:#e35f40">┅ Forecast</span>　Confidence</div></div></div>'+forecast()+'<div class="forecastDrivers">'+['Seasonal trend|+12%','Air quality demo|+6%','Public holiday|+4%','Planned discharges|−5%'].map(x=>chip(x.split('|')[0]+' <b>'+x.split('|')[1]+'</b>')).join('')+'</div></article><div class="medBottom"><article class="card"><div class="between" style="margin-bottom:13px"><h2>Top Insights</h2>'+chip('● 4 new','coral')+'</div>'+addList([{label:'Sample readmission trend',sub:'Fictional numbers for the replica only.',icon:'wave',color:'coral',tail:'92%'},{label:'Synthetic adherence trend',sub:'Demonstration data only.',icon:'shield',color:'yellow',tail:'87%'},{label:'Sample unit capacity',sub:'Example change by Friday.',icon:'bed',color:'mint',tail:'81%'}])+'</article><article class="card"><h2>Patient Clusters</h2><small>1,248 synthetic records by category</small><div class="clusterPlot">'+[[412,'Cardiac',0,30,47,'#ef8769'],[318,'Diabetes',47,22,34,'#121615'],[210,'Respiratory',44,72,25,'#f2c2b4'],[74,'Neuro',86,31,14,'#f9e5da'],[96,'Renal',79,76,18,'#f9f9f9']].map(([a,l,x,y,w,c])=>'<button data-act="cluster" data-val="'+l+' '+a+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;background:'+c+';color:'+(a===318||a===412?'#fff':'#1b1715')+'">'+a+'<small>'+l+'</small></button>').join('')+'</div></article></div></div><div class="medRight animate-in"><article class="card shade chatBox">'+sh('✦　Ask DawnUI',rb('chat','Start a new local conversation','chat-clear'))+'<div class="chatBubble"'+(M.ask&&!M.askPreset?' data-user-text':'')+'>'+esc(asked)+'</div><div class="perm">DawnUI demo · local data</div><div class="chatReply">'+esc(reply)+[68,52,41].map((v,i)=>'<div class="between" style="padding-top:6px"><small>'+patient(i)+'</small><span style="width:53%" class="bar"><i style="width:'+v+'%"></i></span><small>'+v+'%</small></div>').join('')+'</div><div class="spread"></div><div class="row" style="margin-bottom:8px">'+['Sample trend','Show risk factors','Clear'].map(t=>'<button class="chip" data-act="suggest" data-val="'+t+'">'+t+'</button>').join('')+'</div>'+medForm('Ask about the demo…')+'</article><article class="card"><div class="between"><h2>Recommended Actions</h2>'+chip(M.actions.size+' of 5 done')+'</div><div class="actionBar"></div>'+checkList('action-list',[['Review demo ECG flags','Synthetic sample','High'],['Review trend example','Fictional data','Medium'],['Schedule sample follow-up','Demo task','High'],['Update sample notes','Local only','Low'],['Archive example','No real action','Low']],M.actions)+'</article></div></div>';
+ return '<div class="medGrid medInsight"><div class="medLeft animate-in">'+mh('Insights that think ahead.','4 new patterns found today.','Ask DawnUI','ask-med')+'<article class="card medForecast medChart"><div class="chartTools"><div><h2>7-Day Forecast '+chip('Demo model v3.2')+'</h2>'+kpi('+22%','expected admission change<br>sample peak on Wednesday')+'</div><div>'+options('Forecast',['Admissions','ICU load','ER visits'])+'<div class="legend">━ Actual　<span style="color:#e35f40">┅ Forecast</span>　Confidence</div></div></div>'+forecast()+'<div class="forecastDrivers">'+['Seasonal trend|+12%','Air quality demo|+6%','Public holiday|+4%','Planned discharges|−5%'].map(x=>chip(x.split('|')[0]+' <b>'+x.split('|')[1]+'</b>')).join('')+'</div></article><div class="medBottom"><article class="card"><div class="between" style="margin-bottom:13px"><h2>Top Insights</h2>'+chip('● 4 new','coral')+'</div>'+addList([{label:'Sample readmission trend',sub:'Fictional numbers for the replica only.',icon:'wave',color:'coral',tail:'92%'},{label:'Synthetic adherence trend',sub:'Demonstration data only.',icon:'shield',color:'yellow',tail:'87%'},{label:'Sample unit capacity',sub:'Example change by Friday.',icon:'bed',color:'mint',tail:'81%'}])+'</article>'+patientClusters()+'</div></div><div class="medRight animate-in"><article class="card shade chatBox">'+sh('✦　Ask DawnUI',rb('chat','Start a new local conversation','chat-clear'))+'<div class="chatBubble"'+(M.ask&&!M.askPreset?' data-user-text':'')+'>'+esc(asked)+'</div><div class="perm">DawnUI demo · local data</div><div class="chatReply">'+esc(reply)+[68,52,41].map((v,i)=>'<div class="between" style="padding-top:6px"><small>'+patient(i)+'</small><span style="width:53%" class="bar"><i style="width:'+v+'%"></i></span><small>'+v+'%</small></div>').join('')+'</div><div class="spread"></div><div class="row" style="margin-bottom:8px">'+['Sample trend','Show risk factors','Clear'].map(t=>'<button class="chip" data-act="suggest" data-val="'+t+'">'+t+'</button>').join('')+'</div>'+medForm('Ask about the demo…')+'</article><article class="card"><div class="between"><h2>Recommended Actions</h2>'+chip(M.actions.size+' of 5 done')+'</div><div class="actionBar"></div>'+checkList('action-list',[['Review demo ECG flags','Synthetic sample','High'],['Review trend example','Fictional data','Medium'],['Schedule sample follow-up','Demo task','High'],['Update sample notes','Local only','Low'],['Archive example','No real action','Low']],M.actions)+'</article></div></div>';
 }
 function stackedReport(){
  const rect=[52,71,22,44,31,80,48,35,75,41,121,31], lab=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];let a=M.opts['Report view'];let out='<svg class="chart" viewBox="0 0 700 153" aria-label="Synthetic report trends"><defs><pattern id="reportHatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" stroke="#e1dfde" stroke-width="1"/></pattern><linearGradient id="reportBar" x2="0" y2="100%"><stop stop-color="#ed825f"/><stop offset="1" stop-color="#f8d3c6"/></linearGradient></defs>';
@@ -1426,7 +1643,7 @@ function approvalCard(){
 function drawDrawer(){
  if(!A.drawer)return '';
  const k=approval[A.request];if(!k)return '';
- return '<div class="aVeil" data-act="drawer-close"><aside class="aDrawer" role="dialog" aria-modal="true" aria-label="'+k.title+'"><div class="cap"><div>'+chip('● Needs approval','lilac')+'　<small>'+(A.request+1)+' of 3</small></div>'+rb('close','Close approval review','drawer-close')+'</div><div class="row">'+blob('wallet',k.kind)+'<div><h2>'+k.title+'</h2><small><span>'+k.src+'</span> · <span>'+due[A.request]+'</span></small></div></div><div class="aAmount between"><div><small>Total amount</small><div class="num">'+k.amount+'</div></div><div style="text-align:right">'+chip('● '+k.low,'mint')+'<br><small>'+k.cost+'</small></div></div><div class="aExplain"><div class="between"><b>'+icon('ai')+'　Why DawnUI recommends it</b><span style="color:#6943bb">'+k.delta.split(' · ').at(-1)+'</span></div>'+k.reasons.map(t=>'<div style="margin-top:9px;color:#41473d">✓　'+t+'</div>').join('')+'</div><div><h3>Breakdown</h3>'+k.breakdown.map(([x,y])=>'<div class="between amountRow"><span>'+x+'</span><strong>'+y+'</strong></div>').join('')+'</div>'+pill(icon('document')+'　'+k.files,'budget-file','',String(A.request))+'<footer>'+pill('Ask DawnUI','drawer-ask')+pill('Approve request','confirm-approve','solid')+'</footer></aside></div>';
+ return '<div class="aVeil" data-act="drawer-close"><aside class="aDrawer" role="dialog" aria-modal="true" aria-label="'+k.title+'"><div class="cap"><div>'+chip('● Needs approval','lilac')+'　<small>'+(A.request+1)+' of 3</small></div>'+rb('close','Close approval review','drawer-close')+'</div><div class="row">'+blob('wallet',k.kind)+'<div><h2>'+k.title+'</h2><small><span>'+k.src+'</span> · <span>'+due[A.request]+'</span></small></div></div><div class="aAmount between"><div><small>Total amount</small><div class="num">'+k.amount+'</div></div><div style="text-align:right">'+chip('● '+k.low,'mint')+'<br><small>'+k.cost+'</small></div></div><div class="aExplain"><div class="between"><b>'+icon('ai')+'　Why DawnUI recommends it</b><span style="color:#6943bb">'+k.delta.split(' · ').at(-1)+'</span></div>'+k.reasons.map(t=>'<div style="margin-top:9px;color:#41473d">✓　'+t+'</div>').join('')+'</div><div><h3>Breakdown</h3>'+k.breakdown.map(([x,y],j)=>'<div class="between amountRow" style="--fill:'+100*Number(y.replace(/[$,]/g,''))/Number(k.amount.replace(/[$,]/g,''))+'%;--color:'+['#aa92ea','#eca274','#67c9a2'][j]+'"><span>'+x+'</span><strong>'+y+'</strong></div>').join('')+'</div>'+pill(icon('document')+'　'+k.files,'budget-file','',String(A.request))+'<footer>'+pill('Ask DawnUI','drawer-ask')+pill('Approve request','confirm-approve','solid')+'</footer></aside></div>';
 }
 // Requests are keyed by their original index, independently of the order of decisions.
 const waiting=()=>approval.map((_,n)=>n).filter(n=>!A.signed.has(n))
@@ -1437,7 +1654,41 @@ const due=['12:00','Friday','Next week']
 const officeTrail=[]
 const decisionNotes=new Map()
 let returnTo
-for(const row of `Interface language|界面语言
+for(const row of `Sales pipeline|销售进展
+In conversation|洽谈中
+Proposal|方案阶段
+Followed up|已跟进
+Click to advance a lead|点击推进线索，完成后可重新开始
+Drafts edited|已编辑草稿
+Launch announcement|发布预告
+Product walkthrough|产品演示
+Customer story|客户故事
+Meet the new workspace. Start your morning with one clear next step.|新工作台上线。每天打开晨报，第一件要做的事一目了然。
+From a meeting note to a named owner and a deadline in one step.|把会议笔记变成行动项，同时确定负责人和截止时间。
+See how the team turns a budget request into a decision.|看看团队如何核对上季度开支，决定这季的预算。
+Check the final agreement|核对最终协议
+File the signed copy|归档签字版
+Check the next meeting|确认下次会面时间
+Prepare the follow-up|起草跟进内容
+Check headcount|核对招聘人数
+Review the offer|核对录用条件
+Write a decision note|填写决策备注
+Compare both quotes|对比两份报价
+Review the terms|复核合同条款
+Choose a vendor|确认供应商
+Review meeting notes|核对会议笔记
+Confirm the owner|确认负责人
+My workspace|我的工作台
+Work summary|工作摘要
+Ask about this workspace|询问工作台中的事项
+Recent questions|最近提问
+Today at a glance|今日概览
+Ask another question|继续提问
+Local answers from your demo workspace|仅查询当前工作台的演示记录
+Pending amount|待审批金额
+Morning edition|晨间版
+Queue|处理队列
+Interface language|界面语言
 Approval desk|审批中心
 Request|申请
 Open requests|待审批
@@ -1610,15 +1861,25 @@ function officeFeed(){
  const progress=[[A.signed.size,3,'Approvals','approval-list'],[A.done.size,aTasks.length,'Today’s priorities','priorities'],[attended.size,3,'Daily schedule','calendar']]
  const meters=progress.map(([x,n,label,act])=>`<button data-act="${act}"><b>${x} / ${n}</b><span>${label}</span><i><em style="width:${100*x/n}%"></em></i></button>`).join('')
  const focus=open.length?approval[open[0]].title:meeting>=0?events[meeting].title:'Today’s priorities'
- return `<div class="workSplit digest"><article class="aCard"><h2>${title}</h2>
- ${news?activity+requests+note('ai','purple','Brief ready','07:30','brief')+upcoming:`<p>Two deals closed overnight.</p><div class="meters">${meters}</div><h3>Next action</h3>${note('ai','purple',focus,open.length?'Waiting for your review':meeting>=0?events[meeting].time:'Open tasks',open.length?'approval-list':meeting>=0?'event':'priorities',open.length?open[0]:Math.max(0,meeting))}<h3>Upcoming</h3>${upcoming||'<p>No upcoming meetings</p>'}`}</article>
- <article class="aCard"><h2>${news?'Jump to':'Open tasks'}</h2>${news?note('wallet','purple','All requests','Approvals','approval-list')+note('calendar','gold','Daily schedule','Wednesday, 11 November','calendar')+note('team','green','Team activity','AI team','workforce'):tasks||'<p>All caught up</p>'}
- ${news?'':pill('View all tasks','priorities','solid')}</article></div>`
+ if(news)return `<div class="workSplit inbox"><article class="aCard"><h2>Latest updates</h2>${activity+requests+note('ai','purple','Brief ready','07:30','brief')+upcoming}</article><nav>${pill('Approvals','approval-list')}${pill('Daily schedule','calendar')}${pill('Team activity','workforce')}</nav></div>`
+ const next= open.length?note('ai','purple',focus,'Waiting for your review','approval-list',open[0]):meeting>=0?note('calendar','gold',focus,events[meeting].time,'event',meeting):note('check','green',focus,'Open tasks','priorities')
+ return `<div class="workSplit digest"><div class="briefCover"><div><small>Morning edition</small><h2>Two deals closed overnight.</h2><div class="between"><span>Wednesday, 11 November</span>07:30</div></div><div class="meters">${meters}</div></div>
+ <article class="aCard"><h2>Next action</h2>${next}<h3>Upcoming</h3>${upcoming||'<p>No upcoming meetings</p>'}</article>
+ <article class="aCard"><h2>Open tasks</h2>${tasks||'<p>All caught up</p>'}${pill('View all tasks','priorities','solid')}</article></div>`
+
+}
+function profileView(){
+ return `<div class="identity"><div class="pass"><div class="between">${mark()}<small>DU / 0111</small></div><div class="portrait">D</div><h2>Daniel · demo</h2><p>This page uses local sample records and no account is linked.</p><div class="passFoot">${pill('Workspace settings','settings','solid')}${pill('Today’s priorities','priorities')}</div></div></div>`
 }
 function officePreferences(){
- return `<div class="workSplit"><article class="aCard"><div class="row">${blob('team','purple')}<h2>Daniel · demo</h2></div><p>This page uses local sample records and no account is linked.</p>
+ const rings=[[A.done.size,aTasks.length,'Today’s priorities','priorities','#7653d1'],[attended.size,events.length,'Daily schedule','calendar','#159778'],[A.signed.size,approval.length,'Approvals','approval-list','#e88947']]
+ const report=rings.map(([v,n,text,key,c],i)=>`<button data-act="${key}"><svg viewBox="0 0 84 84" aria-hidden="true">
+ <circle cx="42" cy="42" r="35" fill="none" stroke="${c}" opacity=".12" stroke-width="8"/>
+ <circle cx="42" cy="42" r="35" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" transform="rotate(-90 42 42)" pathLength="100" stroke-dasharray="${100*v/n} 100" opacity="${v?1:0}"/></svg>
+ <b>${v} / ${n}</b><span>${text}</span></button>`).join('')
+ return `<div class="workSplit prefs"><article class="aCard"><div class="row">${blob('team','purple')}<h2>Daniel · demo</h2></div><p>This page uses local sample records and no account is linked.</p>
  <h3>Workspace settings</h3><div class="between preference"><span>Show completed tasks</span><button class="toggle" data-act="show-done" role="switch" aria-label="Show completed tasks" aria-checked="${A.showDone}"></button></div>
- <h3>Interface language</h3>${langControl()}</article><article class="aCard"><h2>Activity</h2><p>All decisions stay in this demo.</p>${pill('Today’s decisions','approval-list','solid') }${pill('View priorities','priorities')}</article></div>`
+ <h3>Interface language</h3>${langControl()}</article><article class="aCard"><h2>Activity</h2><div class="officeReport">${report}</div><p>All decisions stay in this demo.</p>${pill('Today’s decisions','approval-list','solid') }${pill('View priorities','priorities')}</article></div>`
 }
 function renderOfficeChapter(body,html,title){
  body.className='focusWork'
@@ -1764,20 +2025,66 @@ const assignments=new Map()
 const itemNames=['Investor call recap','Design revisions','Follow up with Sara']
 const sections=['assign','approval-list','settings','account','metric','brief','priorities','task-open','event','calendar','workforce','agent','bell']
 const workNames=['Sales','Finance','Marketing']
+// Each agent exposes its current work product. Edits are confined to this demo tab.
+const pipeline=['Forma','Evergreen','Stack','Novo','Terra','Pine','Forma Lab','Iris','Arco','Orbit','Axis','Delta'].map((name,j)=>({name,stage:j%3}))
+const campaignDrafts=['Launch announcement','Product walkthrough','Customer story']
+const campaignText=['Meet the new workspace. Start your morning with one clear next step.','From a meeting note to a named owner and a deadline in one step.','See how the team turns a budget request into a decision.']
+const edits=new Map(),checklists=new Map()
+const teamColors=['#27835a','#7656ce','#e36f37']
+function agentStudio(){
+ const sales=choice===0,finance=choice===1
+ const stages=['New leads','In conversation','Proposal','Followed up']
+ const counts=stages.map((_,j)=>pipeline.filter(x=>x.stage===j).length)
+ const labels=['Sales','Finance','Marketing']
+ const status=[counts[3]+' / 12',A.signed.has(0)?'✓':'$12,400',edits.size+' / 3']
+ const subtitles=['Followed up',pendingLabel(0),'Drafts edited']
+ const tabs=labels.map((name,j)=>`<button data-act="agent" data-val="${j}" aria-pressed="${j===choice}" style="--accent:${teamColors[j]}">
+ <span class="row">${blob(['team','wallet','ai'][j],['green','purple',''][j])}<b>${name}</b></span><span class="agentCounter">${status[j]}</span><small>${subtitles[j]}</small></button>`).join('')
+ let content
+ if(sales){
+  content=`<div class="between"><h2>Sales pipeline</h2><small>Click to advance a lead</small></div><div class="leadBoard">${stages.map((stage,j)=>`<div style="--accent:${['#838690','#8064cf','#da793a','#299269'][j]}"><header><i></i><span>${stage}</span><b>${counts[j]}</b></header>
+  ${pipeline.map((x,k)=>x.stage!==j?'':`<button data-act="advance" data-val="${k}"><i>${x.name[0]}</i>${x.name}<span>${j===3?'↶':'→'}</span></button>`).join('')||'<small>—</small>'}</div>`).join('')}</div>`
+ }else if(finance){
+  const k=approval[0]
+  content=`<div class="between"><h2>${k.title}</h2>${chip(pendingLabel(0),A.signed.has(0)?'mint':'lilac')}</div>
+   <div class="budgetStudio"><div class="expenseOrbit"><div><small>Q4</small><b>${k.amount}</b></div></div>
+   <div class="financeSheet">${k.breakdown.map(([s,v],j)=>`<div class="costLine"><i style="background:${['#8362ce','#f0a959','#72c6a5'][j]}"></i><span>${s}</span><b>${v}</b></div>`).join('')}
+   <div class="between"><span>${k.cost}</span><b>− $2,700</b></div>
+   ${pill('View campaign budget','approval-list','','0')}${A.signed.has(0)?pill('Download PDF','budget-file','solid','0'):pill('Budget review','review','solid','0')}</div></div>`
+ }else{
+  content=`<div class="between"><h2>Launch posts</h2><small>Notes stay in this tab.</small></div><div class="drafts">${campaignDrafts.map((title,j)=>`<label><div class="posterArt"><span>0${j+1}</span><i></i></div><b>${title}</b><textarea maxlength="240" data-draft="${j}" data-user-text>${esc(edits.get(j)??localText(campaignText[j]))}</textarea></label>`).join('')}</div>`
+ }
+ return `<div class="agentStudio"><div class="agentTabs">${tabs}</div><article class="aCard">${content}</article></div>`
+}
+function stepLabels(j){
+ const texts=[
+  ['Check the final agreement','File the signed copy'],
+  ['Summarise yesterday','Check the next meeting','Prepare the follow-up'],
+  ['Check headcount','Review the offer','Write a decision note'],
+  ['Compare both quotes','Review the terms','Choose a vendor']
+ ][j]||['Review meeting notes','Confirm the owner']
+ return texts
+}
+function taskSteps(j){
+ const texts=stepLabels(j)
+ if(!checklists.has(j))checklists.set(j,new Set(A.done.has(String(j))?texts:[]))
+ const done=checklists.get(j)
+ return `<div class="taskSteps">${texts.map((s,i)=>`<button data-act="check-step" data-val="${i}" aria-pressed="${done.has(s)}"><i>${done.has(s)?'✓':''}</i><span>${s}</span></button>`).join('')}</div>`
+}
 function workView(){
  const body=$('.aAll'),rail=$$('.aRail button')
  body.className='focusWork'
  if(['approval-list','brief','bell','account','settings'].includes(chapter)){
   const desk=chapter==='approval-list',prefs=['settings','account'].includes(chapter)
-  const content=desk?approvalDesk():prefs?officePreferences():officeFeed()
+  const content=desk?approvalDesk():chapter==='account'?profileView():prefs?officePreferences():officeFeed()
   rail.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===(prefs?4:0))))
-  renderOfficeChapter(body,content,desk?'Approval desk':prefs?'Workspace settings':chapter==='brief'?'DawnUI morning brief':'Inbox')
+  renderOfficeChapter(body,content,desk?'Approval desk':chapter==='account'?'My workspace':prefs?'Workspace settings':chapter==='brief'?'DawnUI morning brief':'Inbox')
   return
  }
  const listing=(labels,k,active=choice)=>labels.map(([name,sub],j)=>`<button class="workItem" data-act="${k}" data-val="${j}" aria-pressed="${active===j}"><span>0${j+1}</span><div><b>${name}</b><small>${sub}</small></div>${icon('arrow')}</button>`).join('')
  let title='',left='',right=''
  const taskLink=j=>pill(aTasks[j][0],'task-open','solid',String(j))
- const agents=['Following up 12 leads',A.signed.has(0)?'Planning Q4 spend':'Waiting on you','Writing 3 launch posts']
+
  const follow=pill('Review next request','review','solid')
  const review=waiting().length?follow:chip('Budget approved','mint')
  const top=(label,n)=>`<small>${label}</small><strong>${n}</strong>`
@@ -1795,10 +2102,14 @@ function workView(){
    right=top('Cash reserves','$420,000')+'<p>Adjust spending to simulate the runway.</p><h3>Pending decisions</h3>'+review
   }
  }else if(['workforce','agent'].includes(chapter)){
-  selectedRail=1;title='Team activity'
-  left=`<h2>AI team</h2>${listing(workNames.map((n,i)=>[n,agents[i]]),'agent')}`
-  right=`<div class="between">${blob(['team','wallet','ai'][choice],['green','purple',''][choice])}${chip(workNames[choice],'lilac')}</div>`+
-    top(['New leads',A.signed.has(0)?'Budget approved':'Awaiting approval','Launch posts'][choice],['12',A.signed.has(0)?'✓':'01','03'][choice])+`<p>${agents[choice]}</p><h3>Related work</h3>${choice===1&&!A.signed.has(0)?pill('Budget review','review','solid','0'):choice===0?taskLink(1):pill('View campaign budget','approval-list','solid','0')}`
+  rail[1].setAttribute('aria-pressed','true')
+  rail[0].setAttribute('aria-pressed','false')
+  renderOfficeChapter(body,agentStudio(),'Team activity')
+  body.querySelectorAll('[data-draft]').forEach(field=>field.oninput=()=>{
+   edits.set(+field.dataset.draft,field.value)
+   body.querySelectorAll('.agentCounter')[2].textContent=edits.size+' / 3'
+  })
+  return
  }else if(chapter==='assign'){
   selectedRail=3
   const ev=events[choice],saved=assignments.get(choice)
@@ -1824,7 +2135,23 @@ function workView(){
 
  }
  rail.forEach((b,j)=>b.setAttribute('aria-pressed',String(selectedRail===j)))
- body.innerHTML=`<div class="focusTitle">${rb('arrow','Back','office-back')}<h2>${title}</h2></div><div class="workSplit"><article class="aCard">${left}</article><article class="aCard">${right}</article></div>`
+ // The day strip and list share the same event indices, including on keyboard navigation.
+ const kind=({event:'calendar',agent:'workforce','task-open':'priorities'})[chapter]||chapter
+ if(kind==='calendar'){
+  const hours=Array.from({length:10},(_,i)=>'<span>'+(i+9)+'</span>').join('')
+  left=left.replace('</h2>',`</h2><div class="dayRibbon"><div>${hours}</div>${events.map(({title,time,line},i)=>{
+   const [h,m]=time.split(':').map(Number)
+   return `<button data-act="event" data-val="${i}" style="left:${(h+m/60-9)*100/9}%;--tone:${line}" aria-label="${title}" aria-pressed="${choice===i}">${time}</button>`
+  }).join('')}</div>`)
+  right=`<div class="meetingStamp" style="--tone:${events[choice].line}">${top(events[choice].title,events[choice].time)}</div>`+right.slice(right.indexOf('<p>'))
+ }
+ if(kind==='priorities'){
+  const track=aTasks.map((_,i)=>`<i class="${A.done.has(String(i))?'filled':''}"></i>`).join('')
+  left=left.replace('</div><button',`</div><div class="progressRail">${track}</div><button`)
+  right=right.replace('<label>',taskSteps(choice)+'<label>')
+  right=`<div class="taskStamp"><span>0${choice+1}</span>${chip(A.done.has(String(choice))?'Done':'Working',A.done.has(String(choice))?'mint':'azure')}</div>`+right
+ }
+ body.innerHTML=`<div class="focusTitle">${rb('arrow','Back','office-back')}<h2>${title}</h2></div><div class="workSplit ${kind} ${kind==='metric'?(choice?'cashView':'healthView'):''}"><article class="aCard">${left}</article><article class="aCard">${right}</article></div>`
  const form=body.querySelector('#actionForm')
  if(form){
   form.onsubmit=e=>{
@@ -1850,6 +2177,20 @@ function workView(){
  };slider.oninput()}
 }
 function openWork(a,v){
+ if(a==='advance'){
+  const x=pipeline[+v];x.stage=(x.stage+1)%4
+  drawAtlas()
+  const moved=$('[data-act=advance][data-val="'+v+'"]')
+  moved?.focus({preventScroll:true})
+  if(moved&&!matchMedia('(prefers-reduced-motion:reduce)').matches)moved.animate([{background:'#c7f1dc',transform:'translateY(-5px)'},{background:'#fff',transform:'none'}],{duration:470})
+  return true
+ }
+ if(a==='check-step'){
+  const done=checklists.get(choice),s=stepLabels(choice)[+v]
+  done.has(s)?done.delete(s):done.add(s)
+  if(A.done.has(String(choice)))A.done.delete(String(choice))
+  drawAtlas();$('[data-act=check-step][data-val="'+v+'"]').focus({preventScroll:true});return true
+ }
  if(a==='atlas-home'){chapter='';officeTrail.length=0;return false}
  if(a==='office-back'){
   const prev=officeTrail.pop()
@@ -1858,7 +2199,7 @@ function openWork(a,v){
   $('.focusTitle button, .aPending button')?.focus({preventScroll:true});return true
  }
  if(a==='show-done'){A.showDone=!A.showDone;drawAtlas();$('[data-act=show-done]').focus();return true}
- if(a==='chapter-task'){A.done.has(v)?A.done.delete(v):A.done.add(v)}
+ if(a==='chapter-task'){A.done.has(v)?A.done.delete(v):A.done.add(v);checklists.delete(+v)}
  else if(a==='attend'){attended.has(+v)?attended.delete(+v):attended.add(+v);A.schedule=attended.size}
  else if(sections.includes(a)){
   if(a==='bell')A.notifications=false
@@ -1873,7 +2214,8 @@ function openWork(a,v){
  const target=$('.focusWork [data-act="'+a+'"][data-val="'+v+'"]')||$('.focusTitle button')
  target?.focus({preventScroll:true})
  if(innerWidth<=720&&a==='approval-list'&&v!=='')$('.decision').scrollIntoView({block:'start'})
- else if(innerWidth<=720&&['event','agent','task-open','assign'].includes(a))$('.workSplit article:last-child').scrollIntoView({block:'start'})
+ else if(innerWidth<=720&&a==='agent')$('.agentStudio article').scrollIntoView({block:'start'})
+ else if(innerWidth<=720&&['event','task-open','assign'].includes(a))$('.workSplit article:last-child').scrollIntoView({block:'start'})
  else if(!['attend','chapter-task'].includes(a))scrollTo(0,0)
  return true
 }
@@ -1907,7 +2249,13 @@ function exportComparison(){
 
 function drawAtlas(){
  aNode.innerHTML='<div class="mat"><div class="reference"><div class="board atlasBoard"><nav class="aRail" aria-label="DawnUI application">'+mark()+[['grid','Home','atlas-home'],['team','Team','workforce'],['ai','Assistant','search'],['calendar','Calendar','calendar'],['gear','Settings','settings']].map(([i,t,a],j)=>'<button aria-label="'+t+'" data-act="'+a+'" aria-pressed="'+(j===0)+'">'+icon(i)+'</button>').join('')+'<button class="aAvatar" aria-label="Demo profile" data-act="account">D</button></nav><div class="aMain"><header class="aHeader"><div><span class="subtitle">Wednesday, 11 November</span><h1>Good morning, Daniel</h1></div><div class="aHeaderTools">'+palette()+'<span class="'+(A.notifications?'aAlert':'')+'">'+rb('bell','Notifications','bell')+'</span></div></header><div class="aAll"><div class="aFirst"><article class="aCard aBrief"><div class="between"><div class="row">'+blob()+'<div><strong>DawnUI</strong><br><small>Morning brief · 07:30 AM</small></div></div>'+pill('<span style="color:#f1548c">'+icon('wave')+'</span> Talk to DawnUI','talk','aTalk')+'</div><p>'+officeDigest()+'</p><footer class="between"><div class="row">'+pill(icon('shield')+' What is blocked?','prompt','','What is blocked today?')+pill(icon('document')+' Summarise yesterday','prompt','','Summarise yesterday')+pill(icon('calendar')+' Weekly report','prompt','','Weekly report')+'</div><button class="aTextBtn" data-act="brief">Read full brief　'+icon('arrow')+'</button></footer></article>'+approvalCard()+'</div><div class="aMiddle">'+metric('Business health','82','On track','+4 this week','g')+metric('Cash runway','14','Healthy','months left','o')+'<article class="aCard aSchedule"><div class="between"><div><h2>Schedule</h2><small>Today · 3 meetings · '+A.schedule+' done</small></div>'+pill('Open calendar','calendar')+'</div><div class="timelineAtlas"><div class="now"><span>Now 11:'+String(47+Math.min(2,A.signed.size))+'</span></div>'+events.map((e,i)=>'<button class="meeting" data-act="event" data-val="'+i+'" style="left:'+e.position+';background:'+e.color+';--m-color:'+e.line+'">'+e.title+'</button>').join('')+'<div class="timegrid">'+['8 AM','10 AM','12 PM','2 PM','4 PM','6 PM'].map(t=>'<span>'+t+'</span>').join('')+'</div></div>'+nextEvent()+'</article></div><div class="aBottom"><article class="aCard"><div class="between aTitle"><div><h2>Today’s priorities</h2><small>'+A.done.size+' of '+aTasks.length+' done · picked by DawnUI</small></div>'+pill('See all','priorities')+'</div><div class="aTaskList">'+(taskRows()||'<p>Completed tasks are hidden.</p>')+'</div></article><article class="aCard"><div class="between aTitle"><div><h2>AI team</h2><small>'+(A.signed.has(0)?'Three agents working':'Finance needs your review')+'</small></div>'+pill('Workforce','workforce')+'</div><div class="aAgents">'+[['Sales','Following up 12 leads','team','green','Working','azure'],['Finance',A.signed.has(0)?'Planning Q4 spend':'Waiting on you','wallet','purple',A.signed.has(0)?'Working':'Approval',A.signed.has(0)?'azure':'lilac'],['Marketing','Writing 3 launch posts','ai','','Working','azure']].map(([name,sub,k,c,l,s])=>'<button class="aAgent" data-act="agent" data-val="'+name+'"><span class="row">'+blob(k,c)+chip('● '+l,s)+'</span><span><strong>'+name+'</strong><br><small>'+sub+'</small></span></button>').join('')+'</div></article></div></div></div>'+drawDrawer()+'</div></div></div><p class="caption">示例工作台。搜索、审批、待办和日程变化只在当前网页会话中生效。</p>';
- if(chapter)workView()
+ if(chapter){
+  workView()
+  const title=aNode.querySelector('.focusTitle')
+  const head=aNode.querySelector('.aHeader')
+  head.firstElementChild.replaceWith(title)
+  head.classList.add('subhead')
+ }
  if(A.drawer){$('.aMain').inert=true;$('.aRail').inert=true}
  setScale();
 }
@@ -1918,7 +2266,7 @@ function atlasAct(a,v,b,e){
  if(approveAction(a,v,b,e)||openWork(a,v))return
  if(a==='search'||a==='talk'){openPalette();return}
  if(a==='prompt'){atlasPrompt(localText(v));return}
- if(a==='task-check'||a==='modal-task-check'){A.done.has(v)?A.done.delete(v):A.done.add(v);drawAtlas();if(dialog.open&&a==='modal-task-check'){b.setAttribute('aria-pressed',String(A.done.has(v)));b.textContent=A.done.has(v)?'Done':'Mark done'}else reFocus('[data-act=task-check]',v,aNode);return}
+ if(a==='task-check'||a==='modal-task-check'){checklists.delete(+v);A.done.has(v)?A.done.delete(v):A.done.add(v);drawAtlas();if(dialog.open&&a==='modal-task-check'){b.setAttribute('aria-pressed',String(A.done.has(v)));b.textContent=A.done.has(v)?'Done':'Mark done'}else reFocus('[data-act=task-check]',v,aNode);return}
  if(a==='atlas-home'){A.palette=false;drawAtlas();return}
 
 }

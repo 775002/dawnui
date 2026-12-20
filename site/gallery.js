@@ -96,7 +96,7 @@ const Gallery = (() => {
     tile.setAttribute('aria-label', it.en);
     const stage = $('div', 'stage');
     // Grid previews open the viewer. Keep their controls out of the tab order until then.
-    it.previewOnly = !!e.set.previewOnly && !compact;
+    it.previewOnly = it.previewOnly || (!!e.set.previewOnly && !compact);
     if (it.previewOnly) stage.inert = true;
     item.append(tile);
     if (wide) {
@@ -131,6 +131,16 @@ const Gallery = (() => {
   // ---------- detail dialog ----------
   const zTags = document.getElementById('zTags');
   const zCode = document.getElementById('zCode');
+  // A reset operates on the stage lent to the viewer, including MOSS previews.
+  const reset = $('button', 'tactile-reset', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>');
+  reset.type = 'button';
+  reset.hidden = true;
+  Z.box.append(reset);
+  reset.addEventListener('click', () => {
+    const it = Z.set.items[Z.i];
+    it.reset?.(it.stage);
+    reset.firstChild.animate([{ transform: 'rotate(-360deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+  });
 
   /* The code panel and the copy button both use one self-contained HTML document: the selected
      component's own CSS and JS inlined next to the trimmed core, so the file runs with nothing else
@@ -310,6 +320,9 @@ UIM.building = null;
     if (!Z.open) return;
     const e = Z.set.items[Z.i]._e, seq = ++fillSeq;
     Z.el.querySelector('.z-num').textContent = `${setNo(e.set)} · ${pad2(e.number)}   ${Z.i + 1} / ${Z.set.items.length}`;
+    reset.hidden = !e.it.reset;
+    reset.title = L('Reset component', '重置组件');
+    reset.setAttribute('aria-label', reset.title);
     zTags.innerHTML = tagsHTML(e);
     zCode.textContent = L('Building the full file…', '正在生成完整文件…');
     if (zCopyFull) zCopyFull.disabled = true;
@@ -345,7 +358,9 @@ UIM.building = null;
   Z.el.querySelector('.z-next').addEventListener('click', () => go(1));
   addEventListener('keydown', ev => {
     if (!Z.open || ev.defaultPrevented) return; // a component handled the key itself
-    if (ev.key !== 'Escape' && ev.target.closest?.('input, textarea')) return;
+    const it = Z.set.items[Z.i];
+    it.onShortcut?.(ev, it.stage);
+    if (ev.defaultPrevented || (ev.key !== 'Escape' && ev.target.closest?.('input, textarea'))) return;
     if (ev.key === 'Escape') closeZoom();
     else if (ev.key === 'ArrowLeft') go(-1);
     else if (ev.key === 'ArrowRight') go(1);

@@ -82,6 +82,26 @@ window.DawnInterfaces = [
     "coverEn": "shots/air-en.jpg"
   },
   {
+    "key": "agents",
+    "kind": "apps",
+    "zh": "智能体运维",
+    "en": "Agent Operations",
+    "color": "#0b0b0d",
+    "src": "apps/agents.html",
+    "cover": "shots/agents.jpg",
+    "coverEn": "shots/agents-en.jpg"
+  },
+  {
+    "key": "analytics",
+    "kind": "apps",
+    "zh": "团队分析",
+    "en": "Team Analytics",
+    "color": "#f6f6f8",
+    "src": "apps/analytics.html",
+    "cover": "shots/analytics.jpg",
+    "coverEn": "shots/analytics-en.jpg"
+  },
+  {
     "key": "thirty-three",
     "kind": "creative",
     "zh": "THIRTY-THREE",

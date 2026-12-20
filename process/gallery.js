@@ -1306,8 +1306,9 @@ const items=[
  ['watch','机械腕表','Mechanical watch','轻点翻面，拨动自动摆陀','Flip the watch and spin the rotor'],
  ['apartment','一室灯火','Little lights','切换时段，轻点房间开关灯','Choose a time and tap a room to light it'],
  ['boarding','下一程','Next flight','向下撕票根，收集目的地印章','Tear off the stub to collect stamps'],
+ ['darkroom','暗房','Darkroom','移动底片，叠印旅途中的光影','Layer light from three travel negatives'],
  ['bento','Bento 组件集','Bento','15 套交互组件','15 interactive sets'],
- ['atlas','交互图鉴','DawnUI Atlas','15 个主题，93 个组件','15 themes, 93 components'],
+ ['atlas','交互图鉴','DawnUI Atlas','15 个主题，61 个组件','15 themes, 61 components'],
  ['widgets','组件看板','Widget Dashboard','13 个主题，135 个组件','13 themes, 135 widgets']
 ].map(([id,zh,en,hint,tip,theme,key,selector],i)=>({id,zh,en,hint,tip,theme,key,selector,num:String(i+1).padStart(2,'0'),el:$('#piece-'+id)}))
 const notes={
@@ -1321,8 +1322,9 @@ const notes={
  watch:['表针走的是当地时间。翻到背面，拨一下半圆形摆陀，看它慢慢停下。','It keeps local time. Turn it over, flick the rotor and watch it coast to a stop.'],
  apartment:['拉开清晨的窗帘，或试试深夜只留一盏客厅灯。每个房间都可以单独点亮。','Draw the curtains at dawn or leave just the living room lit at midnight.'],
  boarding:['沿虚线撕下票根，从里斯本出发。五段旅程，五枚不同的印章。','Tear along the perforation. Five flights, five stamps, starting in Lisbon.'],
+ darkroom:['从旅行箱里挑一枚行李签，调灯、移动底片，在同一张纸上叠印三座城市。','Pick a tag, adjust the lamp and move the negative to layer three views on one cyanotype.'],
  bento:['从一张卡片出发，看开关、旋钮和滑块怎样组成 15 套界面。','Switches, dials and sliders come together in 15 interface studies.'],
- atlas:['15 个主题，93 个组件。可以打开整套场景，也可以单独查看一处交互。','Explore 93 interactions in 15 themes, one widget at a time or as a complete scene.'],
+ atlas:['15 个主题，61 个组件。可以打开整套场景，也可以单独查看一处交互。','Explore 61 interactions in 15 themes, one widget at a time or as a complete scene.'],
  widgets:['在效率工作台勾掉一项任务，看看卡片在看板上移到了哪里。还能切换体育、座舱等 13 个主题。','Complete a task in Work.day and watch it move across the board. Explore 13 themes, from sports to travel.']
 }
 const find=id=>items.find(p=>p.id===id)
@@ -1432,7 +1434,7 @@ async function mount(p){
 function frameFor(name,title){
  const child=document.createElement('iframe')
  child.title=title
- if(name==='widgets')child.dataset.language=t('zh-CN','en')
+ if(name==='widgets'||name==='darkroom')child.dataset.language=t('zh-CN','en')
  if(files)child.srcdoc=decode(name+'.html')
  else child.src=name+'.html'
  return child
@@ -1545,6 +1547,7 @@ async function present(p){
  const first=!viewer.open
  if(!first)release()
  active=p
+ viewer.classList.toggle('darkroom',p.id==='darkroom')
  document.title=t(p.zh,p.en)+' · DawnUI'
  $('#exhibit').textContent=t(p.zh,p.en)
  $('#number').textContent=p.num+' / '+items.length

@@ -278,3 +278,15 @@ tr-pass{display:block;position:absolute;left:50%;top:0;width:470px;height:266px;
  .daylight{font-size:12px;gap:10px}
  .boarding{gap:20px}
 }
+
+/* A stack of contact prints, separate from the original Bento collection. */
+#piece-darkroom{width:min(77%,750px);margin:9% auto 0}
+.contact{aspect-ratio:1.92;margin-bottom:6%}
+.contact img{position:absolute;width:40%;top:3%;left:30%;transform:rotate(-4deg);box-shadow:0 2px 4px #1f150e38,0 2cqw 3cqw -1cqw #37280d33;transition:transform .55s cubic-bezier(.18,.72,.17,1)}
+.contact img:first-child{left:8%;top:8%;transform:rotate(-13deg)}
+.contact img:nth-child(2){left:52%;top:9%;transform:rotate(12deg)}
+.contact:is(:hover,:focus-visible) img:first-child{transform:translateX(-13%) rotate(-17deg)}
+.contact:is(:hover,:focus-visible) img:nth-child(2){transform:translateX(13%) rotate(17deg)}
+.contact:is(:hover,:focus-visible) img:last-child{transform:translateY(-5%) rotate(0)}
+#viewer.darkroom{background:#121314;color:#efe8de;--muted:#b5afa3;--line:#ffffff16;--orange:#ffbb74}
+@media(max-width:740px){#piece-darkroom{width:92%;margin-top:16%}.contact{margin-bottom:9%}}
