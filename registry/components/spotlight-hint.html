@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI — Spotlight Hint</title>
+<style>
+/* DawnUI — the few page-level rules the components rely on.
+   A page that shows components on its own loads this file. */
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ Set 07 — Instruments: shared atoms for the 36 card-sized Web UI components ============ */
+.g7 {
+  --bg: #121212; --s1: #171717; --s2: #1d1d1d; --s3: #252525; --s4: #2f2f2f;
+  --ln: #272727; --ln2: #343434; --ln3: #4a4a4a; --mu: #8a8a8a; --dim: #b0b0b0; --tx: #e8e8e8; --hi: #fafafa;
+  --out: cubic-bezier(.2, .8, .2, 1); --io: cubic-bezier(.6, 0, .2, 1); --over: cubic-bezier(.34, 1.56, .64, 1);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  position: relative; flex: none; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none;
+  color: var(--tx); font-size: 9px; line-height: 1.25; border-radius: 7px;
+}
+.g7 *, .g7 *::before, .g7 *::after { box-sizing: border-box; }
+.g7:focus { outline: none; }
+.g7:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.z-inner .g7 { cursor: default; }
+.g7-cv { position: absolute; left: 0; top: 0; }
+.g7-r { grid-area: 1 / 1; white-space: nowrap; }
+.g7 .g7s { display: inline-grid; overflow: hidden; vertical-align: top; } /* a roll() slot */
+.g7 .mono { font-family: var(--mono); }
+.g7 .g7n { font-variant-numeric: tabular-nums; }
+.g7 .mu { color: var(--mu); }
+.g7 .dim { color: var(--dim); }
+.g7 svg { overflow: visible; }
+
+/* the ghost finger that operates components in a tile */
+.g7-ghost {
+  position: absolute; left: 0; top: 0; z-index: 60; width: 16px; height: 16px; margin: -8px; border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .35s, scale .14s;
+  background: radial-gradient(circle, rgba(255, 255, 255, .5) 0 22%, rgba(255, 255, 255, .12) 26% 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 3px rgba(0, 0, 0, .35), 0 3px 10px rgba(0, 0, 0, .5);
+}
+.g7-ghost.on { opacity: .92; }
+.g7-ghost.p { scale: .72; background: radial-gradient(circle, rgba(255, 255, 255, .85) 0 30%, rgba(255, 255, 255, .3) 34% 100%); }
+
+/* miniature atoms: a window chrome, buttons, chips, fields */
+.g7 .win { position: absolute; inset: 0; border-radius: 7px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--ln); }
+.g7 .bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 15px; padding: 0 6px; border-radius: 4px;
+  font-size: 8.5px; white-space: nowrap; background: var(--s3); color: var(--tx); box-shadow: inset 0 0 0 .75px var(--ln3);
+  transition: background .15s, color .15s, opacity .2s, transform .12s;
+}
+.g7 .bt.pri { background: #ececec; color: #111; box-shadow: none; }
+.g7 .bt.off { opacity: .35; }
+.g7 .bt.hov { background: var(--s4); }
+.g7 .bt.pri.hov { background: #fff; }
+.g7 .bt.prs { transform: scale(.94); }
+.g7 .g7c { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding: 0 5px; border-radius: 6px; font-size: 7.5px; white-space: nowrap; background: var(--s2); color: var(--dim); box-shadow: inset 0 0 0 .75px var(--ln2); }
+.g7 .fld { height: 16px; padding: 0 6px; border-radius: 4px; display: flex; align-items: center; gap: 4px; background: var(--s1); box-shadow: inset 0 0 0 .75px var(--ln2); font-size: 8.5px; }
+.g7 .fld.f { box-shadow: inset 0 0 0 .75px #9a9a9a; }
+.g7 .caret { display: inline-block; width: .75px; height: 9px; background: var(--hi); animation: g7blink 1s steps(1) infinite; vertical-align: middle; }
+@keyframes g7blink { 50% { opacity: 0; } }
+.g7 .cap { font-size: 6.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--mu); }
+.g7 .g7a { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; font-size: 6.5px; font-weight: 700; flex: none; color: #111; }
+.g7 .hr { height: .75px; background: var(--ln); }
+.g7 .ic { display: inline-grid; place-items: center; flex: none; }
+
+/* reduced motion: travel becomes a cut; status stays visible */
+.uim-rm .g7 *, .uim-rm .g7 *::before, .uim-rm .g7 *::after {
+  transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+}
+
+html, body { margin: 0; }
+body { display: grid; place-items: center; background: #0a0a0a; min-height: 100vh; }
+#slot { width: 160px; height: 136px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<!-- DawnUI · 04 Instruments · Spotlight Hint — standalone, no external files. -->
+<div id="slot" data-standalone></div>
+<script>
+(function () {
+/* DawnUI — shared core.
+   Helpers used by every set, the EN/中文 switch, the set registry (set files register themselves
+   with UIM.addSet()) and the click-to-zoom viewer. */
+
+// ---------- helpers ----------
+const $ = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+const ICONS = {
+  home: '<path d="M4 11l8-6.5 8 6.5v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  bookmark: '<path d="M6.5 3.5h11v17l-5.5-4.5-5.5 4.5z"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 13v7h14v-7"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 1.8H4.2z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  plane: '<path d="M21 3L3 10.5l7.2 3.3L13.5 21z"/><path d="M21 3L10.2 13.8"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/>',
+  pause: '<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2"/>',
+  bag: '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1.3A3.4 3.4 0 0 0 7 18.5z"/>',
+  up: '<path d="M12 17V8M8 11.5L12 7.5l4 4"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  chevron: '<path d="M6 9.5l6 6 6-6"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+};
+const icon = (n, s = 16, o = {}) =>
+  `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.sw || 2}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (n, not) => { let v; do v = Math.floor(Math.random() * n); while (v === not); return v; };
+const every = (ms, fn) => setInterval(fn, ms);
+const forever = fn => (async () => { for (;;) await fn(); })();
+const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+const easeInOut = p => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+const pad2 = n => String(n).padStart(2, '0');
+
+/* Move a pill with a "worm" stretch: the leading edge moves fast and the trailing
+   edge follows later with a spring. L/R are CSS left/right in px. */
+function stretch(el, L, R, dir, fast = .28, slow = .5, extra = '') {
+  const e = 'cubic-bezier(.5,0,.2,1)';
+  const lead = dir > 0 ? 'right' : 'left', trail = dir > 0 ? 'left' : 'right';
+  el.style.transition = `${lead} ${fast}s ${e}, ${trail} ${slow}s ${SPRING} .08s${extra ? ', ' + extra : ''}`;
+  el.style.left = L + 'px';
+  el.style.right = R + 'px';
+}
+
+// ---------- language ----------
+let LANG = (() => { try { return localStorage.getItem('uim-lang'); } catch { return null; } })() || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* Bilingual text as HTML: switches automatically when the language changes. */
+const T = (en, zh) => `<span data-en="${esc(en)}" data-zh="${esc(zh)}">${esc(LANG === 'zh' ? zh : en)}</span>`;
+/* Plain string in the current language, for text a component sets at runtime. */
+const L = (en, zh) => (LANG === 'zh' ? zh : en);
+
+// ---------- set registry + per-set animation ticks ----------
+const UIM = { sets: [], active: null, building: null };
+UIM.addSet = meta => {
+  const set = { ...meta, items: [], grid: null };
+  UIM.sets.push(set);
+  // how: optional [en, zh] — how to operate an interactive component, shown in the zoom viewer
+  return (en, zh, dEn, dZh, build, how) => set.items.push({ en, zh, dEn, dZh, build, how });
+};
+
+/* rAF callbacks belong to the set being built and only run while that set is shown. */
+const ticks = [];
+const tick = fn => ticks.push({ fn, set: UIM.building });
+requestAnimationFrame(function frame(now) {
+  const t = now / 1000;
+  for (const k of ticks) if (k.set === UIM.active) k.fn(t);
+  requestAnimationFrame(frame);
+});
+
+
+/* Set 07 — Instruments 仪器. 36 complete Web UI components, each miniaturised to a 160 × 136 card.
+
+   Where sets 05 and 06 are single micro-interactions, every card here is a whole module (a table of
+   contents, a seat map, a share dialog, an agent's plan…) with real information and several states.
+   The engine follows set 06: one clock that runs only while the set is shown, retargetable springs, and
+   a ghost finger that operates each component through the same input path a person uses. In the zoom
+   viewer the person takes over on hover (pointer, and keyboard once the component has focus); the demo
+   resumes after 4 s of idle from whatever state was left. */
+const W7 = (() => {
+  const def = UIM.addSet({
+    id: '07',
+    no: '04',
+    name: { en: 'Instruments', zh: '仪器' },
+    sub: { en: '36 Components', zh: '36 个组件' },
+    tag: { en: 'WEB UI', zh: '网页组件' },
+    credit: {
+      en: 'Instruments · 36 atomic Web UI components · open a card and use it',
+      zh: '仪器合集 · 36 个原子级网页组件 · 放大卡片亲手使用',
+    },
+  });
+
+  // ───────────────────────────── kit
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const EASE = {
+    mj: t => t * t * t * (10 + t * (-15 + 6 * t)), // minimum-jerk: how a hand moves
+    out: t => 1 - Math.pow(1 - t, 3),
+    io: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    lin: t => t,
+  };
+  const fmt = (n, d = 0) => Number(n).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const cur = () => (LANG === 'zh' ? '¥' : '$');
+  const money = (n, d = 0) => (n < 0 ? '−' : '') + cur() + fmt(Math.abs(n), d);
+  /* seeded PRNG so sample data is identical on every load */
+  const seeded = seed => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rm = () => document.documentElement.classList.contains('uim-rm');
+
+  /* Damped spring with response (s) and damping ratio, as in UIKit / SwiftUI. Retargeting keeps the
+     current velocity, so interrupted motion stays continuous. With reduced motion it arrives at once. */
+  class Spring {
+    constructor(v = 0, response = .35, damping = .82) { this.v = this.t = v; this.vel = 0; this.tune(response, damping); }
+    tune(response, damping) { this.k = (TAU / response) ** 2; this.c = 2 * damping * TAU / response; return this; }
+    to(t, vel) { this.t = t; if (vel !== undefined) this.vel = vel; return this; }
+    jump(v) { this.v = this.t = v; this.vel = 0; return this; }
+    step(dt) {
+      if (rm()) return this.jump(this.t).v;
+      if (this.v === this.t && this.vel === 0) return this.v;
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) { this.vel += (-this.k * (this.v - this.t) - this.c * this.vel) * h; this.v += this.vel * h; }
+      const e = Math.max(1, Math.abs(this.t)) * 2e-4;
+      if (Math.abs(this.v - this.t) < e && Math.abs(this.vel) < e * 10) { this.v = this.t; this.vel = 0; }
+      return this.v;
+    }
+    get rest() { return this.v === this.t && this.vel === 0; }
+  }
+
+  // ───────────────────────────── engine: one clock, waits, ghost demos
+  /* Each set has its own time (NOWS[set]), advanced only while that set is shown, and a wait belongs to the
+     set that started it: a hidden set's demos stay frozen, as when set 07 was the only one on this engine. */
+  const NOWS = {};
+  const LIVE = [], WAITS = [], CLOCKS = new Set();
+  const ABORT = Symbol('abort');
+  const later = (ms, set = '07') => new Promise(res => WAITS.push({ at: (NOWS[set] ?? 0) + ms / 1000, res, set }));
+  /* One clock per set that builds components on this engine (07 and 10). core.js runs a
+     set's ticks only while that set is shown, and each clock steps only its own set's components. */
+  function engine() {
+    const id = UIM.building;
+    if (CLOCKS.has(id)) return;
+    CLOCKS.add(id);
+    let last = null;
+    tick(t => {
+      const dt = last == null ? 1 / 60 : clamp(t - last, 0, .05);
+      last = t;
+      const now = NOWS[id] = (NOWS[id] ?? 0) + dt;
+      for (let i = 0; i < WAITS.length; i++) if (WAITS[i].set === id && WAITS[i].at <= now) { WAITS[i].res(); WAITS.splice(i--, 1); }
+      for (const c of LIVE) if (c.set === id) c._frame(dt);
+    });
+  }
+
+  /* A live component: a root of fixed logical size, pointer routing in local coordinates, keyboard
+     routing in the zoom viewer, a ghost finger, a demo script and a per-frame hook. */
+  function mk(stage, W, H, cls) {
+    engine();
+    const root = $('div', 'g7 ' + cls);
+    root.style.width = W + 'px';
+    root.style.height = H + 'px';
+    stage.append(root);
+    const ghost = $('i', 'g7-ghost');
+    root.append(ghost);
+    const c = {
+      root, W, H, set: UIM.building, h: {}, frame: null, demoFn: null, token: 0, running: false, down: false, zoomed: false,
+      idleAt: .3 + Math.random() * 1.2, gx: W * .7, gy: H * .85, gp: false, tw: null,
+      html(s) { ghost.insertAdjacentHTML('beforebegin', s); },
+      add(...els) { els.forEach(e => root.insertBefore(e, ghost)); },
+      q: s => root.querySelector(s),
+      qa: s => [...root.querySelectorAll(s)],
+      demo(fn) { c.demoFn = fn; },
+      get now() { return NOWS[c.set] ?? 0; },
+      /* local rect of an element in logical px (works at any zoom) */
+      rect(el) {
+        const r = root.getBoundingClientRect(), e = el.getBoundingClientRect(), k = W / r.width;
+        return { x: (e.left - r.left) * k, y: (e.top - r.top) * k, w: e.width * k, h: e.height * k, cx: (e.left - r.left + e.width / 2) * k, cy: (e.top - r.top + e.height / 2) * k };
+      },
+      /* the topmost element matching sel whose rect contains p (geometry, not hit-testing, so it also
+         works for the ghost while the card sits under the zoom overlay) */
+      at(p, sel) {
+        const els = c.qa(sel);
+        for (let i = els.length - 1; i >= 0; i--) {
+          const r = c.rect(els[i]);
+          if (r.w && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return els[i];
+        }
+        return null;
+      },
+      /* centre of an element, for demo scripts */
+      ctr(el) { const r = c.rect(typeof el === 'string' ? c.q(el) : el); return [r.cx, r.cy]; },
+      takeover() { takeover(); },
+    };
+    const cnow = () => NOWS[c.set] ?? 0;
+    const inZoom = () => !!root.closest('.z-inner, [data-standalone]');
+    const pt = e => {
+      const r = root.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+    };
+    const placeGhost = () => {
+      ghost.style.transform = `translate(${c.gx.toFixed(2)}px, ${c.gy.toFixed(2)}px)`;
+      ghost.classList.toggle('p', c.gp);
+    };
+    function takeover() {
+      if (c.running) {
+        c.token++;
+        c.running = false;
+        c.tw = null;
+        ghost.classList.remove('on');
+        if (c.gp) { c.gp = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+        c.h.idle?.();
+      }
+      c.idleAt = cnow() + 4;
+    }
+    root.addEventListener('pointerdown', e => {
+      if (!inZoom()) return; // on the board a click opens the zoom viewer
+      e.stopPropagation();
+      if (!e.target.closest('input, textarea')) { e.preventDefault(); root.focus({ preventScroll: true }); }
+      takeover();
+      c.down = true;
+      try { root.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      c.h.down?.(pt(e), e);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!inZoom()) return;
+      takeover();
+      const p = pt(e);
+      if (c.down) c.h.move?.(p, e); else c.h.hover?.(p, e);
+    });
+    const end = e => {
+      if (!c.down) return;
+      c.down = false;
+      takeover();
+      c.h.up?.(pt(e), e);
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('pointerleave', () => { if (!c.down && !c.running) c.h.leave?.(); });
+    root.addEventListener('click', e => { if (inZoom()) e.stopPropagation(); });
+    root.addEventListener('wheel', e => {
+      if (!inZoom() || !c.h.wheel) return;
+      e.preventDefault();
+      takeover();
+      c.h.wheel(e.deltaY, pt(e), e);
+    }, { passive: false });
+    root.addEventListener('keydown', e => {
+      if (!inZoom() || !c.h.key) return;
+      takeover();
+      if (c.h.key(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+    root.addEventListener('keyup', e => {
+      if (!inZoom() || !c.h.keyup) return;
+      if (c.h.keyup(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+
+    c._frame = dt => {
+      const z = inZoom();
+      if (z !== c.zoomed) {
+        c.zoomed = z;
+        root.tabIndex = z && c.h.key ? 0 : -1;
+        if (!z) { // back on the board: let go and resume the demo
+          if (c.down) { c.down = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+          c.h.leave?.();
+          c.idleAt = Math.min(c.idleAt, cnow() + .3);
+        }
+      }
+      if (c.tw) {
+        const w = c.tw, u = clamp((cnow() - w.t0) / w.dur), [x, y] = w.f(w.e(u));
+        c.gx = x; c.gy = y;
+        placeGhost();
+        const p = { x, y };
+        if (c.gp) c.h.move?.(p, null); else c.h.hover?.(p, null);
+        if (u >= 1) { c.tw = null; w.res(); }
+      }
+      if (!c.running && c.demoFn && !c.down && cnow() >= c.idleAt) run();
+      c.frame?.(dt);
+    };
+
+    async function run() {
+      const tok = ++c.token;
+      c.running = true;
+      placeGhost();
+      ghost.classList.add('on');
+      const chk = () => { if (tok !== c.token) throw ABORT; };
+      const g = {
+        async wait(ms) { chk(); await later(ms, c.set); chk(); },
+        async path(f, ms, e = EASE.mj) { chk(); await new Promise(res => (c.tw = { f, e, t0: cnow(), dur: Math.max(.016, ms / 1000), res })); chk(); },
+        to(x, y, ms) {
+          if (Array.isArray(x)) [x, y] = x;
+          else if (typeof x !== 'number') [x, y] = c.ctr(x);
+          const x0 = c.gx, y0 = c.gy, d = Math.hypot(x - x0, y - y0);
+          return g.path(u => [lerp(x0, x, u), lerp(y0, y, u)], ms ?? 260 + d * 3.4);
+        },
+        async down() { chk(); c.gp = true; placeGhost(); c.h.down?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        async up() { chk(); c.gp = false; placeGhost(); c.h.up?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        /* tap at (x, y), at [x, y], or at an element / selector */
+        async tap(x, y, hold = 90) { await g.to(x, y); await g.down(); await g.wait(hold); await g.up(); },
+        /* drag through points (absolute), timed as one hand movement */
+        async drag(pts, ms, e = EASE.mj) {
+          const P = [[c.gx, c.gy], ...pts], Ls = [0];
+          for (let i = 1; i < P.length; i++) Ls.push(Ls[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+          const tot = Ls[Ls.length - 1] || 1;
+          await g.path(u => {
+            const d = u * tot;
+            let i = 1;
+            while (i < P.length - 1 && Ls[i] < d) i++;
+            const k = (d - Ls[i - 1]) / ((Ls[i] - Ls[i - 1]) || 1);
+            return [lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)];
+          }, ms, e);
+        },
+        /* press a key as if typed (for keyboard-driven components) */
+        async key(k, gap = 110) { chk(); c.h.key?.(k, null); await later(gap, c.set); chk(); },
+        async keyup(k, gap = 60) { chk(); c.h.keyup?.(k, null); await later(gap, c.set); chk(); },
+        /* type a string one character at a time through fn(text so far) */
+        async type(fn, text, cps = 14) { let s = ''; for (const ch of text) { s += ch; fn(s); await g.wait(1000 / cps * (ch === ' ' ? 1.6 : 1) * (.7 + Math.random() * .6)); } },
+        get x() { return c.gx; },
+        get y() { return c.gy; },
+      };
+      try { for (;;) await c.demoFn(g); } catch (err) { if (err !== ABORT) console.error('[07]', cls, err); }
+    }
+
+    LIVE.push(c);
+    return c;
+  }
+
+  /* A canvas that stays sharp at any zoom: its backing store follows its on-screen size. */
+  function canvas(c, W, H, cls = '') {
+    const el = $('canvas', 'g7-cv ' + cls);
+    el.style.width = W + 'px';
+    el.style.height = H + 'px';
+    c.add(el);
+    const ctx = el.getContext('2d');
+    let k = 0, n = 0;
+    return {
+      el, ctx,
+      begin(force) {
+        if (n++ % 30 === 0 || force) {
+          const r = el.getBoundingClientRect();
+          const nk = clamp(Math.round(r.width / W * devicePixelRatio * 2) / 2 || 2, 1, 4);
+          if (nk !== k) { k = nk; el.width = Math.round(W * k); el.height = Math.round(H * k); }
+        }
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        return ctx;
+      },
+    };
+  }
+
+  /* Roll a text slot to new HTML: the old line leaves, the new one enters from the direction of change. */
+  function roll(slot, html, dir = 1) {
+    if (slot._v === html) return;
+    slot._v = html;
+    const old = slot.lastElementChild;
+    const nu = $('span', 'g7-r', html);
+    slot.append(nu);
+    if (rm()) { old?.remove(); return; }
+    nu.animate([{ transform: `translateY(${dir * 70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (old) old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-dir * 70}%)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+  }
+  const setText = (slot, html) => { slot._v = html; slot.replaceChildren($('span', 'g7-r', html)); };
+
+  /* FLIP: measure, mutate, then animate each element from where it was to where it is. Rects are
+     converted to logical px so it works inside the zoomed viewer too. */
+  function flip(c, els, mutate, { dur = 320, easing = 'cubic-bezier(.2,.8,.2,1)', stagger = 0 } = {}) {
+    const first = new Map(els().map(e => [e, c.rect(e)]));
+    mutate();
+    if (rm()) return;
+    els().forEach((e, i) => {
+      e.getAnimations().forEach(a => a.id === 'flip' && a.cancel());
+      const f = first.get(e), l = c.rect(e);
+      let a;
+      if (!f) a = e.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      else if (Math.abs(f.x - l.x) > .3 || Math.abs(f.y - l.y) > .3)
+        a = e.animate([{ transform: `translate(${f.x - l.x}px, ${f.y - l.y}px)` }, { transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      if (a) a.id = 'flip';
+    });
+  }
+
+  // ───────────────────────────── reduced motion (Settings); also follows the system setting
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyRM = () => {
+    const s = (() => { try { return localStorage.getItem('uim-rm'); } catch { return null; } })();
+    document.documentElement.classList.toggle('uim-rm', s == null ? mq.matches : s === '1');
+    const cb = document.getElementById('rmSw');
+    if (cb) cb.checked = rm();
+  };
+  mq.addEventListener?.('change', applyRM);
+  applyRM();
+  document.addEventListener('DOMContentLoaded', () => {
+    const menu = document.getElementById('prefsMenu');
+    if (!menu) return;
+    const row = $('label', 'prefs-row', `<span>${T('Reduce motion', '减少动效')}</span><input type="checkbox" id="rmSw" class="prefs-sw">`);
+    menu.append(row);
+    const cb = row.querySelector('input');
+    cb.checked = rm();
+    cb.addEventListener('change', () => { localStorage.setItem('uim-rm', cb.checked ? '1' : '0'); applyRM(); });
+  });
+
+  /* each component file carries its own CSS */
+  const css = text => { const st = $('style'); st.textContent = text; document.head.append(st); };
+
+  return { def, css, mk, canvas, roll, setText, flip, Spring, later, clamp, lerp, smooth, EASE, TAU, fmt, money, cur, seeded, rm };
+})();
+
+/* 07·35 Spotlight Hint 聚光提示 — an onboarding tour that points with light, not with a box on top.
+   Problem: onboarding tips sit on top of the very control they explain, and you have to dismiss the tip
+   before you can try the thing.
+   Mechanism: the screen dims except for an iris around one control. Between steps the iris closes as
+   it travels and opens again on arrival, changing shape to fit: a rounded field, a pill-shaped switch,
+   a square tab, a round avatar. The tip sits beside the iris on whichever side has room. The control
+   inside the iris stays live: using it is how you move on. A click on the dimmed part makes the iris
+   pulse toward what it is showing. Keyboard: → or Enter next, ← back, Esc ends, R replays. */
+{
+const { mk, setText, clamp, lerp } = W7;
+const W = 150, H = 122, TW = 86;
+const STEPS = [
+  { sel: '.sf', pad: 3, r: 'pill', en: 'Search anything here. Try ⌘K from anywhere.', zh: '在这里搜索一切，随时可按 ⌘K。' },
+  { sel: '.fs', pad: 3, r: 'pill', en: 'Focus mode mutes alerts. Flip it to try.', zh: '专注模式会静音提醒，拨一下试试。' },
+  { sel: '.tab2:nth-child(2)', pad: 2, r: 5, en: 'Starred items live in this tab.', zh: '加星的内容都在这个标签页。' },
+  { sel: '.av2', pad: 3, r: 'round', en: 'Your account and settings.', zh: '你的账户和设置在这里。' },
+];
+
+W7.css(`
+.sp7 .sf { position: absolute; left: 10px; top: 10px; width: 94px; height: 15px; border-radius: 8px; display: flex; align-items: center; gap: 4px; padding: 0 5px; background: #222; box-shadow: inset 0 0 0 .75px #444; color: var(--mu); font-size: 7px; }
+.sp7 .sf kbd { margin-left: auto; font: inherit; font-size: 6px; padding: 0 2px; border-radius: 2px; box-shadow: inset 0 0 0 .75px #555; }
+.sp7 .sf.foc { box-shadow: inset 0 0 0 1px #bdbdbd; color: var(--tx); }
+.sp7 .sf .cr2 { width: .75px; height: 8px; background: var(--hi); opacity: 0; }
+.sp7 .sf.foc .cr2 { animation: sp7c 1s steps(1) infinite; }
+@keyframes sp7c { 0% { opacity: 1; } 50% { opacity: 0; } }
+.sp7 .av2 { position: absolute; left: 123px; top: 9px; width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #9a9a9a 0 21%, transparent 22%), radial-gradient(circle at 50% 100%, #9a9a9a 0 40%, #333 41%); box-shadow: inset 0 0 0 .75px #555; transition: scale .25s var(--over); }
+.sp7 .av2.hit { scale: 1.15; }
+.sp7 .rw { position: absolute; left: 10px; right: 10px; top: 33px; height: 20px; border-radius: 5px; background: #1c1c1c; box-shadow: inset 0 0 0 .75px #2e2e2e; }
+.sp7 .rw > span.g7s { position: absolute; left: 7px; top: 6px; font-size: 7px; color: var(--tx); }
+.sp7 .fs { position: absolute; right: 6px; top: 4.5px; width: 21px; height: 11px; border-radius: 6px; background: #3a3a3a; transition: background .25s; }
+.sp7 .fs i { position: absolute; left: 1.5px; top: 1.5px; width: 8px; height: 8px; border-radius: 50%; background: #9a9a9a; transition: left .26s var(--over), background .25s; }
+.sp7 .fs.on { background: #ececec; }
+.sp7 .fs.on i { left: 11.5px; background: #121212; }
+.sp7 .skel { position: absolute; left: 12px; height: 3px; border-radius: 2px; background: #262626; }
+.sp7 .tb2 { position: absolute; left: 10px; right: 10px; top: 100px; height: 15px; display: flex; gap: 3px; }
+.sp7 .tab2 { flex: 1; border-radius: 4px; display: grid; place-items: center; color: #6a6a6a; transition: color .2s, background .2s; }
+.sp7 .tab2.on { color: var(--hi); background: #262626; }
+.sp7 svg.ov { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; transition: opacity .35s; }
+.sp7 svg.ov.off { opacity: 0; }
+.sp7 .ov path.dk { fill: rgba(6,6,6,.74); fill-rule: evenodd; }
+.sp7 .ov path.rn { fill: none; stroke: rgba(250,250,250,.85); stroke-width: .9; }
+.sp7 .tip { position: absolute; z-index: 9; width: ${TW}px; padding: 5px 6px 4px; border-radius: 6px; background: #ececec; color: #111; box-shadow: 0 6px 16px rgba(0,0,0,.6); transition: left .5s var(--io), top .5s var(--io), opacity .25s; }
+.sp7 .tip.off { opacity: 0; pointer-events: none; }
+.sp7 .tip::before { content: ''; position: absolute; left: var(--ax, 20px); width: 6px; height: 6px; margin-left: -3px; background: #ececec; rotate: 45deg; transition: left .5s var(--io); }
+.sp7 .tip.below::before { top: -2.5px; }
+.sp7 .tip.above::before { bottom: -2.5px; }
+.sp7 .tip p { margin: 0; font-size: 6.8px; line-height: 9px; }
+.sp7 .tip p .g7-r { white-space: normal; }
+.sp7 .tip div { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 6px; color: #555; }
+.sp7 .tip div u { text-decoration: none; }
+.sp7 .tip div b { margin-left: auto; height: 11px; padding: 0 5px; border-radius: 3px; display: grid; place-items: center; background: #111; color: #fafafa; font-weight: 600; font-size: 6.5px; }
+.sp7 .tip div em { font-style: normal; color: #555; }
+.sp7 .replay { position: absolute; left: 10px; top: 80px; height: 12px; padding: 0 6px; border-radius: 6px; display: flex; align-items: center; gap: 3px; font-size: 6.5px; color: var(--tx); box-shadow: inset 0 0 0 .75px #555; opacity: 0; transition: opacity .3s; }
+.sp7 .replay.on { opacity: 1; }
+`);
+
+W7.def('Spotlight Hint', '聚光提示',
+  'An onboarding tour that dims everything but one control. The iris closes as it travels and reopens in the shape of the next control, which stays usable.',
+  '新手引导时，除一个控件外全部变暗。光圈移动时先收拢，到达后按下一个控件的形状重新张开，被照亮的控件仍可直接使用。',
+  s => {
+    const c = mk(s, W, H, 'sp7');
+    c.html(`<div class="sf">${icon('search', 8)}<span class="g7s ph2"></span><i class="cr2"></i><kbd>⌘K</kbd></div><i class="av2" role="button"></i>
+      <div class="rw"><span class="g7s"></span><span class="fs" role="switch"><i></i></span></div>
+      <i class="skel" style="top:60px;width:110px"></i><i class="skel" style="top:67px;width:86px"></i><i class="skel" style="top:74px;width:98px"></i>
+      <div class="tb2">${['home', 'star', 'bell'].map((n, i) => `<span class="tab2${i ? '' : ' on'}" role="tab">${icon(n, 8)}</span>`).join('')}</div>
+      <span class="replay" role="button">${icon('play', 6, { sw: 3 })}<span class="g7s"></span></span>
+      <svg class="ov" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path class="dk"/><path class="rn"/></svg>
+      <div class="tip below" role="dialog"><p class="g7s"></p><div><em></em><u class="g7s"></u><b class="g7s"></b></div></div>`);
+    const sf = c.q('.sf'), av = c.q('.av2'), fs = c.q('.fs'), tabs = c.qa('.tab2'), ov = c.q('.ov'), dk = c.q('.ov .dk'), rn = c.q('.ov .rn'), tip = c.q('.tip'), tp = c.q('.tip p'), tn = c.q('.tip em'), tsk = c.q('.tip u'), tnx = c.q('.tip b'), rp = c.q('.replay');
+    let step = 0, active = true, tw = null, cur = null, pulse = -1, adv = null;
+    const shape = i => {
+      const S = STEPS[i], r = c.rect(c.q(S.sel)), w = r.w + 2 * S.pad, h = r.h + 2 * S.pad;
+      const rad = S.r === 'pill' ? h / 2 : S.r === 'round' ? Math.max(w, h) / 2 : S.r;
+      return S.r === 'round' ? { cx: r.cx, cy: r.cy, w: Math.max(w, h), h: Math.max(w, h), r: rad } : { cx: r.cx, cy: r.cy, w, h, r: rad };
+    };
+    const rr = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+    const draw = g => {
+      const k = 1 + (pulse >= 0 ? .18 * Math.sin(clamp((c.now - pulse) / .45) * Math.PI) : 0), w = g.w * k, h = g.h * k;
+      const hole = rr(g.cx - w / 2, g.cy - h / 2, w, h, g.r * k);
+      dk.setAttribute('d', `M-2 -2H${W + 2}V${H + 2}H-2Z` + hole);
+      rn.setAttribute('d', hole);
+    };
+    const placeTip = i => {
+      const g = shape(i), th = c.rect(tip).h || 40, below = g.cy + g.h / 2 + 6 + th <= H - 3;
+      const left = clamp(g.cx - TW / 2, 5, W - 5 - TW), top = below ? g.cy + g.h / 2 + 6 : g.cy - g.h / 2 - 6 - th;
+      tip.style.left = left + 'px'; tip.style.top = top + 'px';
+      tip.style.setProperty('--ax', clamp(g.cx - left, 8, TW - 8) + 'px');
+      tip.classList.toggle('below', below); tip.classList.toggle('above', !below);
+    };
+    const paintTip = () => {
+      const S = STEPS[step];
+      setText(tp, L(S.en, S.zh));
+      tn.textContent = `${step + 1}/${STEPS.length}`;
+      setText(tsk, L('Skip', '跳过'));
+      setText(tnx, step === STEPS.length - 1 ? L('Done', '完成') : L('Next', '下一步'));
+      setText(rp.querySelector('.g7s'), L('Replay tour', '重看引导'));
+    };
+    const go = i => {
+      clearTimeout(adv); adv = null;
+      if (i >= STEPS.length) { end(); return; }
+      i = clamp(i, 0, STEPS.length - 1);
+      const from = cur || shape(i), to = shape(i);
+      tw = { from, to, t0: c.now, dur: W7.rm() ? .01 : .6 };
+      step = i; paintTip(); placeTip(i);
+    };
+    const start = () => { active = true; cur = null; ov.classList.remove('off'); tip.classList.remove('off'); rp.classList.remove('on'); go(0); };
+    const end = () => { active = false; tw = null; ov.classList.add('off'); tip.classList.add('off'); rp.classList.add('on'); };
+    c.frame = () => {
+      if (!active) return;
+      if (tw) {
+        const u = clamp((c.now - tw.t0) / tw.dur), e = W7.EASE.io ? W7.EASE.io(u) : u * u * (3 - 2 * u), a = tw.from, b = tw.to;
+        const iris = 1 - .55 * Math.sin(u * Math.PI);          // the iris closes while it travels
+        cur = { cx: lerp(a.cx, b.cx, e), cy: lerp(a.cy, b.cy, e), w: lerp(a.w, b.w, e) * iris, h: lerp(a.h, b.h, e) * iris, r: lerp(a.r, b.r, e) * iris };
+        if (u >= 1) { cur = { ...b }; tw = null; }
+        draw(cur);
+      } else if (pulse >= 0) { draw(cur); if (c.now - pulse > .45) pulse = -1; }
+    };
+    const inR = (p, r, pad = 0) => p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - pad && p.y <= r.y + r.h + pad;
+    const use = el => {              // the controls work, lit or not
+      if (el === fs) fs.classList.toggle('on');
+      if (el === sf) { sf.classList.add('foc'); setTimeout(() => sf.classList.remove('foc'), 1400); }
+      if (el === av) { av.classList.add('hit'); setTimeout(() => av.classList.remove('hit'), 250); }
+      if (el?.classList?.contains('tab2')) tabs.forEach(t => t.classList.toggle('on', t === el));
+    };
+    const ctrlAt = p => [sf, fs, av, ...tabs].find(e => inR(p, c.rect(e), 1));
+    c.h.down = p => {
+      if (!active) {
+        if (rp.classList.contains('on') && inR(p, c.rect(rp), 2)) { start(); return; }
+        use(ctrlAt(p)); return;
+      }
+      if (inR(p, c.rect(tip))) {
+        if (inR(p, c.rect(tnx), 3)) go(step + 1);
+        else if (inR(p, c.rect(tsk), 3)) end();
+        return;
+      }
+      const lit = c.q(STEPS[step].sel), el = ctrlAt(p);
+      if (el && el === lit) { use(el); clearTimeout(adv); adv = setTimeout(() => active && go(step + 1), W7.rm() ? 200 : 650); return; }   // using it is how you move on
+      pulse = c.now;                                                       // a click in the dark: the iris points
+    };
+    c.h.key = k => {
+      if (!active) { if (k === 'r' || k === 'R' || k === 'Enter') { start(); return true; } return false; }
+      if (k === 'ArrowRight' || k === 'Enter' || k === ' ') { go(step + 1); return true; }
+      if (k === 'ArrowLeft') { go(step - 1); return true; }
+      if (k === 'Escape') { end(); return true; }
+      return false;
+    };
+    document.addEventListener('langchange', () => {
+      setText(c.q('.ph2'), L('Search', '搜索')); setText(c.q('.rw > .g7s'), L('Focus mode', '专注模式'));
+      paintTip(); if (active) requestAnimationFrame(() => placeTip(step));
+    });
+    setText(c.q('.ph2'), L('Search', '搜索')); setText(c.q('.rw > .g7s'), L('Focus mode', '专注模式'));
+    requestAnimationFrame(() => start());
+
+    c.demo(async g => {
+      fs.classList.remove('on'); tabs.forEach((t, i) => t.classList.toggle('on', !i)); start();
+      await g.wait(1500);
+      await g.tap(...c.ctr(tnx)); await g.wait(1300);                  // Next
+      await g.tap(60, 84); await g.wait(900);                           // a click in the dark: the iris points
+      await g.tap(...c.ctr(fs)); await g.wait(1600);                    // use the lit switch to move on
+      await g.tap(...c.ctr(tabs[1])); await g.wait(1600);
+      await g.wait(600); await g.tap(...c.ctr(tnx)); await g.wait(1400);
+      await g.tap(...c.ctr(rp)); await g.wait(800);                     // replay
+      await g.tap(...c.ctr(tsk)); await g.wait(1200);
+    });
+  },
+  ['Follow the tour: Next, or use the lit control to move on. Click the dark area to see the iris point. Keys: → ← , Esc ends, R replays', '跟着引导走：点“下一步”，或直接使用被照亮的控件。点暗处光圈会指引。键盘：→ ←，Esc 结束，R 重看']);
+}
+
+UIM.building = UIM.active = "07";
+UIM.sets.find(s => s.id === "07").items.find(i => i.en === "Spotlight Hint").build(document.getElementById('slot'));
+UIM.building = null;
+})();
+</script>
+</body>
+</html>

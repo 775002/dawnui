@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 出错恢复</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-error-recover lang="zh"></ai-error-recover> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-error-recover> — AI Moments 23 · Error & Recover 出错恢复.
+   When a tool fails, the AI says so in plain words: what failed, why (and whether it was your fault), what it has
+   kept, and two ways forward — try again, or another way to the same goal. The technical detail is one tap away,
+   not in your face.
+   API: run(label), fail({title, why, kept, code}), retry(), alt(label), succeed(text), reset();
+   events 'retry', 'alt'. Attribute lang="en|zh". Self-contained. */
+class AiErrorRecover extends HTMLElement {
+  static usage = 'el.run("Booking through the hotel’s site"); el.fail({title, why, kept, code}); el.addEventListener("retry", …); el.addEventListener("alt", …)';
+  static notes = [
+    ['<b>Plain words first:</b> what failed and why, and whether it was your fault, before any error code.', '<b>先说人话：</b>什么失败了、为什么、是不是你的问题，错误代码放在后面。'],
+    ['<b>Nothing is lost:</b> it says what it kept (your dates, your choice), so trying again costs nothing.', '<b>什么都没丢：</b>明确说出保留了什么（日期、选择），再试一次没有代价。'],
+    ['<b>Two ways forward:</b> try again (it counts the tries) or another way to the same goal.', '<b>两条出路：</b>再试一次（记录次数），或者换一条路达到同样的目的。'],
+  ];
+  static snippet = `// a failure is a card with a job: say what happened, what's safe, what next
+fail({title, why, kept, code}) {
+  this.tries++;
+  this.setAttribute('state', 'failed');
+  card.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-4px)'},
+                {transform: 'translateX(3px)'}, {transform: 'none'}], {duration: 320});   // one small shake
+}
+
+// "Try again" counts, and stops offering itself after the last try
+retryBtn.textContent = this.w.again(this.tries + 1, this.max);
+retryBtn.hidden = this.tries >= this.max;
+
+// the code is there for whoever needs it, folded away
+details.hidden = !this.hasAttribute('details');`;
+
+  static words = {
+    en: {again: (n, m) => `Try again · ${n}/${m}`, other: 'Another way', details: 'Details', hide: 'Hide details', trying: n => (n > 1 ? `Trying again · ${n}` : 'Working'),
+      failed: 'Didn’t work', done: 'Done', idle: 'Ready', kept: 'Kept'},
+    zh: {again: (n, m) => `再试一次 · 第 ${n}/${m} 次`, other: '换个方法', details: '详情', hide: '收起详情', trying: n => (n > 1 ? `正在重试 · 第 ${n} 次` : '进行中'),
+      failed: '没有成功', done: '完成', idle: '就绪', kept: '已保留'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 14px 16px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 10px; }
+      .task { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+      .task i { width: 18px; height: 18px; border-radius: 50%; flex: none; position: relative; box-shadow: inset 0 0 0 2px #333; }
+      :host([state=run]) .task i { box-shadow: inset 0 0 0 2px #333; }
+      :host([state=run]) .task i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; border-top-color: #f2f2f2; animation: spin .9s linear infinite; }
+      :host([state=failed]) .task i { background: #272727; box-shadow: inset 0 0 0 2px #adadad; }
+      :host([state=failed]) .task i::after { content: '!'; position: absolute; inset: 0; display: grid; place-items: center; font: 800 11px/1 system-ui, sans-serif; color: #adadad; }
+      :host([state=done]) .task i { background: #d5d5d5; box-shadow: none; }
+      :host([state=done]) .task i::after { content: ''; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px; border: solid #1b1b1b; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .task b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .task small { font-size: 11.5px; color: #8a8a8a; white-space: nowrap; }
+      .err { display: none; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #1c1c1c; box-shadow: inset 3px 0 0 #adadad, inset 0 0 0 1px #2c2c2c; }
+      :host([state=failed]) .err { display: flex; }
+      .err b { font-size: 13px; font-weight: 600; color: #dedede; }
+      .err p { margin: 0; font-size: 12.5px; line-height: 17px; color: #bababa; }
+      .kept { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #d5d5d5; }
+      .kept::before { content: ''; width: 4px; height: 7px; margin: 0 3px 2px 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+      .code { display: none; font: 11px/15px ui-monospace, Menlo, Consolas, monospace; color: #8e8e8e; background: #151515; border-radius: 6px; padding: 5px 8px; }
+      :host([details]) .code { display: block; }
+      .acts { display: none; gap: 6px; align-items: center; margin-top: auto; }
+      :host([state=failed]) .acts { display: flex; }
+      button { font: inherit; font-size: 12.5px; height: 28px; padding: 0 12px; border-radius: 14px; border: 0; cursor: pointer; color: #e8e8e8; background: #2c2c2c; white-space: nowrap; }
+      button.p { background: #f2f2f2; color: #111; font-weight: 600; }
+      button.ln { background: none; color: #9a9a9a; padding: 0 4px; margin-left: auto; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #555; }
+      button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      button[hidden] { display: none; }
+      .ok { display: none; padding: 10px 12px; border-radius: 12px; background: #1f1f1f; box-shadow: inset 0 0 0 1px #393939; font-size: 13px; color: #e3e3e3; }
+      :host([state=done]) .ok { display: block; animation: in .4s cubic-bezier(.2,.8,.2,1); }
+      @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+      .hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 11.5px; color: #6e6e6e; }
+      .hist li::before { content: '× '; color: #676767; }
+      @media (prefers-reduced-motion: reduce) { .task i::after, .ok { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) .kept[data-x]::before { width: auto; height: auto; border: 0; transform: none; margin: 0; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .task { font-size: 16px; } :host([compact]) .task i { width: 22px; height: 22px; } :host([compact]) .task small { font-size: 13px; }
+      :host([compact]) .err { padding: 12px 14px; gap: 7px; }
+      :host([compact]) .err b { font-size: 17px; } :host([compact]) .err p { font-size: 15px; line-height: 20px; }
+      :host([compact]) .kept { font-size: 14px; } :host([compact]) .code { font-size: 12px; }
+      :host([compact]) button { height: 36px; font-size: 15px; border-radius: 18px; padding: 0 14px; }
+      :host([compact]) .ok { font-size: 16px; padding: 12px 14px; } :host([compact]) .hist { font-size: 13px; }
+    </style>
+    <div class="card">
+      <div class="task"><i></i><b></b><small></small></div>
+      <div class="err" data-x="plain words"><b></b><p></p><span class="kept" data-x="what's safe"></span><span class="code"></span></div>
+      <div class="ok"></div>
+      <ul class="hist"></ul>
+      <div class="acts" data-x="two ways forward"><button class="p again"></button><button class="other"></button><button class="ln more"></button></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {card: $('.card'), err: $('.err'), task: $('.task b'), st: $('.task small'), title: $('.err b'), why: $('.err p'), kept: $('.kept'), code: $('.code'),
+      ok: $('.ok'), hist: $('.hist'), again: $('.again'), other: $('.other'), more: $('.more')};
+    this.$.again.addEventListener('click', () => this.retry());
+    this.$.other.addEventListener('click', () => this.alt());
+    this.$.more.addEventListener('click', () => { this.toggleAttribute('details'); this.paint(); });
+    this.tries = 0; this.max = 3;
+  }
+  get w() { return AiErrorRecover.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  reset() {
+    this.tries = 0; this.label = ''; this.info = null; this.okText = '';
+    this.removeAttribute('details'); this.setAttribute('state', 'idle'); this.$.hist.replaceChildren(); this.paint();
+  }
+  run(label) { if (label) this.label = label; this.setAttribute('state', 'run'); this.paint(); }
+  fail(info) {
+    this.info = info; this.tries++; this.setAttribute('state', 'failed'); this.paint();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      this.$.err.animate([{transform: 'none'}, {transform: 'translateX(-4px)'}, {transform: 'translateX(3px)'}, {transform: 'none'}], {duration: 320, easing: 'ease-out'});
+  }
+  retry() {
+    if (this.getAttribute('state') !== 'failed' || this.tries >= this.max) return;
+    this.removeAttribute('details'); this.run();
+    this.dispatchEvent(new CustomEvent('retry', {detail: {tries: this.tries + 1}, bubbles: true, composed: true}));
+  }
+  /** another way to the same goal: what failed stays listed, small, above the new attempt */
+  alt(label) {
+    if (this.getAttribute('state') !== 'failed') return;
+    const li = document.createElement('li'); li.textContent = this.label; this.$.hist.append(li);
+    this.tries = 0; this.removeAttribute('details'); this.run(label || this.info?.alt || this.label);
+    this.dispatchEvent(new CustomEvent('alt', {bubbles: true, composed: true}));
+  }
+  succeed(text) { this.okText = text || ''; this.setAttribute('state', 'done'); this.paint(); }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state'), i = this.info || {};
+    this.$.task.textContent = this.label || w.idle;
+    this.$.st.textContent = st === 'run' ? w.trying(this.tries + 1) : st === 'failed' ? w.failed : st === 'done' ? w.done : '';
+    this.$.title.textContent = i.title || ''; this.$.why.textContent = i.why || '';
+    this.$.kept.textContent = i.kept || ''; this.$.kept.style.display = i.kept ? '' : 'none';
+    this.$.code.textContent = i.code || '';
+    this.$.again.textContent = w.again(this.tries + 1, this.max); this.$.again.hidden = this.tries >= this.max;
+    this.$.other.textContent = w.other; this.$.other.className = this.tries >= this.max ? 'p other' : 'other';
+    this.$.more.textContent = this.hasAttribute('details') ? w.hide : w.details; this.$.more.hidden = !i.code;
+    this.$.ok.textContent = this.okText;
+  }
+}
+customElements.define('ai-error-recover', AiErrorRecover);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-error-recover', async g => {
+      const el = g.el;
+      el.run(T('Booking Gion Hatanaka · 12–15 Dec', '预订祇园畑中 · 12 月 12–15 日')); await g.wait(1500);
+      const info = {title: T('Couldn’t reach the hotel’s site', '连不上酒店的网站'), why: T('It stopped answering after 30 seconds. Not your fault, and nothing was charged.', '对方 30 秒没有响应。不是你的问题，也没有扣款。'),
+        kept: T('Your dates and room choice are saved', '日期和房型都已保存'), code: 'ETIMEDOUT · book.hatanaka.example · 30.0 s', alt: T('Writing to the hotel by email', '改为给酒店写邮件')};
+      el.fail(info); await g.wait(1800);
+      await g.tap(sh(el, '.more')); await g.wait(1600); await g.tap(sh(el, '.more')); await g.wait(400);
+      await g.tap(sh(el, '.again')); await g.wait(1500); el.fail(info); await g.wait(1400);
+      await g.tap(sh(el, '.other')); await g.wait(1600);
+      el.succeed(T('The email to the hotel is ready. Read it before it goes.', '给酒店的邮件已经写好，发出前请你过目。')); await g.wait(2400);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

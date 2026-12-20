@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 记忆卡片</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-memory-chips lang="zh"></ai-memory-chips> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-memory-chips> — AI Moments 35 · Memory Chips 记忆卡片.
+   When the AI decides to remember something about you, it says so, in your words, right where it happened:
+   "Remembered: you prefer km". A ring counts down a short Undo; after that the memory lives in a list you can
+   open any time, where each one can be forgotten with one tap.
+   API: say(text), remember(text), undo(), open(), close(), forget(i), reset(); events 'remember', 'forget'.
+   Attribute lang="en|zh". Self-contained. */
+class AiMemoryChips extends HTMLElement {
+  static usage = 'el.say("Use km, not miles"); el.remember("You prefer km"); el.addEventListener("forget", e => drop(e.detail.text));';
+  static notes = [
+    ['<b>Never remembers in secret:</b> each memory appears where it was made, in plain words.', '<b>不会偷偷记住：</b>每条记忆都在产生的地方出现，用大白话写明。'],
+    ['<b>Undo while it’s fresh:</b> a ring runs down for five seconds; tap Undo and it was never kept.', '<b>趁新鲜可以撤回：</b>圆环倒数五秒，点「撤回」就当没记过。'],
+    ['<b>One place to forget:</b> the memory list shows everything kept; forgetting one is a single tap.', '<b>集中管理，一点即忘：</b>记忆列表展示所有内容，忘掉某条只需点一下。'],
+  ];
+  static snippet = `// a new memory: a chip in the conversation, with a ring that runs out
+const C = 2 * Math.PI * 8;
+ring.style.strokeDasharray = C;
+ring.animate([{strokeDashoffset: 0}, {strokeDashoffset: C}], {duration: 5000, fill: 'forwards'})
+  .onfinish = () => this.keep(chip);                    // only now is it really kept
+
+// forget: struck through, then folded away
+row.classList.add('gone');
+row.animate([{height: row.offsetHeight + 'px'}, {height: '0px'}], {duration: 300, delay: 350}).onfinish = () => row.remove();`;
+
+  static words = {
+    en: {mem: 'Remembered', undo: 'Undo', undone: 'Not remembered', list: n => `Memory · ${n}`, close: 'Done', forget: 'Forget', empty: 'Nothing remembered yet'},
+    zh: {mem: '已记住', undo: '撤回', undone: '已撤回，不会记住', list: n => `记忆 · ${n}`, close: '完成', forget: '忘掉', empty: '还没有记住任何内容'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+      .top { display: flex; justify-content: flex-end; }
+      .mbtn { all: unset; height: 26px; padding: 0 11px; border-radius: 13px; font-size: 12px; color: #d8d8d8; box-shadow: inset 0 0 0 1px #3a3a3a; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .mbtn::before { content: ''; width: 8px; height: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1.4px currentColor; }
+      .mbtn:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      .mbtn.bump { animation: bump .5s cubic-bezier(.3,1.6,.5,1); }
+      @keyframes bump { 40% { transform: scale(1.12); } }
+      .log { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+      .u { align-self: flex-end; max-width: 80%; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: #2c2c2c; font-size: 13px; animation: in .35s cubic-bezier(.2,.8,.2,1); }
+      .chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 10px; border-radius: 16px; background: #202020; box-shadow: inset 0 0 0 1px #3a3a3a; font-size: 12.5px; animation: in .4s cubic-bezier(.2,.8,.2,1); max-width: 100%; box-sizing: border-box; }
+      .chip b { font-weight: 600; white-space: nowrap; } .chip span { color: #cfcfcf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .chip svg { width: 18px; height: 18px; flex: none; transform: rotate(-90deg); }
+      .chip circle { fill: none; stroke-width: 2; } .chip .tr { stroke: #3a3a3a; } .chip .rg { stroke: #f2f2f2; }
+      .chip button { all: unset; height: 22px; padding: 0 9px; border-radius: 11px; background: #f2f2f2; color: #111; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+      .chip button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      .chip.kept svg, .chip.kept button { display: none; }
+      .chip.undone { opacity: .5; } .chip.undone span { text-decoration: line-through; } .chip.undone svg, .chip.undone button { display: none; }
+      @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+      .sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 14px; border-radius: 16px 16px 0 0; background: #222; box-shadow: 0 -10px 30px rgba(0,0,0,.5), inset 0 1px 0 #333;
+        display: flex; flex-direction: column; gap: 6px; transform: translateY(105%); transition: transform .4s cubic-bezier(.2,.9,.2,1); }
+      :host([open]) .sheet { transform: none; }
+      .sh { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: #9a9a9a; }
+      .sh button { all: unset; font-size: 12.5px; color: #f2f2f2; cursor: pointer; font-weight: 600; }
+      ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+      li { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 13px; overflow: hidden; border-top: 1px solid #2e2e2e; }
+      li:first-child { border-top: 0; }
+      li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
+      li button { all: unset; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; color: #bdbdbd; box-shadow: inset 0 0 0 1px #3a3a3a; cursor: pointer; }
+      li button:focus-visible, .sh button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      li.gone span { color: #5e5e5e; text-decoration: line-through; } li.gone button { visibility: hidden; }
+      li.new span { font-weight: 600; }
+      .none { font-size: 12.5px; color: #6e6e6e; padding: 6px 0; }
+      @media (prefers-reduced-motion: reduce) { .u, .chip, .mbtn.bump { animation: none; } .sheet { transition: none; } }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; gap: 12px; }
+      :host([compact]) .top { position: absolute; right: 14px; top: 8px; }
+      :host([compact]) .mbtn { height: 30px; font-size: 14px; padding: 0 13px; border-radius: 15px; }
+      :host([compact]) .u { font-size: 16px; padding: 9px 14px; }
+      :host([compact]) .chip { height: 42px; font-size: 15px; padding: 0 7px 0 13px; border-radius: 21px; gap: 10px; }
+      :host([compact]) .chip svg { width: 24px; height: 24px; }
+      :host([compact]) .chip button { height: 30px; font-size: 14px; padding: 0 12px; border-radius: 15px; }
+      :host([compact]) .sheet { padding: 14px 16px 16px; } :host([compact]) .sh, :host([compact]) .sh button { font-size: 15px; }
+      :host([compact]) li { height: 40px; font-size: 15px; } :host([compact]) li button { height: 30px; font-size: 14px; border-radius: 15px; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+    </style>
+    <div class="card">
+      <div class="top"><button class="mbtn" data-x="all in one place"></button></div>
+      <div class="log" data-x="said where it happened"></div>
+      <div class="sheet" role="dialog"><div class="sh"><span></span><button class="cl"></button></div><ul></ul><div class="none"></div></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {mbtn: $('.mbtn'), log: $('.log'), sh: $('.sh span'), cl: $('.cl'), ul: $('ul'), none: $('.none')};
+    this.$.mbtn.addEventListener('click', () => this.open());
+    this.$.cl.addEventListener('click', () => this.close());
+    this.$.ul.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.forget([...this.$.ul.children].indexOf(b.closest('li'))); });
+    this.$.log.addEventListener('click', e => { if (e.target.closest('.chip button')) this.undo(); });
+    this.items = []; this.pending = null;
+  }
+  get w() { return AiMemoryChips.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  reset(seed = []) {
+    this.pending?.anim.cancel(); this.pending = null; this.removeAttribute('open');
+    this.items = seed.map(text => ({text})); this.$.log.replaceChildren(); this.setAttribute('state', 'ready'); this.paint();
+  }
+  /** what the person said, for context */
+  say(text) {
+    const b = document.createElement('div'); b.className = 'u'; b.textContent = text; this.$.log.append(b);
+    while (this.$.log.children.length > 3) this.$.log.firstElementChild.remove();
+  }
+  /** a new memory: shown where it was made, with a five-second undo */
+  remember(text) {
+    if (this.pending) this.keep();
+    const c = document.createElement('div'); c.className = 'chip';
+    c.innerHTML = '<svg viewBox="0 0 20 20"><circle class="tr" cx="10" cy="10" r="8"/><circle class="rg" cx="10" cy="10" r="8"/></svg><b></b><span></span><button></button>';
+    c.querySelector('span').textContent = text; this.$.log.append(c);
+    const rg = c.querySelector('.rg'), C = 2 * Math.PI * 8; rg.style.strokeDasharray = C;
+    const anim = rg.animate([{strokeDashoffset: 0}, {strokeDashoffset: C}], {duration: 5000, fill: 'forwards'});
+    this.pending = {text, chip: c, anim}; anim.onfinish = () => this.keep();
+    this.paint();
+  }
+  keep() {
+    const p = this.pending; if (!p) return; this.pending = null; p.anim.onfinish = null;
+    p.chip.classList.add('kept'); this.items.unshift({text: p.text, fresh: true}); this.paint();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { this.$.mbtn.classList.remove('bump'); void this.$.mbtn.offsetWidth; this.$.mbtn.classList.add('bump'); }
+    this.dispatchEvent(new CustomEvent('remember', {detail: {text: p.text}, bubbles: true, composed: true}));
+  }
+  undo() {
+    const p = this.pending; if (!p) return; this.pending = null; p.anim.cancel();
+    p.chip.classList.add('undone'); this.paint();
+  }
+  open() { this.toggleAttribute('open', true); this.paint(); }
+  close() { this.removeAttribute('open'); this.items.forEach(i => (i.fresh = false)); this.paint(); }
+  forget(i) {
+    const it = this.items[i], li = this.$.ul.children[i]; if (!it || !li || li.classList.contains('gone')) return;
+    li.classList.add('gone');
+    const done = () => { this.items.splice(this.items.indexOf(it), 1); this.paint(); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+    else li.animate([{height: `${li.offsetHeight}px`}, {height: '0px'}], {duration: 300, delay: 450, easing: 'ease-in', fill: 'forwards'}).onfinish = done;
+    this.dispatchEvent(new CustomEvent('forget', {detail: {text: it.text}, bubbles: true, composed: true}));
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w;
+    this.$.mbtn.textContent = w.list(this.items.length);
+    this.$.sh.textContent = w.list(this.items.length); this.$.cl.textContent = w.close;
+    this.$.log.querySelectorAll('.chip').forEach(c => { c.querySelector('b').textContent = c.classList.contains('undone') ? w.undone : w.mem; c.querySelector('button').textContent = w.undo; });
+    this.$.ul.replaceChildren(...this.items.map(it => {
+      const li = document.createElement('li'); li.className = it.fresh ? 'new' : ''; li.innerHTML = '<span></span><button></button>';
+      li.firstChild.textContent = it.text; li.lastChild.textContent = w.forget; return li;
+    }));
+    this.$.none.textContent = this.items.length ? '' : w.empty;
+  }
+}
+customElements.define('ai-memory-chips', AiMemoryChips);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-memory-chips', async g => {
+      const el = g.el, run = n('mem');
+      el.reset(T('Vegetarian|Travels with a child', '吃素|带孩子出行').split('|'));
+      await g.wait(800); el.say(T('Use km, not miles, please', '请用公里，不要用英里')); await g.wait(1000);
+      el.remember(T('You prefer km', '你习惯用公里'));
+      if (run % 2 === 1) { await g.wait(1600); await g.tap(sh(el, '.chip button')); await g.wait(2200); return; }
+      await g.wait(5600); await g.tap(sh(el, '.mbtn')); await g.wait(1300);
+      await g.tap(shAll(el, 'li button')[2]); await g.wait(1700); await g.tap(sh(el, '.cl')); await g.wait(1000);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

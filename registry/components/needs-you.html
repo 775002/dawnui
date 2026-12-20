@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 等你决定</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-needs-you lang="zh"></ai-needs-you> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-needs-you> — AI Moments 24 · Needs You 等你决定.
+   When the AI can't decide for you, it doesn't ask a vague "anything else?". It stops on the exact line that
+   needs you, dims the rest, asks one clear question with the choices right there, and counts how many decisions
+   are left. Your answer fills the line and it moves on.
+   API: rows([{key, label, value}]), ask(key, question, options[]) → Promise<choice>, set(key, value),
+   resume(text), reset(); event 'choose' {key, value}. Attribute lang="en|zh". Self-contained. */
+class AiNeedsYou extends HTMLElement {
+  static usage = 'el.rows([{key: "room", label: "Room", value: ""}, …]); const pick = await el.ask("room", "Twin or double?", ["Twin", "Double"]);';
+  static notes = [
+    ['<b>Points at the exact line:</b> the rest dims; the line that needs you gets a ring and the question sits under it.', '<b>指向具体的那一行：</b>其他内容变暗，需要你的那一行加上光圈，问题就在它下面。'],
+    ['<b>Choices, not a blank box:</b> the likely answers are buttons, so deciding takes one tap.', '<b>给选项，不给空白框：</b>可能的答案直接做成按钮，一点就能决定。'],
+    ['<b>Counts what’s left:</b> “1 of 2” in the banner, and the work goes on as soon as the last one is answered.', '<b>告诉你还剩几个：</b>横幅上写着「1/2」，回答完最后一个就继续工作。'],
+  ];
+  static snippet = `// spotlight: dim every row but the one that needs you
+rows.forEach(r => r.classList.toggle('dim', r.dataset.key !== key));
+row.classList.add('ask');
+row.after(callout);                                         // the question sits right under its line
+
+// ask returns a promise; the work waits on it
+ask(key, question, options) {
+  this.pending++;
+  return new Promise(res => (this.answer = v => { this.set(key, v); res(v); }));
+}
+
+// the chosen value drops into the line
+value.animate([{transform: 'translateY(-8px)', opacity: 0}, {transform: 'none', opacity: 1}], spring);`;
+
+  static spring(k = 280, d = 24) {
+    let x = 0, v = 0, t = 0; const pts = [0];
+    while (t < 2) {
+      for (let i = 0; i < 4; i++) { v += (-k * (x - 1) - d * v) / 240; x += v / 240; t += 1 / 240; }
+      pts.push(+x.toFixed(4));
+      if (Math.abs(x - 1) < 1e-3 && Math.abs(v) < 1e-2) break;
+    }
+    return {easing: `linear(${pts.join(', ')})`, duration: Math.round(t * 1000)};
+  }
+  static words = {
+    en: {needs: (i, n) => `Needs you · ${i} of ${n}`, working: 'Working on your booking', go: 'Thanks · carrying on', open: '—'},
+    zh: {needs: (i, n) => `需要你决定 · ${i}/${n}`, working: '正在处理你的预订', go: '谢谢 · 继续进行', open: '—'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .ban { height: 24px; border-radius: 12px; display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 12px; font-weight: 600; background: #232323; color: #bdbdbd; align-self: flex-start; transition: background .3s, color .3s; }
+      .ban i { width: 7px; height: 7px; border-radius: 50%; background: #8a8a8a; }
+      :host([state=ask]) .ban { background: #bfbfbf; color: #151515; }
+      :host([state=ask]) .ban i { background: #151515; animation: blink 1.2s ease-in-out infinite; }
+      :host([state=go]) .ban { background: #252525; color: #d5d5d5; } :host([state=go]) .ban i { background: #d5d5d5; }
+      @keyframes blink { 50% { opacity: .3; } }
+      dl { margin: 0; display: flex; flex-direction: column; }
+      .r { display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; transition: opacity .3s, background .3s, box-shadow .3s; }
+      .r dt { width: 72px; flex: none; color: #8a8a8a; }
+      .r dd { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+      .r dd:empty::before { content: attr(data-e); color: #555; }
+      .r.dim { opacity: .3; }
+      .r.ask { background: #242424; box-shadow: inset 0 0 0 1.5px #bfbfbf; }
+      .r.ask dd::before { content: '?'; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #bfbfbf; color: #151515; font-size: 10px; font-weight: 800; }
+      .r.tot { margin-top: 2px; border-top: 1px solid #2a2a2a; border-radius: 0; padding-top: 2px; }
+      .r.tot dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+      .q { margin: 4px 0 6px 8px; padding: 8px 10px; border-radius: 10px; background: #212121; position: relative; display: flex; flex-direction: column; gap: 7px; }
+      .q::before { content: ''; position: absolute; left: 18px; top: -5px; width: 10px; height: 10px; background: #212121; transform: rotate(45deg); }
+      .q p { margin: 0; font-size: 12.5px; line-height: 17px; color: #e4e4e4; position: relative; }
+      .q div { display: flex; gap: 6px; flex-wrap: wrap; position: relative; }
+      button { font: inherit; font-size: 12px; height: 26px; padding: 0 11px; border-radius: 13px; border: 0; cursor: pointer; color: #151515; background: #e4e4e4; }
+      button:hover { background: #f1f1f1; } button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      button small { color: #616161; margin-left: 4px; font-size: 11px; }
+      @media (prefers-reduced-motion: reduce) { .ban i { animation: none; } .r { transition: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) .q[data-x]::before { width: auto; height: auto; transform: none; left: auto; top: -15px; background: #171717; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { padding: 36px 14px 14px; }
+      :host([compact]) .ban { height: 30px; border-radius: 15px; font-size: 15px; padding: 0 14px; } :host([compact]) .ban i { width: 9px; height: 9px; }
+      :host([compact]) .r { height: 30px; font-size: 16px; } :host([compact]) .r dt { width: 88px; }
+      :host([compact]) dl > .r:nth-child(-n+2) { display: none; }
+      :host([compact]) .q p { font-size: 15px; line-height: 20px; }
+      :host([compact]) .q button { height: 34px; font-size: 15px; border-radius: 17px; padding: 0 14px; }
+      :host([compact]) .q button small { font-size: 13px; }
+    </style>
+    <div class="card">
+      <div class="ban" data-x="how many left"><i></i><span></span></div>
+      <dl data-x="spotlight"></dl>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {ban: $('.ban span'), dl: $('dl')};
+    this.data = []; this.queue = 0; this.done = 0;
+  }
+  get w() { return AiNeedsYou.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+  row(key) { return this.data.find(r => r.key === key); }
+
+  reset() {
+    this.answer = null; this.data = []; this.queue = 0; this.done = 0; this.msg = '';
+    this.$.dl.replaceChildren(); this.setAttribute('state', 'run'); this.paint();
+  }
+  /** the work, as labelled lines; the last one may be a total */
+  rows(list, expect = 0) {
+    this.reset(); this.queue = expect;
+    this.data = list.map(r => {
+      const el = document.createElement('div'); el.className = `r${r.total ? ' tot' : ''}`; el.innerHTML = '<dt></dt><dd></dd>';
+      el.firstChild.textContent = r.label; el.lastChild.textContent = r.value || ''; el.lastChild.dataset.e = this.w.open;
+      this.$.dl.append(el); return {...r, el};
+    });
+    this.paint();
+  }
+  /** stop on one line, dim the rest, ask with choices; resolves with the choice */
+  ask(key, question, options) {
+    const r = this.row(key); if (!r) return Promise.resolve(null);
+    this.setAttribute('state', 'ask'); this.queue = Math.max(this.queue, this.done + 1);
+    this.data.forEach(x => { x.el.classList.toggle('dim', x !== r); x.el.classList.toggle('ask', x === r); });
+    const q = document.createElement('div'); q.className = 'q'; q.dataset.x = 'one question · choices';
+    q.innerHTML = '<p></p><div></div>'; q.firstChild.textContent = question;
+    for (const o of options) {
+      const [label, hint] = Array.isArray(o) ? o : [o, ''];
+      const b = document.createElement('button'); b.textContent = label; b.dataset.v = label;
+      if (hint) { const s = document.createElement('small'); s.textContent = hint; b.append(s); }
+      q.lastChild.append(b);
+    }
+    this.shadowRoot.querySelector('.q')?.remove();
+    r.el.after(q);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) q.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)'});
+    this.paint();
+    return new Promise(res => {
+      this.answer = v => { this.answer = null; q.remove(); this.done++; this.set(key, v); this.dispatchEvent(new CustomEvent('choose', {detail: {key, value: v}, bubbles: true, composed: true})); res(v); };
+      q.addEventListener('click', e => { const b = e.target.closest('button'); if (b && this.answer) this.answer(b.dataset.v); });
+    });
+  }
+  /** fill a line; the value drops in */
+  set(key, value) {
+    const r = this.row(key); if (!r) return;
+    r.value = value; const dd = r.el.lastChild; dd.textContent = value;
+    r.el.classList.remove('ask');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dd.animate([{transform: 'translateY(-8px)', opacity: 0}, {transform: 'none', opacity: 1}], AiNeedsYou.spring());
+    if (this.getAttribute('state') === 'ask') { this.data.forEach(x => x.el.classList.remove('dim')); this.setAttribute('state', 'run'); }
+    this.paint();
+  }
+  resume(text = '') { this.msg = text; this.setAttribute('state', 'go'); this.paint(); }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state');
+    this.$.ban.textContent = st === 'ask' ? w.needs(this.done + 1, Math.max(this.queue, this.done + 1)) : st === 'go' ? (this.msg || w.go) : w.working;
+    this.data.forEach(r => (r.el.lastChild.dataset.e = w.open));
+  }
+}
+customElements.define('ai-needs-you', AiNeedsYou);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-needs-you', async g => {
+      const el = g.el;
+      el.rows([
+        {key: 'hotel', label: T('Hotel', '酒店'), value: T('Gion Hatanaka', '祇园畑中')}, {key: 'dates', label: T('Dates', '日期'), value: T('12–15 Dec · 3 nights', '12 月 12–15 日 · 3 晚')},
+        {key: 'room', label: T('Room', '房型')}, {key: 'meal', label: T('Breakfast', '早餐')}, {key: 'total', label: T('Total', '合计'), value: '¥55,500', total: true},
+      ], 2);
+      await g.wait(1200);
+      const p1 = el.ask('room', T('Two rooms left at this price. Twin or double?', '这个价格只剩两间。双床还是大床？'), [T('Twin', '双床'), T('Double', '大床')]);
+      await g.wait(1500); await g.tap(shAll(el, '.q button')[1]); await p1; await g.wait(900);
+      const p2 = el.ask('meal', T('Add breakfast for ¥1,800 a night?', '要加早餐吗？每晚 ¥1,800'), [[T('With breakfast', '含早餐'), '+¥5,400'], T('Room only', '不含早餐')]);
+      await g.wait(1500); await g.tap(shAll(el, '.q button')[0]); await p2;
+      await g.wait(300); el.set('total', '¥60,900'); await g.wait(700); el.resume(); await g.wait(2400);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

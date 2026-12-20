@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI — Snooze Picker</title>
+<style>
+/* DawnUI — the few page-level rules the components rely on.
+   A page that shows components on its own loads this file. */
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ Set 07 — Instruments: shared atoms for the 36 card-sized Web UI components ============ */
+.g7 {
+  --bg: #121212; --s1: #171717; --s2: #1d1d1d; --s3: #252525; --s4: #2f2f2f;
+  --ln: #272727; --ln2: #343434; --ln3: #4a4a4a; --mu: #8a8a8a; --dim: #b0b0b0; --tx: #e8e8e8; --hi: #fafafa;
+  --out: cubic-bezier(.2, .8, .2, 1); --io: cubic-bezier(.6, 0, .2, 1); --over: cubic-bezier(.34, 1.56, .64, 1);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  position: relative; flex: none; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none;
+  color: var(--tx); font-size: 9px; line-height: 1.25; border-radius: 7px;
+}
+.g7 *, .g7 *::before, .g7 *::after { box-sizing: border-box; }
+.g7:focus { outline: none; }
+.g7:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.z-inner .g7 { cursor: default; }
+.g7-cv { position: absolute; left: 0; top: 0; }
+.g7-r { grid-area: 1 / 1; white-space: nowrap; }
+.g7 .g7s { display: inline-grid; overflow: hidden; vertical-align: top; } /* a roll() slot */
+.g7 .mono { font-family: var(--mono); }
+.g7 .g7n { font-variant-numeric: tabular-nums; }
+.g7 .mu { color: var(--mu); }
+.g7 .dim { color: var(--dim); }
+.g7 svg { overflow: visible; }
+
+/* the ghost finger that operates components in a tile */
+.g7-ghost {
+  position: absolute; left: 0; top: 0; z-index: 60; width: 16px; height: 16px; margin: -8px; border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .35s, scale .14s;
+  background: radial-gradient(circle, rgba(255, 255, 255, .5) 0 22%, rgba(255, 255, 255, .12) 26% 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 3px rgba(0, 0, 0, .35), 0 3px 10px rgba(0, 0, 0, .5);
+}
+.g7-ghost.on { opacity: .92; }
+.g7-ghost.p { scale: .72; background: radial-gradient(circle, rgba(255, 255, 255, .85) 0 30%, rgba(255, 255, 255, .3) 34% 100%); }
+
+/* miniature atoms: a window chrome, buttons, chips, fields */
+.g7 .win { position: absolute; inset: 0; border-radius: 7px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--ln); }
+.g7 .bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 15px; padding: 0 6px; border-radius: 4px;
+  font-size: 8.5px; white-space: nowrap; background: var(--s3); color: var(--tx); box-shadow: inset 0 0 0 .75px var(--ln3);
+  transition: background .15s, color .15s, opacity .2s, transform .12s;
+}
+.g7 .bt.pri { background: #ececec; color: #111; box-shadow: none; }
+.g7 .bt.off { opacity: .35; }
+.g7 .bt.hov { background: var(--s4); }
+.g7 .bt.pri.hov { background: #fff; }
+.g7 .bt.prs { transform: scale(.94); }
+.g7 .g7c { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding: 0 5px; border-radius: 6px; font-size: 7.5px; white-space: nowrap; background: var(--s2); color: var(--dim); box-shadow: inset 0 0 0 .75px var(--ln2); }
+.g7 .fld { height: 16px; padding: 0 6px; border-radius: 4px; display: flex; align-items: center; gap: 4px; background: var(--s1); box-shadow: inset 0 0 0 .75px var(--ln2); font-size: 8.5px; }
+.g7 .fld.f { box-shadow: inset 0 0 0 .75px #9a9a9a; }
+.g7 .caret { display: inline-block; width: .75px; height: 9px; background: var(--hi); animation: g7blink 1s steps(1) infinite; vertical-align: middle; }
+@keyframes g7blink { 50% { opacity: 0; } }
+.g7 .cap { font-size: 6.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--mu); }
+.g7 .g7a { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; font-size: 6.5px; font-weight: 700; flex: none; color: #111; }
+.g7 .hr { height: .75px; background: var(--ln); }
+.g7 .ic { display: inline-grid; place-items: center; flex: none; }
+
+/* reduced motion: travel becomes a cut; status stays visible */
+.uim-rm .g7 *, .uim-rm .g7 *::before, .uim-rm .g7 *::after {
+  transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+}
+
+html, body { margin: 0; }
+body { display: grid; place-items: center; background: #0a0a0a; min-height: 100vh; }
+#slot { width: 160px; height: 136px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<!-- DawnUI · 04 Instruments · Snooze Picker — standalone, no external files. -->
+<div id="slot" data-standalone></div>
+<script>
+(function () {
+/* DawnUI — shared core.
+   Helpers used by every set, the EN/中文 switch, the set registry (set files register themselves
+   with UIM.addSet()) and the click-to-zoom viewer. */
+
+// ---------- helpers ----------
+const $ = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+const ICONS = {
+  home: '<path d="M4 11l8-6.5 8 6.5v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  bookmark: '<path d="M6.5 3.5h11v17l-5.5-4.5-5.5 4.5z"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 13v7h14v-7"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 1.8H4.2z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  plane: '<path d="M21 3L3 10.5l7.2 3.3L13.5 21z"/><path d="M21 3L10.2 13.8"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/>',
+  pause: '<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2"/>',
+  bag: '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1.3A3.4 3.4 0 0 0 7 18.5z"/>',
+  up: '<path d="M12 17V8M8 11.5L12 7.5l4 4"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  chevron: '<path d="M6 9.5l6 6 6-6"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+};
+const icon = (n, s = 16, o = {}) =>
+  `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.sw || 2}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (n, not) => { let v; do v = Math.floor(Math.random() * n); while (v === not); return v; };
+const every = (ms, fn) => setInterval(fn, ms);
+const forever = fn => (async () => { for (;;) await fn(); })();
+const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+const easeInOut = p => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+const pad2 = n => String(n).padStart(2, '0');
+
+/* Move a pill with a "worm" stretch: the leading edge moves fast and the trailing
+   edge follows later with a spring. L/R are CSS left/right in px. */
+function stretch(el, L, R, dir, fast = .28, slow = .5, extra = '') {
+  const e = 'cubic-bezier(.5,0,.2,1)';
+  const lead = dir > 0 ? 'right' : 'left', trail = dir > 0 ? 'left' : 'right';
+  el.style.transition = `${lead} ${fast}s ${e}, ${trail} ${slow}s ${SPRING} .08s${extra ? ', ' + extra : ''}`;
+  el.style.left = L + 'px';
+  el.style.right = R + 'px';
+}
+
+// ---------- language ----------
+let LANG = (() => { try { return localStorage.getItem('uim-lang'); } catch { return null; } })() || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* Bilingual text as HTML: switches automatically when the language changes. */
+const T = (en, zh) => `<span data-en="${esc(en)}" data-zh="${esc(zh)}">${esc(LANG === 'zh' ? zh : en)}</span>`;
+/* Plain string in the current language, for text a component sets at runtime. */
+const L = (en, zh) => (LANG === 'zh' ? zh : en);
+
+// ---------- set registry + per-set animation ticks ----------
+const UIM = { sets: [], active: null, building: null };
+UIM.addSet = meta => {
+  const set = { ...meta, items: [], grid: null };
+  UIM.sets.push(set);
+  // how: optional [en, zh] — how to operate an interactive component, shown in the zoom viewer
+  return (en, zh, dEn, dZh, build, how) => set.items.push({ en, zh, dEn, dZh, build, how });
+};
+
+/* rAF callbacks belong to the set being built and only run while that set is shown. */
+const ticks = [];
+const tick = fn => ticks.push({ fn, set: UIM.building });
+requestAnimationFrame(function frame(now) {
+  const t = now / 1000;
+  for (const k of ticks) if (k.set === UIM.active) k.fn(t);
+  requestAnimationFrame(frame);
+});
+
+
+/* Set 07 — Instruments 仪器. 36 complete Web UI components, each miniaturised to a 160 × 136 card.
+
+   Where sets 05 and 06 are single micro-interactions, every card here is a whole module (a table of
+   contents, a seat map, a share dialog, an agent's plan…) with real information and several states.
+   The engine follows set 06: one clock that runs only while the set is shown, retargetable springs, and
+   a ghost finger that operates each component through the same input path a person uses. In the zoom
+   viewer the person takes over on hover (pointer, and keyboard once the component has focus); the demo
+   resumes after 4 s of idle from whatever state was left. */
+const W7 = (() => {
+  const def = UIM.addSet({
+    id: '07',
+    no: '04',
+    name: { en: 'Instruments', zh: '仪器' },
+    sub: { en: '36 Components', zh: '36 个组件' },
+    tag: { en: 'WEB UI', zh: '网页组件' },
+    credit: {
+      en: 'Instruments · 36 atomic Web UI components · open a card and use it',
+      zh: '仪器合集 · 36 个原子级网页组件 · 放大卡片亲手使用',
+    },
+  });
+
+  // ───────────────────────────── kit
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const EASE = {
+    mj: t => t * t * t * (10 + t * (-15 + 6 * t)), // minimum-jerk: how a hand moves
+    out: t => 1 - Math.pow(1 - t, 3),
+    io: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    lin: t => t,
+  };
+  const fmt = (n, d = 0) => Number(n).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const cur = () => (LANG === 'zh' ? '¥' : '$');
+  const money = (n, d = 0) => (n < 0 ? '−' : '') + cur() + fmt(Math.abs(n), d);
+  /* seeded PRNG so sample data is identical on every load */
+  const seeded = seed => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rm = () => document.documentElement.classList.contains('uim-rm');
+
+  /* Damped spring with response (s) and damping ratio, as in UIKit / SwiftUI. Retargeting keeps the
+     current velocity, so interrupted motion stays continuous. With reduced motion it arrives at once. */
+  class Spring {
+    constructor(v = 0, response = .35, damping = .82) { this.v = this.t = v; this.vel = 0; this.tune(response, damping); }
+    tune(response, damping) { this.k = (TAU / response) ** 2; this.c = 2 * damping * TAU / response; return this; }
+    to(t, vel) { this.t = t; if (vel !== undefined) this.vel = vel; return this; }
+    jump(v) { this.v = this.t = v; this.vel = 0; return this; }
+    step(dt) {
+      if (rm()) return this.jump(this.t).v;
+      if (this.v === this.t && this.vel === 0) return this.v;
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) { this.vel += (-this.k * (this.v - this.t) - this.c * this.vel) * h; this.v += this.vel * h; }
+      const e = Math.max(1, Math.abs(this.t)) * 2e-4;
+      if (Math.abs(this.v - this.t) < e && Math.abs(this.vel) < e * 10) { this.v = this.t; this.vel = 0; }
+      return this.v;
+    }
+    get rest() { return this.v === this.t && this.vel === 0; }
+  }
+
+  // ───────────────────────────── engine: one clock, waits, ghost demos
+  /* Each set has its own time (NOWS[set]), advanced only while that set is shown, and a wait belongs to the
+     set that started it: a hidden set's demos stay frozen, as when set 07 was the only one on this engine. */
+  const NOWS = {};
+  const LIVE = [], WAITS = [], CLOCKS = new Set();
+  const ABORT = Symbol('abort');
+  const later = (ms, set = '07') => new Promise(res => WAITS.push({ at: (NOWS[set] ?? 0) + ms / 1000, res, set }));
+  /* One clock per set that builds components on this engine (07 and 10). core.js runs a
+     set's ticks only while that set is shown, and each clock steps only its own set's components. */
+  function engine() {
+    const id = UIM.building;
+    if (CLOCKS.has(id)) return;
+    CLOCKS.add(id);
+    let last = null;
+    tick(t => {
+      const dt = last == null ? 1 / 60 : clamp(t - last, 0, .05);
+      last = t;
+      const now = NOWS[id] = (NOWS[id] ?? 0) + dt;
+      for (let i = 0; i < WAITS.length; i++) if (WAITS[i].set === id && WAITS[i].at <= now) { WAITS[i].res(); WAITS.splice(i--, 1); }
+      for (const c of LIVE) if (c.set === id) c._frame(dt);
+    });
+  }
+
+  /* A live component: a root of fixed logical size, pointer routing in local coordinates, keyboard
+     routing in the zoom viewer, a ghost finger, a demo script and a per-frame hook. */
+  function mk(stage, W, H, cls) {
+    engine();
+    const root = $('div', 'g7 ' + cls);
+    root.style.width = W + 'px';
+    root.style.height = H + 'px';
+    stage.append(root);
+    const ghost = $('i', 'g7-ghost');
+    root.append(ghost);
+    const c = {
+      root, W, H, set: UIM.building, h: {}, frame: null, demoFn: null, token: 0, running: false, down: false, zoomed: false,
+      idleAt: .3 + Math.random() * 1.2, gx: W * .7, gy: H * .85, gp: false, tw: null,
+      html(s) { ghost.insertAdjacentHTML('beforebegin', s); },
+      add(...els) { els.forEach(e => root.insertBefore(e, ghost)); },
+      q: s => root.querySelector(s),
+      qa: s => [...root.querySelectorAll(s)],
+      demo(fn) { c.demoFn = fn; },
+      get now() { return NOWS[c.set] ?? 0; },
+      /* local rect of an element in logical px (works at any zoom) */
+      rect(el) {
+        const r = root.getBoundingClientRect(), e = el.getBoundingClientRect(), k = W / r.width;
+        return { x: (e.left - r.left) * k, y: (e.top - r.top) * k, w: e.width * k, h: e.height * k, cx: (e.left - r.left + e.width / 2) * k, cy: (e.top - r.top + e.height / 2) * k };
+      },
+      /* the topmost element matching sel whose rect contains p (geometry, not hit-testing, so it also
+         works for the ghost while the card sits under the zoom overlay) */
+      at(p, sel) {
+        const els = c.qa(sel);
+        for (let i = els.length - 1; i >= 0; i--) {
+          const r = c.rect(els[i]);
+          if (r.w && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return els[i];
+        }
+        return null;
+      },
+      /* centre of an element, for demo scripts */
+      ctr(el) { const r = c.rect(typeof el === 'string' ? c.q(el) : el); return [r.cx, r.cy]; },
+      takeover() { takeover(); },
+    };
+    const cnow = () => NOWS[c.set] ?? 0;
+    const inZoom = () => !!root.closest('.z-inner, [data-standalone]');
+    const pt = e => {
+      const r = root.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+    };
+    const placeGhost = () => {
+      ghost.style.transform = `translate(${c.gx.toFixed(2)}px, ${c.gy.toFixed(2)}px)`;
+      ghost.classList.toggle('p', c.gp);
+    };
+    function takeover() {
+      if (c.running) {
+        c.token++;
+        c.running = false;
+        c.tw = null;
+        ghost.classList.remove('on');
+        if (c.gp) { c.gp = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+        c.h.idle?.();
+      }
+      c.idleAt = cnow() + 4;
+    }
+    root.addEventListener('pointerdown', e => {
+      if (!inZoom()) return; // on the board a click opens the zoom viewer
+      e.stopPropagation();
+      if (!e.target.closest('input, textarea')) { e.preventDefault(); root.focus({ preventScroll: true }); }
+      takeover();
+      c.down = true;
+      try { root.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      c.h.down?.(pt(e), e);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!inZoom()) return;
+      takeover();
+      const p = pt(e);
+      if (c.down) c.h.move?.(p, e); else c.h.hover?.(p, e);
+    });
+    const end = e => {
+      if (!c.down) return;
+      c.down = false;
+      takeover();
+      c.h.up?.(pt(e), e);
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('pointerleave', () => { if (!c.down && !c.running) c.h.leave?.(); });
+    root.addEventListener('click', e => { if (inZoom()) e.stopPropagation(); });
+    root.addEventListener('wheel', e => {
+      if (!inZoom() || !c.h.wheel) return;
+      e.preventDefault();
+      takeover();
+      c.h.wheel(e.deltaY, pt(e), e);
+    }, { passive: false });
+    root.addEventListener('keydown', e => {
+      if (!inZoom() || !c.h.key) return;
+      takeover();
+      if (c.h.key(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+    root.addEventListener('keyup', e => {
+      if (!inZoom() || !c.h.keyup) return;
+      if (c.h.keyup(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+
+    c._frame = dt => {
+      const z = inZoom();
+      if (z !== c.zoomed) {
+        c.zoomed = z;
+        root.tabIndex = z && c.h.key ? 0 : -1;
+        if (!z) { // back on the board: let go and resume the demo
+          if (c.down) { c.down = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+          c.h.leave?.();
+          c.idleAt = Math.min(c.idleAt, cnow() + .3);
+        }
+      }
+      if (c.tw) {
+        const w = c.tw, u = clamp((cnow() - w.t0) / w.dur), [x, y] = w.f(w.e(u));
+        c.gx = x; c.gy = y;
+        placeGhost();
+        const p = { x, y };
+        if (c.gp) c.h.move?.(p, null); else c.h.hover?.(p, null);
+        if (u >= 1) { c.tw = null; w.res(); }
+      }
+      if (!c.running && c.demoFn && !c.down && cnow() >= c.idleAt) run();
+      c.frame?.(dt);
+    };
+
+    async function run() {
+      const tok = ++c.token;
+      c.running = true;
+      placeGhost();
+      ghost.classList.add('on');
+      const chk = () => { if (tok !== c.token) throw ABORT; };
+      const g = {
+        async wait(ms) { chk(); await later(ms, c.set); chk(); },
+        async path(f, ms, e = EASE.mj) { chk(); await new Promise(res => (c.tw = { f, e, t0: cnow(), dur: Math.max(.016, ms / 1000), res })); chk(); },
+        to(x, y, ms) {
+          if (Array.isArray(x)) [x, y] = x;
+          else if (typeof x !== 'number') [x, y] = c.ctr(x);
+          const x0 = c.gx, y0 = c.gy, d = Math.hypot(x - x0, y - y0);
+          return g.path(u => [lerp(x0, x, u), lerp(y0, y, u)], ms ?? 260 + d * 3.4);
+        },
+        async down() { chk(); c.gp = true; placeGhost(); c.h.down?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        async up() { chk(); c.gp = false; placeGhost(); c.h.up?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        /* tap at (x, y), at [x, y], or at an element / selector */
+        async tap(x, y, hold = 90) { await g.to(x, y); await g.down(); await g.wait(hold); await g.up(); },
+        /* drag through points (absolute), timed as one hand movement */
+        async drag(pts, ms, e = EASE.mj) {
+          const P = [[c.gx, c.gy], ...pts], Ls = [0];
+          for (let i = 1; i < P.length; i++) Ls.push(Ls[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+          const tot = Ls[Ls.length - 1] || 1;
+          await g.path(u => {
+            const d = u * tot;
+            let i = 1;
+            while (i < P.length - 1 && Ls[i] < d) i++;
+            const k = (d - Ls[i - 1]) / ((Ls[i] - Ls[i - 1]) || 1);
+            return [lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)];
+          }, ms, e);
+        },
+        /* press a key as if typed (for keyboard-driven components) */
+        async key(k, gap = 110) { chk(); c.h.key?.(k, null); await later(gap, c.set); chk(); },
+        async keyup(k, gap = 60) { chk(); c.h.keyup?.(k, null); await later(gap, c.set); chk(); },
+        /* type a string one character at a time through fn(text so far) */
+        async type(fn, text, cps = 14) { let s = ''; for (const ch of text) { s += ch; fn(s); await g.wait(1000 / cps * (ch === ' ' ? 1.6 : 1) * (.7 + Math.random() * .6)); } },
+        get x() { return c.gx; },
+        get y() { return c.gy; },
+      };
+      try { for (;;) await c.demoFn(g); } catch (err) { if (err !== ABORT) console.error('[07]', cls, err); }
+    }
+
+    LIVE.push(c);
+    return c;
+  }
+
+  /* A canvas that stays sharp at any zoom: its backing store follows its on-screen size. */
+  function canvas(c, W, H, cls = '') {
+    const el = $('canvas', 'g7-cv ' + cls);
+    el.style.width = W + 'px';
+    el.style.height = H + 'px';
+    c.add(el);
+    const ctx = el.getContext('2d');
+    let k = 0, n = 0;
+    return {
+      el, ctx,
+      begin(force) {
+        if (n++ % 30 === 0 || force) {
+          const r = el.getBoundingClientRect();
+          const nk = clamp(Math.round(r.width / W * devicePixelRatio * 2) / 2 || 2, 1, 4);
+          if (nk !== k) { k = nk; el.width = Math.round(W * k); el.height = Math.round(H * k); }
+        }
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        return ctx;
+      },
+    };
+  }
+
+  /* Roll a text slot to new HTML: the old line leaves, the new one enters from the direction of change. */
+  function roll(slot, html, dir = 1) {
+    if (slot._v === html) return;
+    slot._v = html;
+    const old = slot.lastElementChild;
+    const nu = $('span', 'g7-r', html);
+    slot.append(nu);
+    if (rm()) { old?.remove(); return; }
+    nu.animate([{ transform: `translateY(${dir * 70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (old) old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-dir * 70}%)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+  }
+  const setText = (slot, html) => { slot._v = html; slot.replaceChildren($('span', 'g7-r', html)); };
+
+  /* FLIP: measure, mutate, then animate each element from where it was to where it is. Rects are
+     converted to logical px so it works inside the zoomed viewer too. */
+  function flip(c, els, mutate, { dur = 320, easing = 'cubic-bezier(.2,.8,.2,1)', stagger = 0 } = {}) {
+    const first = new Map(els().map(e => [e, c.rect(e)]));
+    mutate();
+    if (rm()) return;
+    els().forEach((e, i) => {
+      e.getAnimations().forEach(a => a.id === 'flip' && a.cancel());
+      const f = first.get(e), l = c.rect(e);
+      let a;
+      if (!f) a = e.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      else if (Math.abs(f.x - l.x) > .3 || Math.abs(f.y - l.y) > .3)
+        a = e.animate([{ transform: `translate(${f.x - l.x}px, ${f.y - l.y}px)` }, { transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      if (a) a.id = 'flip';
+    });
+  }
+
+  // ───────────────────────────── reduced motion (Settings); also follows the system setting
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyRM = () => {
+    const s = (() => { try { return localStorage.getItem('uim-rm'); } catch { return null; } })();
+    document.documentElement.classList.toggle('uim-rm', s == null ? mq.matches : s === '1');
+    const cb = document.getElementById('rmSw');
+    if (cb) cb.checked = rm();
+  };
+  mq.addEventListener?.('change', applyRM);
+  applyRM();
+  document.addEventListener('DOMContentLoaded', () => {
+    const menu = document.getElementById('prefsMenu');
+    if (!menu) return;
+    const row = $('label', 'prefs-row', `<span>${T('Reduce motion', '减少动效')}</span><input type="checkbox" id="rmSw" class="prefs-sw">`);
+    menu.append(row);
+    const cb = row.querySelector('input');
+    cb.checked = rm();
+    cb.addEventListener('change', () => { localStorage.setItem('uim-rm', cb.checked ? '1' : '0'); applyRM(); });
+  });
+
+  /* each component file carries its own CSS */
+  const css = text => { const st = $('style'); st.textContent = text; document.head.append(st); };
+
+  return { def, css, mk, canvas, roll, setText, flip, Spring, later, clamp, lerp, smooth, EASE, TAU, fmt, money, cur, seeded, rm };
+})();
+
+/* 07·36 Snooze Picker 稍后提醒 — one drag along a ruler of times that mean something.
+   Problem: "remind me later" either offers four fixed choices or opens a calendar and a time picker
+   for what should be a flick.
+   Mechanism: a single ruler from now to a week ahead, divided into Today, Tomorrow, This week and Next
+   week. Each part gets room by how often people pick it, not by its length in hours, so the next few
+   hours are wide and next week is narrow. The step follows the part (15 min today, 30 min tomorrow,
+   hours after that), and the thumb is drawn to the times people actually choose: in an hour, this
+   evening, tomorrow morning, Saturday, Monday. Nights are shaded on the ruler and named in the readout,
+   so 02:00 is never picked by accident. Letting go snoozes; the reminder folds into the ruler and an
+   Undo stays. The clock is fixed at Tuesday 14:20 for the demo.
+   Keyboard: ← → step, ↑ ↓ next / previous suggestion, Enter snoozes, Z undoes. */
+{
+const { mk, roll, setText, clamp } = W7;
+const W = 150, H = 122;
+const NOW = 14 * 60 + 20, DAY0 = 2;                         // Tuesday 14:20, minutes since Tuesday 00:00
+const BX = 10, BW = 130, TY = 66;
+/* parts of the ruler: [from h, to h, from x, to x, step min, curve] */
+const PARTS = [[0, 9 + 40 / 60, 0, .36, 15, .5], [9 + 40 / 60, 33 + 40 / 60, .36, .6, 30, 1], [33 + 40 / 60, 129 + 40 / 60, .6, .84, 60, 1], [129 + 40 / 60, 168, .84, 1, 60, 1]];
+const PART_N = [['Today', '今天'], ['Tomorrow', '明天'], ['This week', '本周'], ['Next wk', '下周']];
+const SUG = [{ h: 1, en: '1 h', zh: '1h' }, { h: 18 - 14 - 20 / 60, en: '18:00', zh: '18:00' }, { h: 18 + 40 / 60, en: '9:00', zh: '9:00' }, { h: 90 + 40 / 60, en: 'Sat', zh: '周六' }, { h: 138 + 40 / 60, en: 'Mon', zh: '周一' }];
+const DAYS = [['Sun', '周日'], ['Mon', '周一'], ['Tue', '周二'], ['Wed', '周三'], ['Thu', '周四'], ['Fri', '周五'], ['Sat', '周六']];
+const xOf = h => { for (const [a, b, xa, xb, , cv] of PARTS) if (h <= b) return xa + (xb - xa) * Math.pow(clamp((h - a) / (b - a)), cv); return 1; };
+const hOf = x => { for (const [a, b, xa, xb, , cv] of PARTS) if (x <= xb) return a + (b - a) * Math.pow(clamp((x - xa) / (xb - xa)), 1 / cv); return 168; };
+const partOf = h => PARTS.findIndex(p => h <= p[1]);
+const snapH = h => { const st = PARTS[Math.max(0, partOf(h))][4], abs = NOW + h * 60; return (Math.round(abs / st) * st - NOW) / 60; };
+const night = h => { const m = ((NOW + h * 60) % 1440 + 1440) % 1440; return m >= 22 * 60 || m < 7 * 60; };
+const say = h => {
+  const abs = NOW + Math.round(h * 60), d = Math.floor(abs / 1440), m = abs % 1440, hh = String(Math.floor(m / 60)).padStart(2, '0'), mm = String(m % 60).padStart(2, '0');
+  if (h < .125) return ['Now', '现在'];
+  if (h < 1 - 1e-6) return [`In ${Math.round(h * 60)} min`, `${Math.round(h * 60)} 分钟后`];
+  const day = d === 0 ? ['Today', '今天'] : d === 1 ? ['Tomorrow', '明天'] : d >= 7 ? ['Next ' + DAYS[(DAY0 + d) % 7][0], '下' + DAYS[(DAY0 + d) % 7][1]] : DAYS[(DAY0 + d) % 7];
+  return [`${day[0]} ${hh}:${mm}`, `${day[1]} ${hh}:${mm}`];
+};
+
+W7.css(`
+.sn7 .note { position: absolute; left: 10px; right: 10px; top: 10px; height: 30px; border-radius: 6px; background: #1f1f1f; box-shadow: inset 0 0 0 .75px #3a3a3a; transform-origin: var(--ox, 0) 100%; transition: scale .42s var(--io), opacity .3s, translate .42s var(--io); }
+.sn7 .note.gone { scale: .06 .2; opacity: 0; translate: 0 26px; }
+.sn7 .note .bl { position: absolute; left: 7px; top: 8px; color: var(--hi); }
+.sn7 .note b { position: absolute; left: 22px; top: 6px; font-size: 8px; font-weight: 600; color: var(--hi); }
+.sn7 .note small { position: absolute; left: 22px; top: 17px; font-size: 6.5px; color: var(--mu); }
+.sn7 .dn2 { position: absolute; left: 10px; right: 10px; top: 16px; height: 18px; border-radius: 9px; display: flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; font-size: 7px; color: var(--tx); box-shadow: inset 0 0 0 .75px #555; opacity: 0; translate: 0 4px; pointer-events: none; transition: opacity .25s .25s, translate .3s .25s var(--out); }
+.sn7 .dn2.on { opacity: 1; translate: 0 0; }
+.sn7 .dn2 b { font-weight: 600; color: var(--hi); }
+.sn7 .dn2 u { margin-left: auto; height: 12px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; text-decoration: none; background: #ececec; color: #111; font-weight: 600; font-size: 6.5px; }
+.sn7 .tr { position: absolute; left: ${BX}px; top: ${TY}px; width: ${BW}px; height: 6px; border-radius: 3px; background: #2e2e2e; overflow: hidden; }
+.sn7 .tr .fl3 { position: absolute; left: 0; top: 0; bottom: 0; background: #9a9a9a; }
+.sn7 .tr .nt { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,.55) 0 1.2px, transparent 1.2px 2.6px); }
+.sn7 .pd { position: absolute; top: ${TY - 2}px; width: 1.5px; height: 10px; margin-left: -.75px; background: #121212; }
+.sn7 .sg3 { position: absolute; top: ${TY + 8}px; width: 1px; height: 3px; margin-left: -.5px; background: #8a8a8a; }
+.sn7 .sgl { position: absolute; top: ${TY + 11}px; translate: -50% 0; font-size: 6px; color: var(--dim); white-space: nowrap; transition: color .15s; }
+.sn7 .sgl.on { color: var(--hi); font-weight: 600; }
+.sn7 .pn { position: absolute; top: ${TY + 22}px; translate: -50% 0; font-size: 5.5px; letter-spacing: .2px; color: #6a6a6a; white-space: nowrap; transition: color .15s; }
+.sn7 .pn.on { color: var(--tx); }
+.sn7 .th2 { position: absolute; top: ${TY + 3}px; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--hi); box-shadow: 0 0 0 1.5px #121212, 0 2px 5px rgba(0,0,0,.6); display: grid; place-items: center; color: #111; transition: scale .15s; }
+.sn7 .th2.drag { scale: 1.15; }
+.sn7 .bb2 { position: absolute; top: ${TY - 19}px; height: 13px; padding: 0 5px; border-radius: 4px; translate: -50% 0; display: flex; align-items: center; gap: 3px; font-size: 7px; font-weight: 600; color: #111; background: #ececec; white-space: nowrap; opacity: 0; transition: opacity .15s; font-variant-numeric: tabular-nums; }
+.sn7 .bb2.on { opacity: 1; }
+.sn7 .bb2::after { content: ''; position: absolute; left: calc(50% + var(--dx, 0px)); bottom: -2px; width: 5px; height: 5px; margin-left: -2.5px; rotate: 45deg; background: #ececec; }
+.sn7 .bb2 em { font-style: normal; font-weight: 400; color: #555; font-size: 6px; }
+.sn7 .hn { position: absolute; left: 10px; top: ${TY - 16}px; font-size: 6.5px; color: var(--mu); transition: opacity .15s; }
+.sn7 .hn.off { opacity: 0; }
+.sn7 .st7 { position: absolute; left: 10px; right: 8px; top: 106px; font-size: 6.5px; color: var(--mu); }
+`);
+
+W7.def('Snooze Picker', '稍后提醒',
+  'Snooze with one drag along a ruler from now to next week. The near hours get the most room, the thumb is drawn to sensible times, and nights are shaded.',
+  '沿着从现在到下周的标尺拖一下即可稍后提醒。临近的几个小时占据更多空间，滑块会吸附到常用时间，夜间时段以阴影标出。',
+  s => {
+    const c = mk(s, W, H, 'sn7');
+    const nights = [];
+    for (let d = 0; d < 8; d++) { const a = d * 24 + 22 - 14 - 20 / 60, b = a + 9; if (b > 0 && a < 168) nights.push([Math.max(0, a), Math.min(168, b)]); }
+    c.html(`<div class="note"><span class="bl">${icon('bell', 10)}</span><b>${T('Reply to Mira', '回复 Mira')}</b><small>${T('about the review · due today', '关于评审 · 今天到期')}</small></div>
+      <div class="dn2" role="status">${icon('bell', 7)}<span class="g7s"></span><u role="button" class="g7s"></u></div>
+      <span class="hn g7s"></span>
+      <div class="tr"><i class="fl3"></i>${nights.map(([a, b]) => `<i class="nt" style="left:${xOf(a) * 100}%;width:${(xOf(b) - xOf(a)) * 100}%"></i>`).join('')}</div>
+      ${PARTS.slice(1).map(p => `<i class="pd" style="left:${BX + p[2] * BW}px"></i>`).join('')}
+      ${SUG.map(g => `<i class="sg3" style="left:${BX + xOf(g.h) * BW}px"></i><span class="sgl" style="left:${BX + xOf(g.h) * BW}px">${T(g.en, g.zh)}</span>`).join('')}
+      ${PARTS.map((p, i) => `<span class="pn" style="left:${BX + (p[2] + p[3]) / 2 * BW}px">${T(...PART_N[i])}</span>`).join('')}
+      <span class="bb2"><span class="g7s"></span><em class="g7s"></em></span><span class="th2">${icon('bell', 6, { sw: 2.6 })}</span>
+      <span class="st7 g7s"></span>`);
+    const rm = c.q('.note'), dn = c.q('.dn2'), dnT = c.q('.dn2 > .g7s'), dnU = c.q('.dn2 u'), hn = c.q('.hn'), fl = c.q('.fl3'), th = c.q('.th2'), bb = c.q('.bb2'), bbT = c.q('.bb2 > .g7s'), bbN = c.q('.bb2 em'), sgl = c.qa('.sgl'), pns = c.qa('.pn'), st = c.q('.st7');
+    const sx = new W7.Spring(0, .22, .82);
+    let h = 0, drag = false, done = null, shownTxt = '';
+    const paintRead = () => {
+      const [en, zh] = say(h), txt = L(en, zh);
+      if (txt !== shownTxt) { shownTxt = txt; setText(bbT, txt); }
+      setText(bbN, night(h) && h > 0 ? L('· night', '· 夜间') : '');
+      const si = SUG.findIndex(g => Math.abs(g.h - h) < 1e-6);
+      sgl.forEach((e, i) => e.classList.toggle('on', i === si));
+      pns.forEach((e, i) => e.classList.toggle('on', h > 0 && i === partOf(h)));
+    };
+    const setH = (nh, magnet = true) => {
+      nh = clamp(nh, 0, 168);
+      if (magnet) { const x = xOf(nh) * BW; const g = SUG.find(s2 => Math.abs(xOf(s2.h) * BW - x) < 3); nh = g ? g.h : snapH(nh); }
+      h = clamp(nh, 0, 168);
+      sx.to(xOf(h) * BW);
+      paintRead();
+      c.root.setAttribute('aria-label', L(`Snooze until ${say(h)[0]}`, `稍后提醒：${say(h)[1]}`));
+    };
+    const commit = () => {
+      if (h < .25 - 1e-6) { setH(0, false); return; }
+      done = h;
+      rm.style.setProperty('--ox', `${BX + xOf(h) * BW - 10}px`);
+      rm.classList.add('gone');
+      setText(dnT, L(`Snoozed until <b>${say(h)[0]}</b>`, `已推迟到 <b>${say(h)[1]}</b>`));
+      setText(dnU, L('Undo', '撤销'));
+      dn.classList.add('on');
+      setText(st, L('The reminder will come back then', '到时会再次提醒'));
+      setTimeout(() => { if (done != null) setH(0, false); }, 650);
+    };
+    const undo = () => { if (done == null) return false; const was = done; done = null; rm.classList.remove('gone'); dn.classList.remove('on'); setH(was, false); setText(st, L('Back on your list', '已回到列表')); return true; };
+    c.frame = dt => {
+      const m = !sx.rest; sx.step(dt);
+      if (!m && !drag) return;
+      const x = BX + sx.v;
+      const bx = clamp(x, BX + 18, BX + BW - 18); th.style.left = x + 'px'; bb.style.left = bx + 'px'; bb.style.setProperty('--dx', x - bx + 'px'); fl.style.width = sx.v + 'px';
+      bb.classList.toggle('on', drag || (h > 0 && done == null));
+      hn.classList.toggle('off', h > 0 || drag);
+    };
+    const inR = (p, r, pad = 0) => p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - pad && p.y <= r.y + r.h + pad;
+    c.h.down = p => {
+      if (done != null) { if (inR(p, c.rect(dnU), 3)) undo(); return; }
+      const i = sgl.findIndex(e => inR(p, c.rect(e), 2));
+      if (i >= 0 && p.y > TY + 9) { setH(SUG[i].h, false); setTimeout(commit, 420); return; }     // a suggestion: straight there
+      if (p.y < TY - 10 || p.y > TY + 16) return;
+      drag = true; th.classList.add('drag');
+      setH(hOf(clamp((p.x - BX) / BW)));
+    };
+    c.h.move = p => { if (drag) setH(hOf(clamp((p.x - BX) / BW))); };
+    c.h.up = () => { if (!drag) return; drag = false; th.classList.remove('drag'); commit(); };
+    c.h.key = k => {
+      if (k === 'z' || k === 'Z') return undo();
+      if (done != null) return false;
+      if (k === 'ArrowRight' || k === 'ArrowLeft') { const p = PARTS[Math.max(0, partOf(h + (k === 'ArrowRight' ? .01 : -.01)))]; setH(h + (k === 'ArrowRight' ? 1 : -1) * p[4] / 60, false); setH(snapH(h), false); return true; }
+      if (k === 'ArrowUp' || k === 'ArrowDown') {
+        const g = k === 'ArrowUp' ? SUG.find(s2 => s2.h > h + 1e-6) : [...SUG].reverse().find(s2 => s2.h < h - 1e-6);
+        if (g) setH(g.h, false); return true;
+      }
+      if (k === 'Enter' || k === ' ') { commit(); return true; }
+      return false;
+    };
+    document.addEventListener('langchange', () => { shownTxt = ''; paintRead(); setText(hn, L('Drag the bell to snooze', '拖动铃铛即可推迟')); if (done != null) { setText(dnT, L(`Snoozed until <b>${say(done)[0]}</b>`, `已推迟到 <b>${say(done)[1]}</b>`)); setText(dnU, L('Undo', '撤销')); } st._v = null; setText(st, L('Now: Tuesday 14:20', '现在：周二 14:20')); });
+    setText(hn, L('Drag the bell to snooze', '拖动铃铛即可推迟')); setText(st, L('Now: Tuesday 14:20', '现在：周二 14:20'));
+    paintRead(); th.style.left = BX + 'px';
+
+    const X = hh => BX + xOf(hh) * BW;
+    c.demo(async g => {
+      if (done != null) { done = null; rm.classList.remove('gone'); dn.classList.remove('on'); }
+      setH(0, false); setText(st, L('Now: Tuesday 14:20', '现在：周二 14:20'));
+      await g.wait(900);
+      await g.to(BX, TY + 3); await g.down();
+      await g.drag([[X(1) + 2, TY + 3]], 600); await g.wait(500);                 // drawn to "in 1 h"
+      await g.drag([[X(7.2), TY + 3]], 700); await g.wait(500);                   // 21:30 — fine steps today
+      await g.drag([[X(13), TY + 3]], 600); await g.wait(700);                    // 03:20: night
+      await g.drag([[X(18.67) + 2.5, TY + 3]], 600); await g.wait(800);           // tomorrow 9:00
+      await g.up(); await g.wait(2000);
+      await g.tap(...c.ctr(dnU)); await g.wait(1200);                             // undo
+      await g.to(BX + sx.v, TY + 3); await g.down(); await g.drag([[X(90.67) - 2, TY + 3]], 900); await g.wait(700);
+      await g.drag([[X(138.67) + 1, TY + 3]], 500); await g.wait(600); await g.up(); await g.wait(2200);
+    });
+  },
+  ['Drag the bell along the ruler and let go to snooze; it snaps to common times. Tap a time to go straight there. Keys: ← →, ↑ ↓ suggestions, Enter, Z undo', '沿标尺拖动铃铛，松手即推迟，会吸附到常用时间；点时间可直接选。键盘：← →、↑ ↓ 建议、Enter、Z 撤销']);
+}
+
+UIM.building = UIM.active = "07";
+UIM.sets.find(s => s.id === "07").items.find(i => i.en === "Snooze Picker").build(document.getElementById('slot'));
+UIM.building = null;
+})();
+</script>
+</body>
+</html>

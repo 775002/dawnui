@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 表格回答</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-table-answer lang="zh"></ai-table-answer> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-table-answer> — AI Moments 33 · Table Answer 表格回答.
+   When the answer is a comparison, it should be a table you can use. Rows stream in one by one; tap a header to
+   sort (tap again to flip the order) and the rows glide to their new places; Export gives you the table as CSV.
+   API: stream(cols[{key, label, num}], rows[{…}]) → Promise, sort(key), exportCsv(), reset(); events 'sort', 'export'.
+   Attribute lang="en|zh". Self-contained. */
+class AiTableAnswer extends HTMLElement {
+  static usage = 'await el.stream([{key: "name", label: "Hotel"}, {key: "price", label: "¥ / night", num: true}], rows); el.sort("price");';
+  static notes = [
+    ['<b>Rows arrive one by one:</b> you can start reading the first while the rest are still coming.', '<b>逐行到达：</b>其余行还在生成时，就能开始看第一行。'],
+    ['<b>Sort by tapping a header:</b> rows glide to their new places (FLIP), so you can follow one row as it moves.', '<b>点表头排序：</b>每行平滑移动到新位置（FLIP），能盯住某一行看它去了哪。'],
+    ['<b>Take it with you:</b> Export makes a CSV of exactly what you see, in the order you sorted it.', '<b>直接带走：</b>导出的 CSV 就是你看到的内容，顺序也和你排的一样。'],
+  ];
+  static snippet = `// sort with FLIP: measure every row, reorder, then play each from where it was
+const before = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
+body.append(...sorted);
+for (const r of rows) {
+  const dy = (before.get(r) - r.getBoundingClientRect().top) / scale;
+  if (dy) r.animate([{transform: \`translateY(\${dy}px)\`}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
+}
+
+// numbers compare as numbers, words as words (in the reader's language)
+const cmp = col.num ? (a, b) => a - b : new Intl.Collator(lang).compare;
+
+// export what you see, quoted properly
+const csv = [cols, ...data].map(r => r.map(v => \`"\${String(v).replace(/"/g, '""')}"\`).join(',')).join('\\n');`;
+
+  static words = {
+    en: {exp: 'Export CSV', ready: n => `CSV ready · ${n} rows`, rows: n => `${n} rows`, writing: 'Building the table…'},
+    zh: {exp: '导出 CSV', ready: n => `CSV 已生成 · ${n} 行`, rows: n => `${n} 行`, writing: '正在生成表格……'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .tbl { border-radius: 12px; background: #1e1e1e; box-shadow: inset 0 0 0 1px #2c2c2c; overflow: hidden; font-size: 12.5px; }
+      .hd, .r { display: grid; grid-template-columns: var(--cols); align-items: center; padding: 0 10px; }
+      .hd { height: 30px; border-bottom: 1px solid #2c2c2c; }
+      .hd button { all: unset; cursor: pointer; font-size: 11.5px; color: #8a8a8a; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+      .hd button.num, .r .num { justify-self: end; text-align: right; }
+      .hd button:hover, .hd button.on { color: #f2f2f2; }
+      .hd button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; border-radius: 3px; }
+      .hd button i { width: 0; height: 0; border: 3.5px solid transparent; opacity: 0; }
+      .hd button.on i { opacity: 1; }
+      .hd button.on.up i { border-bottom-color: currentColor; transform: translateY(-2px); }
+      .hd button.on.dn i { border-top-color: currentColor; transform: translateY(2px); }
+      .body { position: relative; }
+      .r { height: 28px; border-bottom: 1px solid #242424; background: #1e1e1e; }
+      .r:last-child { border-bottom: 0; }
+      .r span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+      .r span:first-child { font-weight: 600; }
+      .r.new { animation: in .35s cubic-bezier(.2,.8,.2,1); }
+      @keyframes in { from { opacity: 0; transform: translateY(-6px); } }
+      .r.hi { background: #2a2a2a; }
+      .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #8a8a8a; }
+      .ex { font: inherit; font-size: 12.5px; height: 28px; padding: 0 12px; border-radius: 14px; border: 0; cursor: pointer; color: #111; background: #f2f2f2; font-weight: 600; }
+      .ex:disabled { opacity: .35; cursor: default; } .ex:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      :host([exported]) .foot span { color: #e8e8e8; }
+      @media (prefers-reduced-motion: reduce) { .r.new { animation: none; } }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 12px 14px; gap: 10px; }
+      :host([compact]) .tbl { font-size: 15px; border-radius: 14px; }
+      :host([compact]) .hd { height: 34px; } :host([compact]) .hd button { font-size: 13px; }
+      :host([compact]) .r { height: 32px; } :host([compact]) .body .r:nth-child(n+5) { display: none; }
+      :host([compact]) .c1 { display: none; }
+      :host([compact]) .foot span { display: none; } :host([compact]) .foot { justify-content: flex-end; }
+      :host([compact]) .ex { height: 36px; font-size: 15px; border-radius: 18px; padding: 0 16px; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+    </style>
+    <div class="card">
+      <div class="tbl" data-x="FLIP sort"><div class="hd" role="row"></div><div class="body" role="rowgroup"></div></div>
+      <div class="foot"><span></span><button class="ex" data-x="CSV of what you see"></button></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {tbl: $('.tbl'), hd: $('.hd'), body: $('.body'), note: $('.foot span'), ex: $('.ex')};
+    this.$.hd.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.sort(b.dataset.k); });
+    this.$.ex.addEventListener('click', e => this.exportCsv(e.isTrusted));
+    this.cols = []; this.data = []; this.gen = 0; this.by = null; this.sortDirection = 1;
+  }
+  get w() { return AiTableAnswer.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  reset() {
+    this.gen++; this.cols = []; this.data = []; this.by = null; this.sortDirection = 1; this.removeAttribute('exported');
+    this.$.hd.replaceChildren(); this.$.body.replaceChildren(); this.setAttribute('state', 'idle'); this.paint();
+  }
+  /** headers first, then the rows one by one */
+  async stream(cols, rows) {
+    this.reset(); const gen = this.gen; this.cols = cols; this.setAttribute('state', 'writing');
+    this.$.tbl.style.setProperty('--cols', cols.map(c => c.w || (c.num ? '0.8fr' : '1.3fr')).join(' '));
+    this.$.hd.innerHTML = cols.map((c, i) => `<button data-k="${c.key}" class="c${i}${c.num ? ' num' : ''}"><span></span><i></i></button>`).join('');
+    this.paint();
+    for (const row of rows) {
+      await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420)); if (gen !== this.gen) return;
+      const el = document.createElement('div'); el.className = 'r new'; el.setAttribute('role', 'row');
+      el.innerHTML = cols.map((c, i) => `<span class="c${i}${c.num ? ' num' : ''}"></span>`).join('');
+      cols.forEach((c, i) => { el.children[i].textContent = c.fmt ? c.fmt(row[c.key]) : row[c.key]; });
+      this.$.body.append(el); this.data.push({row, el}); this.paint();
+    }
+    this.setAttribute('state', 'done'); this.paint();
+  }
+  /** sort by a column; tap again to flip; rows glide (FLIP) */
+  sort(key) {
+    const col = this.cols.find(c => c.key === key); if (!col || this.getAttribute('state') !== 'done') return;
+    this.sortDirection = this.by === key ? -this.sortDirection : 1; this.by = key;
+    const coll = new Intl.Collator(this.getAttribute('lang') === 'zh' ? 'zh' : 'en');
+    const cmp = col.num ? (a, b) => a - b : coll.compare;
+    const B = this.$.body, k = B.getBoundingClientRect().height / B.offsetHeight || 1;
+    const before = new Map(this.data.map(d => [d.el, d.el.getBoundingClientRect().top]));
+    this.data.sort((a, b) => cmp(a.row[key], b.row[key]) * this.sortDirection);
+    this.data.forEach(d => d.el.classList.remove('new'));
+    B.append(...this.data.map(d => d.el));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const d of this.data) {
+      const dy = (before.get(d.el) - d.el.getBoundingClientRect().top) / k;
+      if (Math.abs(dy) > 0.5) d.el.animate([{transform: `translateY(${dy}px)`, background: '#2a2a2a'}, {transform: 'none', background: '#1e1e1e'}], {duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)'});
+    }
+    this.paint();
+    this.dispatchEvent(new CustomEvent('sort', {detail: {key, dir: this.sortDirection}, bubbles: true, composed: true}));
+  }
+  csv() {
+    const q = v => `"${String(v).replace(/"/g, '""')}"`;
+    const zh = this.getAttribute('lang') === 'zh', lab = c => (Array.isArray(c.label) ? c.label[zh ? 1 : 0] : c.label);
+    return [this.cols.map(c => q(lab(c))), ...this.data.map(d => this.cols.map(c => q(d.row[c.key])))].map(r => r.join(',')).join('\n');
+  }
+  /** a real click downloads the file; either way the page hears 'export' */
+  exportCsv(download = true) {
+    if (!this.data.length) return;
+    const text = this.csv();
+    if (download) {
+      const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob(['﻿' + text], {type: 'text/csv'})), download: 'table.csv'});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    this.setAttribute('exported', ''); this.paint();
+    this.dispatchEvent(new CustomEvent('export', {detail: {csv: text}, bubbles: true, composed: true}));
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, zh = this.getAttribute('lang') === 'zh', st = this.getAttribute('state');
+    [...this.$.hd.children].forEach(b => {
+      const c = this.cols.find(x => x.key === b.dataset.k);
+      b.firstChild.textContent = Array.isArray(c.label) ? c.label[zh ? 1 : 0] : c.label;
+      b.classList.toggle('on', this.by === c.key); b.classList.toggle('up', this.by === c.key && this.sortDirection > 0); b.classList.toggle('dn', this.by === c.key && this.sortDirection < 0);
+    });
+    this.$.note.textContent = this.hasAttribute('exported') ? w.ready(this.data.length) : st === 'writing' ? w.writing : this.data.length ? w.rows(this.data.length) : '';
+    this.$.ex.textContent = w.exp; this.$.ex.disabled = st !== 'done';
+  }
+}
+customElements.define('ai-table-answer', AiTableAnswer);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-table-answer', async g => {
+      const el = g.el;
+      await el.stream([
+        {key: 'name', label: ['Hotel', '酒店'], w: '1.5fr'}, {key: 'area', label: ['Area', '区域'], w: '1fr'},
+        {key: 'price', label: ['¥ / night', '每晚'], num: true, fmt: v => `¥${v.toLocaleString()}`}, {key: 'score', label: ['Rating', '评分'], num: true, w: '.7fr'},
+      ], LANG === 'zh'
+        ? [{name: '祇园畑中', area: '祇园', price: 18500, score: 4.7}, {name: '吉田山庄', area: '左京', price: 24800, score: 4.8}, {name: '柊家', area: '中京', price: 31200, score: 4.9}, {name: '京之宿', area: '下京', price: 12900, score: 4.3}, {name: '松井本馆', area: '中京', price: 15600, score: 4.5}]
+        : [{name: 'Gion Hatanaka', area: 'Gion', price: 18500, score: 4.7}, {name: 'Yoshida-sanso', area: 'Sakyo', price: 24800, score: 4.8}, {name: 'Hiiragiya', area: 'Nakagyo', price: 31200, score: 4.9}, {name: 'Kyo no Yado', area: 'Shimogyo', price: 12900, score: 4.3}, {name: 'Matsui Honkan', area: 'Nakagyo', price: 15600, score: 4.5}]);
+      await g.wait(900); await g.tap(sh(el, '[data-k=price]')); await g.wait(1700); await g.tap(sh(el, '[data-k=score]')); await g.wait(900); await g.tap(sh(el, '[data-k=score]')); await g.wait(1700);
+      await g.tap(sh(el, '.ex')); await g.wait(1800);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

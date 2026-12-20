@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 代理光标</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-agent-cursor lang="zh"></ai-agent-cursor> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-agent-cursor> — AI Moments 17 · Agent Cursor 代理光标.
+   When an agent works a web page for you, you should see its hand. Its own pointer (marked "AI", never mistaken
+   for yours) glides to each target, every click leaves a numbered mark, and a caption says what it is doing.
+   "Take over" stops it at once and gives the page back to you.
+   API: await click(name, say), await type(name, text, say), say(text), takeOver(), handBack(), reset();
+   targets: from, to, d1, d2, d3, go, r1, r2. Events 'takeover', 'handback'. Attribute lang="en|zh". Self-contained. */
+class AiAgentCursor extends HTMLElement {
+  static usage = 'await el.type("to", "Kyoto", "Typing the destination"); await el.click("go", "Searching"); — listen for "takeover".';
+  static notes = [
+    ['<b>Its hand, not yours:</b> a separate pointer with an "AI" tag, so you never wonder who moved.', '<b>是它的手，不是你的：</b>独立的指针带「AI」标签，不会分不清是谁在动。'],
+    ['<b>Every click leaves a mark:</b> a ripple, then a small number stays where it clicked, in order.', '<b>每次点击都留痕：</b>先有波纹，再在点击处按顺序留下一个小数字。'],
+    ['<b>One tap to take over:</b> the agent stops mid-move, the pointer fades and the page is yours.', '<b>一点就接管：</b>代理在移动途中停下，指针淡出，页面交还给你。'],
+  ];
+  static snippet = `// move in layout pixels (offsetLeft/Top), so it stays right when the page is zoomed or scaled
+const at = t => [t.offsetLeft + t.offsetWidth / 2, t.offsetTop + t.offsetHeight / 2];
+const [x, y] = at(target);
+await cursor.animate([{transform: from}, {transform: \`translate(\${x}px, \${y}px)\`}],
+  {duration: 650, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards'}).finished;
+
+// every click: a ripple, and a numbered mark that stays
+const mark = Object.assign(document.createElement('i'), {className: 'mark', textContent: ++this.clicks});
+mark.style.translate = \`\${x}px \${y}px\`;
+
+// taking over cancels the run: every await checks it is still the same run
+takeOver() { this.gen++; this.setAttribute('state', 'paused'); }`;
+
+  static words = {
+    en: {who: 'AI is using this page', paused: 'Paused · you’re in control', done: 'Done · your turn', take: 'Take over', back: 'Hand back',
+      url: 'rail.example/search', from: 'From', to: 'To', fromV: 'Tokyo', days: ['Fri 12', 'Sat 13', 'Sun 14'], go: 'Search trains',
+      res: [['Nozomi 7', '08:00 → 10:15', '¥14,170'], ['Hikari 503', '08:33 → 11:14', '¥13,850']]},
+    zh: {who: 'AI 正在使用这个页面', paused: '已暂停 · 由你操作', done: '完成 · 轮到你了', take: '接管', back: '交还',
+      url: 'rail.example/search', from: '出发', to: '到达', fromV: '东京', days: ['周五 12', '周六 13', '周日 14'], go: '搜索车次',
+      res: [['希望 7 号', '08:00 → 10:15', '¥14,170'], ['光 503 号', '08:33 → 11:14', '¥13,850']]},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 10px 12px 12px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #bdbdbd; min-height: 26px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #b5b5b5; box-shadow: 0 0 0 3px rgba(181,181,181,.2); animation: glow 1.6s ease-in-out infinite; }
+      @keyframes glow { 50% { box-shadow: 0 0 0 6px rgba(181,181,181,0); } }
+      :host([state=paused]) .dot, :host([state=done]) .dot, :host([state=idle]) .dot { animation: none; background: #6a6a6a; box-shadow: none; }
+      .who b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #7b7b7b; color: #fff; font-size: 9.5px; margin-right: 2px; vertical-align: 1px; }
+      .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .take { font: inherit; font-size: 12px; font-weight: 600; color: #111; background: #f2f2f2; border: 0; border-radius: 13px; height: 26px; padding: 0 12px; cursor: pointer; }
+      .take:hover { background: #fff; } .take:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      :host([state=done]) .take, :host([state=idle]) .take { visibility: hidden; }
+      .frame { flex: 1; min-height: 0; border-radius: 10px; background: #f3f3f3; color: #1d1d1d; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 1px #2e2e2e; transition: box-shadow .3s; }
+      :host([state=working]) .frame { box-shadow: 0 0 0 1.5px #b5b5b5, 0 0 18px rgba(181,181,181,.18); }
+      .url { height: 20px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #e3e3e3; font: 10.5px/1 ui-monospace, Menlo, Consolas, monospace; color: #6a6a6a; }
+      .url::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #c6c6c6; box-shadow: 9px 0 #c6c6c6, 18px 0 #c6c6c6; margin-right: 22px; }
+      .page { position: relative; flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+      .f { display: flex; gap: 6px; }
+      .in { flex: 1; height: 24px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #d3d3d3; display: flex; align-items: center; gap: 5px; padding: 0 7px; min-width: 0; }
+      .in small { color: #878787; font-size: 10.5px; } .in span { font-weight: 600; white-space: nowrap; }
+      .in.focus { box-shadow: inset 0 0 0 1.5px #7b7b7b; }
+      .in.focus span::after { content: ''; display: inline-block; width: 1px; height: 12px; background: #1d1d1d; vertical-align: -2px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      .chip { height: 22px; padding: 0 9px; border-radius: 11px; background: #fff; box-shadow: inset 0 0 0 1px #d3d3d3; display: inline-flex; align-items: center; font-size: 11px; transition: background .2s, color .2s; }
+      .chip.on { background: #1d1d1d; color: #fff; box-shadow: none; }
+      .go { height: 26px; border-radius: 7px; background: #1d1d1d; color: #fff; font-weight: 600; font-size: 12px; display: grid; place-items: center; }
+      .res { display: grid; gap: 4px; }
+      .res div { display: flex; gap: 8px; align-items: center; height: 21px; padding: 0 8px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #dddddd; font-size: 11px; animation: rise .35s cubic-bezier(.2,.8,.2,1) backwards; }
+      .res div b { flex: 1; } .res div.pick { box-shadow: inset 0 0 0 1.5px #7b7b7b; background: #f0f0f0; }
+      @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+      .cur { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; transition: opacity .3s; }
+      .cur svg { position: absolute; left: -2px; top: -2px; width: 16px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+      .cur em { position: absolute; left: 12px; top: 14px; font: 700 9px/14px system-ui, sans-serif; font-style: normal; color: #fff; background: #7b7b7b; padding: 0 5px; border-radius: 7px; }
+      :host([state=paused]) .cur, :host([state=idle]) .cur { opacity: 0; }
+      .mark { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #7b7b7b; color: #fff; font: 700 8.5px/14px system-ui, sans-serif; font-style: normal; text-align: center; z-index: 3; pointer-events: none; opacity: .85; }
+      .ripple { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #7b7b7b; z-index: 3; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) { .dot, .res div { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 6; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) .cur[data-x] { position: absolute; outline: none; }
+      :host([xray]) .cur[data-x]::before { top: 30px; left: 0; right: auto; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { padding: 36px 10px 10px; }
+      :host([compact]) .top { font-size: 15px; min-height: 32px; } :host([compact]) .who b { width: 20px; height: 20px; font-size: 12px; }
+      :host([compact]) .take { font-size: 14px; height: 32px; padding: 0 14px; border-radius: 16px; }
+    </style>
+    <div class="card">
+      <div class="top"><i class="dot"></i><span class="who" data-x="says each step"></span><button class="take" data-x="stop now"></button></div>
+      <div class="frame"><div class="url"></div><div class="page">
+        <div class="f"><div class="in" data-n="from"><small></small><span></span></div><div class="in" data-n="to"><small></small><span></span></div></div>
+        <div class="f days"></div>
+        <div class="go" data-n="go"></div>
+        <div class="res"></div>
+        <div class="cur" data-x="its own pointer"><svg viewBox="0 0 16 20"><path d="M2 2l11.5 9.2-5.2.6 3 6.2-2.4 1.1-3-6.3L2 16.5z" fill="#7b7b7b" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg><em>AI</em></div>
+      </div></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {who: $('.who'), take: $('.take'), url: $('.url'), page: $('.page'), days: $('.days'), go: $('.go'), res: $('.res'), cur: $('.cur')};
+    this.$.take.addEventListener('click', () => (this.getAttribute('state') === 'paused' ? this.handBack() : this.takeOver()));
+    this.gen = 0; this.clicks = 0; this.pos = [150, 60];
+  }
+  get w() { return AiAgentCursor.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+  q(name) { return this.shadowRoot.querySelector(`[data-n="${name}"]`); }
+
+  reset() {
+    this.gen++; this.clicks = 0; this.toVal = ''; this.day = -1; this.found = false; this.pick = -1; this.step = '';
+    this.setAttribute('state', 'idle');
+    this.shadowRoot.querySelectorAll('.mark, .ripple').forEach(m => m.remove());
+    this.pos = [150, 60]; this.$.cur.getAnimations().forEach(a => a.cancel()); this.$.cur.style.transform = `translate(${this.pos[0]}px, ${this.pos[1]}px)`;
+    this.paint();
+  }
+  /** a wait that ends early (false) if the person took over or the run was reset */
+  sleep(ms, gen) { return new Promise(res => setTimeout(() => res(gen === this.gen), ms)); }
+  async move(t, gen) {
+    if (this.getAttribute('state') === 'idle') this.setAttribute('state', 'working');
+    const x = t.offsetLeft + Math.min(t.offsetWidth / 2, 46), y = t.offsetTop + t.offsetHeight / 2;
+    const [fx, fy] = this.pos, dist = Math.hypot(x - fx, y - fy);
+    const a = this.$.cur.animate([{transform: `translate(${fx}px, ${fy}px)`}, {transform: `translate(${x}px, ${y}px)`}],
+      {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380 + dist * 1.6, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards'});
+    await a.finished.catch(() => {});
+    if (gen !== this.gen) return false;
+    this.pos = [x, y]; a.cancel(); this.$.cur.style.transform = `translate(${x}px, ${y}px)`;
+    return true;
+  }
+  tapAt() {
+    const [x, y] = this.pos, P = this.$.page;
+    const r = document.createElement('i'); r.className = 'ripple'; r.style.translate = `${x}px ${y}px`; P.append(r);
+    r.animate([{transform: 'scale(.3)', opacity: 1}, {transform: 'scale(1.4)', opacity: 0}], {duration: 520, easing: 'ease-out', fill: 'forwards'}).onfinish = () => r.remove();
+    const m = document.createElement('i'); m.className = 'mark'; m.textContent = ++this.clicks; m.style.translate = `${x + 9}px ${y - 9}px`; P.append(m);
+    m.animate([{transform: 'scale(0)'}, {transform: 'scale(1)'}], {duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)', delay: 160, fill: 'backwards'});
+  }
+  say(text) { this.step = text; this.stepNo = this.clicks + 1; this.paint(); }
+  async click(name, text = '') {
+    const gen = this.gen, t = this.q(name); if (!t || this.getAttribute('state') === 'paused') return false;
+    if (text) this.say(text);
+    if (!(await this.move(t, gen))) return false;
+    this.tapAt(); await this.sleep(140, gen); if (gen !== this.gen) return false;
+    if (name[0] === 'd') this.day = +name[1] - 1;
+    if (name === 'go') this.found = true;
+    if (name[0] === 'r') this.pick = +name[1] - 1;
+    this.paint();
+    return this.sleep(420, gen);
+  }
+  async type(name, text, say = '') {
+    const gen = this.gen;
+    if (!(await this.click(name, say))) return false;
+    this.focus = name; this.paint();
+    for (const ch of text) { this.toVal += ch; this.paint(); if (!(await this.sleep(90, gen))) return false; }
+    this.focus = ''; this.paint();
+    return this.sleep(250, gen);
+  }
+  finish(text) { this.step = text || ''; this.setAttribute('state', 'done'); this.paint(); }
+  takeOver() {
+    if (this.getAttribute('state') !== 'working') return;
+    this.gen++; this.$.cur.getAnimations().forEach(a => a.pause());
+    this.setAttribute('state', 'paused'); this.step = ''; this.paint();
+    this.dispatchEvent(new CustomEvent('takeover', {bubbles: true, composed: true}));
+  }
+  handBack() {
+    if (this.getAttribute('state') !== 'paused') return;
+    this.setAttribute('state', 'working'); this.paint();
+    this.dispatchEvent(new CustomEvent('handback', {bubbles: true, composed: true}));
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state');
+    // the step it is on is said in the top bar, numbered like the marks it leaves
+    const say = this.step && st !== 'paused';
+    this.$.who.innerHTML = say && st !== 'done' ? `<b>${this.stepNo}</b> ` : '';
+    this.$.who.append(say ? this.step : st === 'paused' ? w.paused : st === 'done' ? w.done : w.who);
+    this.$.take.textContent = st === 'paused' ? w.back : w.take;
+    this.$.url.textContent = w.url;
+    const f = this.q('from'), t = this.q('to');
+    f.querySelector('small').textContent = w.from; f.querySelector('span').textContent = w.fromV;
+    t.querySelector('small').textContent = w.to; t.querySelector('span').textContent = this.toVal;
+    t.classList.toggle('focus', this.focus === 'to');
+    // update in place: a target is never rebuilt while the pointer is on its way to it
+    if (!this.$.days.childElementCount) this.$.days.innerHTML = w.days.map((d, i) => `<span class="chip" data-n="d${i + 1}"></span>`).join('');
+    [...this.$.days.children].forEach((c, i) => { c.textContent = w.days[i]; c.classList.toggle('on', i === this.day); });
+    this.$.go.textContent = w.go;
+    if (!this.found) this.$.res.replaceChildren();
+    else if (!this.$.res.childElementCount) this.$.res.innerHTML = w.res.map((r, i) => `<div data-n="r${i + 1}" style="animation-delay:${i * 90}ms"><b></b><span></span><span></span></div>`).join('');
+    [...this.$.res.children].forEach((row, i) => { row.classList.toggle('pick', i === this.pick); [...row.children].forEach((c, j) => (c.textContent = w.res[i][j])); });
+  }
+}
+customElements.define('ai-agent-cursor', AiAgentCursor);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-agent-cursor', async g => {
+      const el = g.el, run = n('cursor');
+      await g.wait(700);
+      await el.type('to', T('Kyoto', '京都'), T('Typing the destination', '输入目的地')); await g.wait(150);
+      await el.click('d2', T('Picking Saturday', '选择周六')); await g.wait(150);
+      if (run % 2 === 1) { await g.tap(sh(el, '.take')); await g.wait(2800); return; }
+      await el.click('go', T('Searching for trains', '搜索车次')); await g.wait(300);
+      await el.click('r1', T('Earliest arrival: Nozomi 7', '最早到达：希望 7 号')); await g.wait(150);
+      el.finish(T('Found 2 trains · you choose', '找到 2 班车 · 由你决定')); await g.wait(2600);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

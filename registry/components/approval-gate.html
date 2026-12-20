@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 执行确认</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-approval-gate lang="zh"></ai-approval-gate> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-approval-gate> — AI Moments 16 · Approval Gate 执行确认.
+   An agent about to do something that can't be taken back (send, spend, delete) stops and asks, showing exactly
+   what will happen and to whom. Deny holds focus first, so Enter never acts by accident. Allow once runs it with
+   real progress (7 / 12), then leaves a short undo window; Deny folds the gate into one calm line.
+   Set el.request = {agent, title, who, count, names[], subject, body, file, warning}; event 'decision' {allow, always}.
+   Attribute lang="en|zh". Self-contained. */
+class AiApprovalGate extends HTMLElement {
+  static usage = 'el.request = {agent, title, who, count, names, subject, body, file, warning}; el.addEventListener("decision", e => e.detail.allow …)';
+  static notes = [
+    ['<b>Says exactly what will happen:</b> who, what, and what can\'t be undone, before anything runs.', '<b>说清会发生什么：</b>发给谁、发什么、哪些无法撤回，执行前全部摆出来。'],
+    ['<b>Safe by default:</b> Deny comes first and takes focus when the gate opens; Escape denies. Enter never sends by accident.', '<b>默认安全：</b>「拒绝」排在前面，弹出时获得焦点；Esc 即拒绝，回车不会误发。'],
+    ['<b>Honest progress, then undo:</b> it counts real items (7 / 12) and keeps a 10-second undo.', '<b>真实进度与撤回：</b>按实际条目计数（7 / 12），之后保留 10 秒撤回。'],
+  ];
+  static snippet = `// safe by default: when the gate opens, focus lands on Deny, never on the action
+if (this.hasAttribute('autofocus')) this.$.deny.focus({preventScroll: true});
+// and Escape means no
+root.addEventListener('keydown', e => { if (e.key === 'Escape') this.decide(false); });
+
+// progress counts real items, not a fake bar
+for (let i = 1; i <= req.count; i++) {
+  await this.wait(140);
+  bar.style.transform = \`scaleX(\${i / req.count})\`;
+  label.textContent = this.w.sending(i, req.count);   // "Sending… 7 / 12"
+}
+
+// a short undo window: a ring that runs out
+ring.animate([{strokeDashoffset: 0}, {strokeDashoffset: C}], {duration: 10000, fill: 'forwards'});
+
+// tell the app what was decided — the gate never acts on its own
+this.dispatchEvent(new CustomEvent('decision', {detail: {allow, always}, bubbles: true, composed: true}));`;
+
+  static spring(k = 230, d = 24) {
+    let x = 0, v = 0, t = 0; const pts = [0];
+    while (t < 2) {
+      for (let i = 0; i < 4; i++) { v += (-k * (x - 1) - d * v) / 240; x += v / 240; t += 1 / 240; }
+      pts.push(+x.toFixed(4));
+      if (Math.abs(x - 1) < 1e-3 && Math.abs(v) < 1e-2) break;
+    }
+    return {easing: `linear(${pts.join(', ')})`, duration: Math.round(t * 1000)};
+  }
+  static words = {
+    en: {deny: 'Deny', allow: 'Allow once', always: who => `Always for ${who}`, sending: (i, n) => `Sending… ${i} / ${n}`, sent: n => `Sent to ${n} people`,
+      undo: 'Undo', window: 'You can undo for 10 seconds', undone: 'Undone · nothing was delivered', late: 'Delivered · can\'t undo now', denied: 'Not sent · I\'ll ask what to do instead', ask: 'Ask again', more: n => `+${n} more`},
+    zh: {deny: '拒绝', allow: '允许这一次', always: who => `总是允许${who}`, sending: (i, n) => `正在发送… ${i} / ${n}`, sent: n => `已发给 ${n} 人`,
+      undo: '撤回', window: '10 秒内可以撤回', undone: '已撤回 · 没有送达任何人', late: '已送达 · 无法再撤回', denied: '没有发送 · 我会问你接下来怎么做', ask: '重新询问', more: n => `另 ${n} 人`},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+      .agent { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #9a9a9a; }
+      .agent i { width: 16px; height: 16px; border-radius: 5px; background: linear-gradient(135deg, #f2f2f2, #9a9a9a); }
+      h3 { margin: 0; font-size: 16px; line-height: 1.25; font-weight: 650; }
+      .pv { border-radius: 10px; background: #202020; box-shadow: inset 0 0 0 1px #2c2c2c; padding: 8px 11px; display: grid; gap: 5px; }
+      .who { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #cfcfcf; cursor: pointer; }
+      .stack { display: flex; }
+      .stack b { width: 20px; height: 20px; border-radius: 50%; margin-right: -6px; box-shadow: 0 0 0 2px #202020; display: grid; place-items: center; font-size: 10px; color: #151515; font-weight: 700; }
+      .names { font-size: 12px; color: #9a9a9a; max-height: 0; overflow: hidden; transition: max-height .3s; }
+      :host([names]) .names { max-height: 18px; white-space: nowrap; text-overflow: ellipsis; }
+      :host([names]) .subj { display: none; }   /* the names take the subject's place: the height never changes */
+      .subj { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .body { display: none; font-size: 12.5px; color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      :host([size=tall]) .body { display: block; }
+      .file { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cfcfcf; background: #2a2a2a; border-radius: 6px; padding: 3px 8px; justify-self: start; }
+      .file::before { content: ''; width: 9px; height: 11px; border-radius: 1.5px; background: #878787; }
+      .warn { font-size: 12px; color: #b6b6b6; display: flex; gap: 6px; align-items: center; }
+      .warn::before { content: '!'; width: 14px; height: 14px; border-radius: 50%; background: #b6b6b6; color: #151515; font-weight: 800; font-size: 10px; display: grid; place-items: center; }
+      .row { margin-top: auto; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+      .always { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9a9a9a; cursor: pointer; flex: 1; min-width: 0; white-space: nowrap; }
+      .always span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .always i { width: 13px; height: 13px; border-radius: 3.5px; box-shadow: inset 0 0 0 1.5px #5a5a5a; flex: none; position: relative; }
+      :host([always]) .always i { background: #f2f2f2; box-shadow: none; }
+      :host([always]) .always i::after { content: ''; position: absolute; left: 4px; top: 1.5px; width: 3px; height: 6.5px; border: solid #111; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+      button { font: inherit; font-size: 13px; height: 32px; padding: 0 14px; border-radius: 16px; border: 0; cursor: pointer; white-space: nowrap; }
+      .deny { background: transparent; color: #e6e6e6; box-shadow: inset 0 0 0 1px #4a4a4a; }
+      .ok { background: #f2f2f2; color: #111; font-weight: 600; }
+      button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      .prog { flex: 1; display: none; align-items: center; gap: 10px; font-size: 13px; color: #cfcfcf; font-variant-numeric: tabular-nums; }
+      .prog .bar { flex: 1; height: 4px; border-radius: 2px; background: #2e2e2e; overflow: hidden; }
+      .prog .bar i { display: block; height: 100%; background: #f2f2f2; transform-origin: 0 50%; transform: scaleX(0); transition: transform .12s; }
+      .undo { display: none; align-items: center; gap: 8px; }
+      .undo svg { width: 18px; height: 18px; transform: rotate(-90deg); }
+      .msg { flex: 1; font-size: 13px; color: #cfcfcf; display: none; }
+      :host([phase=sending]) .prog, :host([phase=sent]) .msg, :host([phase=sent]) .undo, :host([phase=delivered]) .msg, :host([phase=undone]) .msg, :host([phase=denied]) .msg { display: flex; }
+      :host(:not([phase=ask])) .always, :host(:not([phase=ask])) .deny, :host(:not([phase=ask])) .ok { display: none; }
+      :host([phase=denied]) .ask2 { display: inline-flex; }
+      .ask2 { display: none; background: #262626; color: #e6e6e6; box-shadow: inset 0 0 0 1px #3a3a3a; }
+      :host([phase=denied]) .pv, :host([phase=denied]) .warn { opacity: .35; }
+      :host([phase=sent]) h3::after, :host([phase=delivered]) h3::after { content: ' ✓'; }
+      /* compact: one moment for a small tile — who it goes to, the question, and the two answers */
+      :host([compact]) .card { background: none; padding: 40px 16px 14px; gap: 12px; }
+      :host([compact]) .agent, :host([compact]) .names, :host([compact]) .subj, :host([compact]) .body, :host([compact]) .file, :host([compact]) .warn, :host([compact]) .always, :host([compact]) .wt { display: none; }
+      :host([compact]) .pv { background: none; box-shadow: none; padding: 0; order: -1; }
+      :host([compact]) .stack b { width: 34px; height: 34px; font-size: 15px; margin-right: -9px; box-shadow: 0 0 0 3px #141414; }
+      :host([compact]) h3 { font-size: 21px; line-height: 1.25; }
+      :host([compact]) .row { gap: 10px; min-height: 44px; }
+      :host([compact]) button { height: 44px; font-size: 18px; padding: 0 20px; border-radius: 22px; flex: 1; }
+      :host([compact]) .prog, :host([compact]) .msg { font-size: 18px; }
+      :host([compact]) .prog .bar { height: 6px; border-radius: 3px; }
+      :host([compact]) .undo button { flex: none; }
+      /* x-ray */
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+    </style>
+    <div class="card">
+      <div class="agent"><i></i><span class="ag"></span></div>
+      <h3 data-x="what will happen"></h3>
+      <div class="pv" data-x="exact preview">
+        <div class="who"><span class="stack"></span><span class="wt"></span></div>
+        <div class="names"></div>
+        <div class="subj"></div><div class="body"></div><span class="file"></span>
+      </div>
+      <div class="warn" data-x="consequence stated"></div>
+      <div class="row">
+        <label class="always"><i></i><span></span></label>
+        <button class="deny" data-x="focus starts here"></button><button class="ok"></button>
+        <div class="prog" data-x="counts real items"><span class="pt"></span><span class="bar"><i></i></span></div>
+        <div class="msg"></div>
+        <div class="undo" data-x="undo window"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#3a3a3a" stroke-width="2"/><circle class="rg" cx="10" cy="10" r="8" fill="none" stroke="#f2f2f2" stroke-width="2"/></svg><button class="un"></button></div>
+        <button class="ask2"></button>
+      </div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {ag: $('.ag'), h: $('h3'), stack: $('.stack'), wt: $('.wt'), who: $('.who'), names: $('.names'), subj: $('.subj'), body: $('.body'), file: $('.file'), warn: $('.warn'),
+      always: $('.always'), alwaysT: $('.always span'), deny: $('.deny'), ok: $('.ok'), pt: $('.pt'), bar: $('.bar i'), msg: $('.msg'), un: $('.un'), rg: $('.rg'), ask2: $('.ask2'), card: $('.card')};
+    this.$.deny.addEventListener('click', () => this.decide(false));
+    this.$.ok.addEventListener('click', () => this.decide(true));
+    this.$.always.addEventListener('click', () => this.toggleAttribute('always'));
+    this.$.who.addEventListener('click', () => this.toggleAttribute('names'));
+    this.$.un.addEventListener('click', () => this.undo());
+    this.$.ask2.addEventListener('click', () => this.reset());
+    this.shadowRoot.addEventListener('keydown', e => { if (e.key === 'Escape' && this.getAttribute('phase') === 'ask') this.decide(false); });
+    this.req = null; this.run = 0;
+  }
+  get w() { return AiApprovalGate.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  set request(r) { this.req = r; this.reset(); }
+  get request() { return this.req; }
+  attributeChangedCallback() { this.paint(); }
+  connectedCallback() { if (!this.hasAttribute('phase')) this.setAttribute('phase', 'ask'); this.paint(); }
+  wait(ms, run) { return new Promise((res, rej) => setTimeout(() => (run === this.run ? res() : rej('stale')), ms)); }
+
+  reset() {
+    this.run++; this.setAttribute('phase', 'ask'); this.removeAttribute('always'); this.removeAttribute('names');
+    this.$.bar.style.transform = 'scaleX(0)'; this.$.rg.getAnimations().forEach(a => a.cancel()); this.paint();
+    this.$.card.animate([{transform: 'translateY(8px)', opacity: 0}, {transform: 'none', opacity: 1}], AiApprovalGate.spring(260, 24));
+    if (this.hasAttribute('autofocus')) queueMicrotask(() => this.$.deny.focus({preventScroll: true}));   // when the gate opens in an app: the safe choice has focus
+  }
+  async decide(allow) {
+    if (this.getAttribute('phase') !== 'ask' || !this.req) return;
+    const always = this.hasAttribute('always'), run = this.run, n = this.req.count;
+    this.dispatchEvent(new CustomEvent('decision', {detail: {allow, always}, bubbles: true, composed: true}));
+    if (!allow) { this.setAttribute('phase', 'denied'); this.msg = () => this.w.denied; this.paint(); return; }
+    this.setAttribute('phase', 'sending');
+    try {
+      for (let i = 1; i <= n; i++) { await this.wait(140, run); this.$.bar.style.transform = `scaleX(${i / n})`; this.sent = i; this.paint(); }
+      await this.wait(200, run);
+      this.setAttribute('phase', 'sent'); this.msg = () => this.w.window; this.paint();
+      const C = 2 * Math.PI * 8; this.$.rg.style.strokeDasharray = `${C}`;
+      this.$.rg.animate([{strokeDashoffset: 0}, {strokeDashoffset: C}], {duration: 10000, fill: 'forwards'});
+      await this.wait(10000, run);
+      this.setAttribute('phase', 'delivered'); this.msg = () => this.w.late; this.paint();
+    } catch { /* superseded */ }
+  }
+  undo() {
+    if (this.getAttribute('phase') !== 'sent') return;
+    this.run++; this.setAttribute('phase', 'undone'); this.msg = () => this.w.undone; this.paint();
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, r = this.req, ph = this.getAttribute('phase');
+    this.$.deny.textContent = w.deny; this.$.ok.textContent = w.allow; this.$.un.textContent = w.undo; this.$.ask2.textContent = w.ask;
+    if (!r) return;
+    this.$.ag.textContent = r.agent; this.$.h.textContent = ph === 'sent' || ph === 'delivered' ? w.sent(r.count) : r.title;
+    this.$.wt.textContent = `${r.who} · ${r.count}`;
+    if (this.$.stack.childElementCount !== 3) {
+      const tint = ['#cbcbcb', '#bdbdbd', '#d3d3d3'];
+      this.$.stack.innerHTML = r.names.slice(0, 3).map((n, i) => `<b style="background:${tint[i]}">${n[0]}</b>`).join('');
+    }
+    this.$.names.textContent = `${r.names.join(', ')}${r.count > r.names.length ? `, ${w.more(r.count - r.names.length)}` : ''}`;
+    this.$.subj.textContent = r.subject; this.$.body.textContent = r.body; this.$.file.textContent = r.file; this.$.warn.textContent = r.warning;
+    this.$.alwaysT.textContent = w.always(r.who);
+    this.$.pt.textContent = w.sending(this.sent || 0, r.count);
+    this.$.msg.textContent = this.msg ? this.msg() : '';
+  }
+}
+customElements.define('ai-approval-gate', AiApprovalGate);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-approval-gate', async g => {
+      const el = g.el, run = n('gate');
+      el.request = {
+        agent: T('Assistant · sending your report', '助手 · 正在发送报告'), title: T('Send “Q3 report” to 12 people?', '把《Q3 报告》发给 12 个人？'),
+        who: T('Design team', '设计组'), count: 12, names: ['Mia', 'Leo', 'Ana', 'Kai', 'Zoe'],
+        subject: T('Q3 report — numbers and next steps', 'Q3 报告：数据与下一步'), body: T('Hi all, the Q3 numbers are in…', '大家好，Q3 的数据出来了……'),
+        file: 'Q3-report.pdf · 2.4 MB', warning: T('It can’t be unsent after 10 seconds', '10 秒后无法撤回'),
+      };
+      await g.wait(1100); await g.tap(sh(el, '.who')); await g.wait(1500); await g.tap(sh(el, '.who')); await g.wait(500);
+      if (run % 2 === 1) { await g.tap(sh(el, '.deny')); await g.wait(2600); return; }
+      await g.tap(sh(el, '.ok')); await until(g, () => el.getAttribute('phase') === 'sent'); await g.wait(1600);
+      await g.tap(sh(el, '.un')); await g.wait(2200);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

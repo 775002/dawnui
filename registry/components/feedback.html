@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 反馈</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-feedback lang="zh"></ai-feedback> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-feedback> — AI Moments 34 · Feedback 反馈.
+   Feedback that goes somewhere. Under an answer, thumbs up or down; down opens a few reasons (one tap each, no
+   essay), and when you send, the row folds into one line that says what will change: "Next answers will be
+   shorter". Up is one tap and a quiet thank-you.
+   API: rate(up), toggle(reason), send(), reset(); event 'feedback' {up, reasons}. Attribute lang="en|zh". Self-contained. */
+class AiFeedback extends HTMLElement {
+  static usage = 'el.answer = "…"; el.addEventListener("feedback", e => save(e.detail)); // {up: false, reasons: ["long"]}';
+  static notes = [
+    ['<b>Reasons, not a form:</b> a thumbs down opens four one-tap reasons; nothing to type.', '<b>给理由，不填表：</b>点踩后出现四个一点即选的理由，不用打字。'],
+    ['<b>Says what will change:</b> the thank-you names the effect (“next answers will be shorter”).', '<b>说明会改变什么：</b>感谢语直接说出效果（「之后的回答会更简短」）。'],
+    ['<b>Folds away:</b> once sent, the row becomes one quiet line and stays out of the way.', '<b>用完就收起：</b>发送后整行折叠成安静的一行，不再碍事。'],
+  ];
+  static snippet = `// each reason knows what it will change
+const REASONS = {long: 'Next answers will be shorter', wrong: 'I’ll check facts more carefully', …};
+
+// down opens the reasons; the row grows on a spring
+this.setAttribute('state', 'why');
+box.animate([{height: from + 'px'}, {height: box.scrollHeight + 'px'}], spring);
+
+// send: fold into one line that names the effect
+line.textContent = REASONS[picked[0]];
+this.dispatchEvent(new CustomEvent('feedback', {detail: {up: false, reasons: picked}}));`;
+
+  static spring(k = 260, d = 26) {
+    let x = 0, v = 0, t = 0; const pts = [0];
+    while (t < 2) {
+      for (let i = 0; i < 4; i++) { v += (-k * (x - 1) - d * v) / 240; x += v / 240; t += 1 / 240; }
+      pts.push(+x.toFixed(4));
+      if (Math.abs(x - 1) < 1e-3 && Math.abs(v) < 1e-2) break;
+    }
+    return {easing: `linear(${pts.join(', ')})`, duration: Math.round(t * 1000)};
+  }
+  static words = {
+    en: {ask: 'Was this helpful?', why: 'What went wrong?', send: 'Send', thanks: 'Thanks — glad it helped', up: 'Helpful', down: 'Not helpful',
+      r: {long: ['Too long', 'Next answers will be shorter'], wrong: ['Wrong facts', 'I’ll check facts more carefully'], miss: ['Missed the point', 'I’ll answer the question first'], tone: ['Too formal', 'I’ll keep it plain']}},
+    zh: {ask: '这个回答有帮助吗？', why: '哪里不对？', send: '发送', thanks: '谢谢，很高兴帮上忙', up: '有帮助', down: '没帮助',
+      r: {long: ['太长了', '之后的回答会更简短'], wrong: ['事实有误', '之后会更仔细核对事实'], miss: ['没答到点上', '之后先直接回答问题'], tone: ['太正式', '之后会说得更口语']}},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 14px 16px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 10px; }
+      .ans { font-size: 13.5px; line-height: 21px; color: #cfcfcf; }
+      .box { overflow: hidden; border-radius: 14px; background: #202020; box-shadow: inset 0 0 0 1px #2c2c2c; }
+      .row { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 14px; font-size: 13px; color: #a8a8a8; }
+      .row span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .th { all: unset; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #bdbdbd; transition: background .2s, color .2s, transform .2s; }
+      .th:hover { background: #2c2c2c; } .th:focus-visible { outline: 2px solid #c6c6c6; }
+      .th svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+      .th.dn svg { transform: rotate(180deg); }
+      .th.on { background: #f2f2f2; color: #111; }
+      .th.on svg { fill: currentColor; }
+      .why { display: none; padding: 0 12px 12px; flex-direction: column; gap: 10px; }
+      :host([state=why]) .why { display: flex; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { all: unset; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 12.5px; cursor: pointer; color: #d8d8d8; box-shadow: inset 0 0 0 1px #3a3a3a; transition: background .2s, color .2s; }
+      .chip[aria-pressed=true] { background: #f2f2f2; color: #111; box-shadow: none; }
+      .chip:focus-visible, .send:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      .send { align-self: flex-end; font: inherit; font-size: 12.5px; font-weight: 600; height: 30px; padding: 0 16px; border-radius: 15px; border: 0; cursor: pointer; color: #111; background: #f2f2f2; }
+      .send:disabled { opacity: .3; cursor: default; }
+      .done { display: none; align-items: center; gap: 10px; height: 44px; padding: 0 14px; font-size: 13px; color: #e8e8e8; }
+      .done i { width: 18px; height: 18px; border-radius: 50%; background: #f2f2f2; flex: none; position: relative; }
+      .done i::after { content: ''; position: absolute; left: 6.5px; top: 3.5px; width: 3.5px; height: 7.5px; border: solid #111; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+      :host([state=sent]) .done { display: flex; animation: in .35s cubic-bezier(.2,.8,.2,1); }
+      :host([state=sent]) .row { display: none; }
+      @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+      @media (prefers-reduced-motion: reduce) { :host([state=sent]) .done { animation: none; } }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; gap: 12px; justify-content: flex-end; }
+      :host([compact]) .ans { display: none; }
+      :host([compact]) .row { height: 56px; font-size: 16px; padding: 0 10px 0 16px; }
+      :host([compact]) .th { width: 42px; height: 42px; } :host([compact]) .th svg { width: 22px; height: 22px; }
+      :host([compact]) .chip { height: 36px; font-size: 15px; padding: 0 14px; border-radius: 18px; }
+      :host([compact]) .send { height: 38px; font-size: 15px; border-radius: 19px; padding: 0 20px; }
+      :host([compact]) .done { height: 56px; font-size: 16px; } :host([compact]) .done i { width: 24px; height: 24px; }
+      :host([compact]) .done i::after { left: 8.5px; top: 4.5px; width: 5px; height: 10px; border-width: 0 2.2px 2.2px 0; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+    </style>
+    <div class="card">
+      <div class="ans"></div>
+      <div class="box" data-x="height · spring">
+        <div class="row"><span></span><button class="th up"><svg viewBox="0 0 20 20"><path d="M6 9l3.4-6a1.8 1.8 0 0 1 3.2 1.4L11.8 8H16a1.6 1.6 0 0 1 1.6 1.9l-1.2 6A1.6 1.6 0 0 1 14.8 17H6zM2.5 9H6v8H2.5z"/></svg></button><button class="th dn"><svg viewBox="0 0 20 20"><path d="M6 9l3.4-6a1.8 1.8 0 0 1 3.2 1.4L11.8 8H16a1.6 1.6 0 0 1 1.6 1.9l-1.2 6A1.6 1.6 0 0 1 14.8 17H6zM2.5 9H6v8H2.5z"/></svg></button></div>
+        <div class="why" data-x="one tap each"><div class="chips"></div><button class="send"></button></div>
+        <div class="done" data-x="names the effect"><i></i><span></span></div>
+      </div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {ans: $('.ans'), box: $('.box'), ask: $('.row span'), up: $('.th.up'), dn: $('.th.dn'), chips: $('.chips'), send: $('.send'), done: $('.done span')};
+    this.$.up.addEventListener('click', () => this.rate(true));
+    this.$.dn.addEventListener('click', () => this.rate(false));
+    this.$.chips.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) this.toggle(c.dataset.k); });
+    this.$.send.addEventListener('click', () => this.send());
+    this.picked = []; this.text = '';
+  }
+  get w() { return AiFeedback.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  set answer(t) { this.text = t; this.paint(); }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  reset() { this.picked = []; this.vote = null; this.setAttribute('state', 'ask'); this.paint(); }
+  grow(change) {
+    const B = this.$.box, a = B.offsetHeight; change(); const b = B.offsetHeight;
+    if (a !== b && !matchMedia('(prefers-reduced-motion: reduce)').matches) B.animate([{height: `${a}px`}, {height: `${b}px`}], AiFeedback.spring());
+  }
+  rate(up) {
+    if (this.getAttribute('state') === 'sent') return;
+    this.vote = up;
+    if (up) { this.grow(() => { this.setAttribute('state', 'sent'); this.paint(); }); this.emit(); return; }
+    this.grow(() => { this.setAttribute('state', 'why'); this.paint(); });
+  }
+  toggle(k) {
+    if (this.getAttribute('state') !== 'why') return;
+    this.picked = this.picked.includes(k) ? this.picked.filter(x => x !== k) : [...this.picked, k]; this.paint();
+  }
+  send() {
+    if (this.getAttribute('state') !== 'why' || !this.picked.length) return;
+    this.grow(() => { this.setAttribute('state', 'sent'); this.paint(); }); this.emit();
+  }
+  emit() { this.dispatchEvent(new CustomEvent('feedback', {detail: {up: this.vote, reasons: [...this.picked]}, bubbles: true, composed: true})); }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state');
+    this.$.ans.textContent = this.text;
+    this.$.ask.textContent = st === 'why' ? w.why : w.ask;
+    this.$.up.classList.toggle('on', this.vote === true); this.$.dn.classList.toggle('on', this.vote === false);
+    this.$.up.setAttribute('aria-label', w.up); this.$.dn.setAttribute('aria-label', w.down);
+    if (this.$.chips.childElementCount !== 4) this.$.chips.innerHTML = Object.keys(w.r).map(k => `<button class="chip" data-k="${k}" aria-pressed="false"></button>`).join('');
+    [...this.$.chips.children].forEach(c => { c.textContent = w.r[c.dataset.k][0]; c.setAttribute('aria-pressed', this.picked.includes(c.dataset.k)); });
+    this.$.send.textContent = w.send; this.$.send.disabled = !this.picked.length;
+    this.$.done.textContent = this.vote ? w.thanks : this.picked.length ? w.r[this.picked[0]][1] : '';
+  }
+}
+customElements.define('ai-feedback', AiFeedback);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-feedback', async g => {
+      const el = g.el, run = n('fb');
+      el.answer = T('Day 1: Higashiyama on foot, from Kiyomizu-dera down to Gion. Day 2: Arashiyama early, before the crowds…', '第一天：步行游东山，从清水寺一路走到祇园。第二天：一早去岚山，赶在人多之前……');
+      await g.wait(1300);
+      if (run % 2 === 1) { await g.tap(sh(el, '.th.up')); await g.wait(2600); return; }
+      await g.tap(sh(el, '.th.dn')); await g.wait(1000); await g.tap(shAll(el, '.chip')[0]); await g.wait(800); await g.tap(sh(el, '.send')); await g.wait(2600);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

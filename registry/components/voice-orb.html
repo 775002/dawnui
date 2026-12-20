@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 语音球</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-voice-orb lang="zh"></ai-voice-orb> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-voice-orb> — AI Moments 05 · Voice Orb 语音球.
+   A voice conversation in one shape. Listening, the orb's edge moves with your voice; thinking, light circles
+   inside it; speaking, it breathes with the AI's voice; and when you talk over it, it gives way at once and says
+   "go ahead". The words appear underneath as they're heard. Feed it a real level from your audio, or let it imagine one.
+   el.state = 'idle'|'listening'|'thinking'|'speaking'|'interrupted'; el.level = 0…1; el.caption = text. */
+class AiVoiceOrb extends HTMLElement {
+  static usage = 'el.state = "listening"; analyser → el.level = rms; el.caption = partialTranscript; tap the orb to interrupt while speaking';
+  static notes = [
+    ['<b>Four states, four motions:</b> listening wobbles with you, thinking orbits, speaking breathes, interrupted gives way.', '<b>四种状态，四种动作：</b>听时随你起伏，想时光点环绕，说时呼吸，被打断时立刻让开。'],
+    ['<b>The edge is your voice:</b> a blob path redrawn every frame from the audio level.', '<b>边缘就是声音：</b>每帧根据音量重画一条不规则轮廓。'],
+    ['<b>Talking over it works:</b> tap (or speak) while it talks and it stops mid-word.', '<b>可以随时插话：</b>它说话时点一下（或开口），它马上停下。'],
+  ];
+  static snippet = `// the orb's edge: a closed blob, pushed out by the voice level
+for (let i = 0; i < N; i++) {
+  const a = i / N * Math.PI * 2;
+  const r = R * (1 + level * 0.18 * Math.sin(a * 3 + t * 4) + 0.04 * Math.sin(a * 5 - t * 3));
+  pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+}
+path.setAttribute('d', smoothClosed(pts));
+
+// speaking: tap to interrupt — it stops at once and hands the turn back
+orb.addEventListener('click', () => { if (this.state === 'speaking') this.state = 'interrupted'; });`;
+  static words = {
+    en: {idle: 'Tap to talk', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking · tap to interrupt', interrupted: 'Go ahead, I’m listening'},
+    zh: {idle: '点一下开始说话', listening: '在听……', thinking: '在想……', speaking: '正在说 · 点一下打断', interrupted: '你说，我在听'},
+  };
+  static get observedAttributes() { return ['lang', 'state']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 10px 16px 14px; background: radial-gradient(120% 90% at 50% 35%, #202020, #121212); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      svg { width: 150px; height: 140px; cursor: pointer; overflow: visible; flex: none; }
+      .st { font-size: 12.5px; color: #a8a8a8; height: 18px; }
+      .cap { font-size: 14px; text-align: center; min-height: 40px; max-width: 250px; color: #e8e8e8; line-height: 1.4; }
+      .cap span { animation: in .3s ease-out both; } @keyframes in { from { opacity: 0; filter: blur(3px); } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+      :host([xray]) svg .g { stroke: rgba(176,176,176,.9); stroke-dasharray: 3 3; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { padding: 30px 14px 16px; }
+      :host([compact]) .st { display: none; }
+      :host([compact]) .cap { font-size: 18px; max-width: 290px; min-height: 50px; }
+    </style>
+    <div class="card"><svg viewBox="0 0 150 140" data-x="path from level">
+      <defs><radialGradient id="g" cx="40%" cy="35%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d5d5d5"/><stop offset="1" stop-color="#737373"/></radialGradient></defs>
+      <path class="halo" fill="rgba(255,255,255,.07)"/><path class="g" fill="url(#g)" stroke="none"/><g class="dots"></g></svg>
+      <div class="st" data-x="state"></div><div class="cap" data-x="live words"></div></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {svg: $('svg'), blob: $('.g'), halo: $('.halo'), dots: $('.dots'), st: $('.st'), cap: $('.cap')};
+    this.$.dots.innerHTML = [0, 1, 2].map(() => '<circle r="3" fill="#111"/>').join('');
+    this.$.svg.addEventListener('click', () => {
+      const s = this.state;
+      this.state = s === 'speaking' ? 'interrupted' : s === 'idle' || s === 'interrupted' ? 'listening' : 'idle';
+      this.dispatchEvent(new CustomEvent('statechange', {detail: {state: this.state}, bubbles: true, composed: true}));
+    });
+    this.lvl = 0; this.ext = -1; this.extAt = 0; this.size = 1;
+  }
+  get w() { return AiVoiceOrb.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  get state() { return this.getAttribute('state') || 'idle'; }
+  set state(s) { this.setAttribute('state', s); }
+  set level(v) { this.ext = v; this.extAt = performance.now(); }
+  set caption(t) { const c = this.$.cap; if (!t) { c.textContent = ''; return; } const old = c.textContent; if (t.startsWith(old) && old) { const s = document.createElement('span'); s.textContent = t.slice(old.length); c.append(s); } else c.textContent = t; }
+  attributeChangedCallback() { if (this.$) this.$.st.textContent = this.w[this.state] || ''; }
+  connectedCallback() { this.attributeChangedCallback(); const loop = t => { this.frame(t / 1000); this.raf = requestAnimationFrame(loop); }; this.raf = requestAnimationFrame(loop); }
+  disconnectedCallback() { cancelAnimationFrame(this.raf); }
+  frame(t) {
+    const s = this.state, real = performance.now() - this.extAt < 300 && this.ext >= 0;
+    // with no real audio, imagine a voice: syllables as bumps
+    const fake = (0.5 + 0.5 * Math.sin(t * 9)) * (0.5 + 0.5 * Math.sin(t * 2.3)) * (0.6 + 0.4 * Math.sin(t * 17));
+    const target = s === 'listening' || s === 'speaking' ? (real ? this.ext : fake) : 0;
+    this.lvl += (target - this.lvl) * 0.25;
+    const sz = s === 'interrupted' ? 0.72 : s === 'thinking' ? 0.88 : s === 'speaking' ? 1 + 0.08 * this.lvl : s === 'idle' ? 0.82 + 0.02 * Math.sin(t * 2) : 0.95;
+    this.size += (sz - this.size) * 0.15;
+    const N = 48, R = 46 * this.size, cx = 75, cy = 70, pts = [], halo = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2, k = s === 'listening' ? 0.2 : 0.08;
+      const r = R * (1 + this.lvl * k * Math.sin(a * 3 + t * 4) + 0.035 * Math.sin(a * 5 - t * 3));
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      const hr = r + 8 + this.lvl * 14; halo.push([cx + hr * Math.cos(a), cy + hr * Math.sin(a)]);
+    }
+    const d = p => { let o = ''; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; o += i ? `Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}` : `M${m[0].toFixed(1)} ${m[1].toFixed(1)}`; } return o + 'Z'; };
+    this.$.blob.setAttribute('d', d(pts)); this.$.halo.setAttribute('d', d(halo));
+    this.$.halo.setAttribute('fill', `rgba(255,255,255,${(0.04 + this.lvl * 0.12).toFixed(3)})`);
+    [...this.$.dots.children].forEach((c, i) => {                 // thinking: three lights orbit inside
+      const a = t * 2.4 + i * 2.09, on = s === 'thinking';
+      c.setAttribute('cx', (cx + Math.cos(a) * 18).toFixed(1)); c.setAttribute('cy', (cy + Math.sin(a) * 18).toFixed(1));
+      c.setAttribute('opacity', on ? (0.35 + 0.35 * Math.sin(t * 3 + i)).toFixed(2) : '0');
+    });
+  }
+  reset() { this.state = 'idle'; this.caption = ''; }
+}
+customElements.define('ai-voice-orb', AiVoiceOrb);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-voice-orb', async g => {
+      const el = g.el, orb = sh(el, 'svg');
+      await g.wait(900); await g.tap(orb);                                                   // listening
+      const said = T('What’s the weather in Kyoto this weekend?', '这个周末京都天气怎么样？');
+      for (let i = 1; i <= 6; i++) { el.caption = said.slice(0, Math.round(said.length * i / 6)); await g.wait(320); }
+      await g.wait(400); el.state = 'thinking'; await g.wait(1400);
+      el.state = 'speaking'; el.caption = T('Cold and clear: 4 to 11 degrees, no rain until…', '晴冷：4 到 11 度，周日之前都不会下雨……'); await g.wait(1900);
+      await g.tap(orb); el.caption = ''; await g.wait(2000);                                  // interrupted: it gives way
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

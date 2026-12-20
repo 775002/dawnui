@@ -1,0 +1,8 @@
+{
+  "name": "dawnui-site",
+  "compatibility_date": "2026-01-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{"pattern":"dawnui.csuyincs.dpdns.org","custom_domain":true}],
+  "assets": {"directory":"./.site-assets","html_handling":"none","not_found_handling":"404-page"}
+}

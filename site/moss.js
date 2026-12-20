@@ -357,7 +357,7 @@ const title=e=>L(e.it.en,e.it.zh);
 const cardCache=new Map();
 function duplicate(e){
  if(cardCache.has(e))return cardCache.get(e);
- const item={...e,el:null,built:false,it:{...e.it,card:null,stage:null}};item.it._e=item;
+ const item={...e,el:null,built:false,it:{...e.it,card:null,stage:null,previewOnly:e.sid === '15' ? false : e.it.previewOnly}};item.it._e=item;
  G.makeItem(item,{compact:true,onOpen:()=>show()});
  const tile=item.it.card;tile.classList.add('z-inner');tile.tabIndex=-1;tile.removeAttribute('role');
  tile.addEventListener('click',ev=>ev.stopPropagation());
@@ -390,7 +390,7 @@ function renderCard(e){
  pick.hidden=false;
  $('mgName').textContent=title(e);
  const disambiguate=G.entries.some(x=>x!==e&&x.it.en===e.it.en&&x.set.id!==e.set.id);
- $('mgLink').href=(window.DawnOffline?'https://dawnuix.vercel.app/components/':GALLERY_URL)+'?q='+encodeURIComponent(e.it.en)+(disambiguate?'&set='+e.set.id:'');
+ $('mgLink').href=(window.DawnOffline?'https://dawnui.csuyincs.dpdns.org/components/':GALLERY_URL)+'?q='+encodeURIComponent(e.it.en)+(disambiguate?'&set='+e.set.id:'');
  $('mgLabel').textContent=G.setNo(e.set)+' · '+String(e.number).padStart(2,'0')+'   /   '+L(e.set.name.en,e.set.name.zh);
  const current=duplicate(e);
  if(slot.firstElementChild!==current.el)slot.replaceChildren(current.el);

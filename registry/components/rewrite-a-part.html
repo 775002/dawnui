@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 局部重写</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-rewrite-part lang="zh"></ai-rewrite-part> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-rewrite-part> — AI Moments 30 · Rewrite a Part 局部重写.
+   When one sentence is wrong, you shouldn't have to regenerate the whole answer. Tap a sentence (or select text
+   inside it): a small bar offers Shorter, Simpler, Warmer. Only that sentence is rewritten, in place, while the
+   rest stays exactly as it was; Undo puts it back.
+   API: load(sentences[]), select(i), rewrite(i, text) → Promise, undo(), reset(); events 'select' {index, how},
+   'rewrite'. Attribute lang="en|zh". Self-contained. */
+class AiRewritePart extends HTMLElement {
+  static usage = 'el.load(["Kyoto is quiet in December.", …]); el.addEventListener("select", async e => el.rewrite(e.detail.index, await ask(e.detail.how)));';
+  static notes = [
+    ['<b>Only the part you point at:</b> one sentence is rewritten; everything around it stays word for word.', '<b>只改你指的那部分：</b>只重写一句，前后的内容一字不动。'],
+    ['<b>The bar comes to the sentence:</b> it floats just above what you picked, with three common asks.', '<b>工具条跟着句子走：</b>浮在你选中的句子上方，提供三种常用改法。'],
+    ['<b>Undo is always one tap:</b> the old sentence is kept until you move on.', '<b>撤销只需一点：</b>在你继续之前，原句一直保留着。'],
+  ];
+  static snippet = `// a sentence is a span; picking one floats the bar above its first line
+const r = span.getClientRects()[0], box = text.getBoundingClientRect(), k = box.width / text.offsetWidth;
+bar.style.left = clamp((r.left - box.left) / k, 0, text.offsetWidth - bar.offsetWidth) + 'px';
+bar.style.top  = (r.top - box.top) / k - bar.offsetHeight - 6 + 'px';
+
+// rewrite in place: old words fade out, new ones type in, the rest never moves
+span.classList.add('busy');                        // a soft shimmer while it thinks
+this.undoStack.push({i, text: span.textContent});
+for (const w of words(text)) { span.append(w); await tick(); }
+
+// a real text selection inside a sentence picks that sentence too
+document.addEventListener('selectionchange', () => { … });`;
+
+  static words = {
+    en: {how: ['Shorter', 'Simpler', 'Warmer'], undo: 'Undo', hint: 'Tap a sentence to rewrite just that part', did: 'Rewrote 1 sentence · the rest is unchanged'},
+    zh: {how: ['更短', '更易懂', '更亲切'], undo: '撤销', hint: '点一句话，只改写这一部分', did: '改写了 1 句 · 其余内容不变'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 14px 16px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 10px; }
+      .txt { position: relative; margin-top: 22px; font-size: 13.5px; line-height: 22px; color: #d4d4d4; }
+      .s { cursor: pointer; border-radius: 4px; transition: background .2s, color .2s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+      .s:hover { background: rgba(255,255,255,.05); }
+      .s.on { background: rgba(198,198,198,.16); color: #fff; }
+      .s.busy { background: linear-gradient(90deg, rgba(198,198,198,.1), rgba(198,198,198,.28), rgba(198,198,198,.1)) 0 0 / 200% 100%; animation: sh 1s linear infinite; color: #a0a0a0; }
+      @keyframes sh { to { background-position: -200% 0; } }
+      .s.new { color: #f2f2f2; background: rgba(213,213,213,.14); }
+      .s:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 1px; }
+      .bar { position: absolute; z-index: 2; display: none; gap: 2px; padding: 3px; border-radius: 10px; background: #2d2d2d; box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1px #404040; }
+      .bar.on { display: flex; animation: pop .2s cubic-bezier(.2,.8,.2,1); }
+      @keyframes pop { from { opacity: 0; transform: translateY(4px); } }
+      .bar button { all: unset; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12px; color: #e8e8e8; cursor: pointer; white-space: nowrap; }
+      .bar button:hover, .bar button:focus-visible { background: #3d3d3d; }
+      .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #7e7e7e; min-height: 28px; }
+      .undo { font: inherit; font-size: 12px; height: 26px; padding: 0 12px; border-radius: 13px; border: 0; cursor: pointer; color: #e8e8e8; background: #2c2c2c; display: none; }
+      :host([undo]) .undo { display: inline-block; } .undo:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      :host([undo]) .foot span { color: #b7b7b7; }
+      @media (prefers-reduced-motion: reduce) { .s.busy, .bar.on { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; }
+      :host([xray]) .card::after { content: 'bar anchored to getClientRects()[0] · only one span changes'; position: absolute; left: 16px; top: 8px; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; }
+      .card { position: relative; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .txt { font-size: 17px; line-height: 28px; margin-top: 30px; }
+      :host([compact]) .bar button { height: 32px; font-size: 15px; padding: 0 11px; border-radius: 9px; }
+      :host([compact]) .foot span { display: none; } :host([compact]) .foot { justify-content: flex-end; }
+      :host([compact]) .undo { height: 34px; font-size: 15px; border-radius: 17px; padding: 0 16px; }
+    </style>
+    <div class="card">
+      <div class="txt" data-x><div class="bar" role="toolbar"></div></div>
+      <div class="foot"><span></span><button class="undo"></button></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {txt: $('.txt'), bar: $('.bar'), hint: $('.foot span'), undo: $('.undo')};
+    this.$.txt.addEventListener('click', e => {
+      const b = e.target.closest('.bar button'); if (b) { this.ask(+b.dataset.k); return; }
+      const s = e.target.closest('.s'); this.select(s ? +s.dataset.i : -1);
+    });
+    this.$.txt.addEventListener('keydown', e => { const s = e.target.closest('.s'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.select(+s.dataset.i); } if (e.key === 'Escape') this.select(-1); });
+    this.$.undo.addEventListener('click', () => this.undo());
+    this.sel = () => {                                          // a real selection inside one sentence picks it
+      const s = this.shadowRoot.getSelection?.() || document.getSelection(); if (!s || s.isCollapsed || !s.anchorNode) return;
+      const sp = (s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode)?.closest?.('.s');
+      if (sp && this.shadowRoot.contains(sp)) this.select(+sp.dataset.i);
+    };
+    this.list = []; this.cur = -1; this.gen = 0; this.stack = [];
+  }
+  get w() { return AiRewritePart.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); document.addEventListener('selectionchange', this.sel); }
+  disconnectedCallback() { document.removeEventListener('selectionchange', this.sel); }
+  attributeChangedCallback() { this.paint(); }
+  get spans() { return [...this.$.txt.querySelectorAll('.s')]; }
+
+  reset() {
+    this.gen++; this.list = []; this.cur = -1; this.stack = []; this.removeAttribute('undo');
+    this.spans.forEach(s => s.remove()); [...this.$.txt.childNodes].forEach(n => n.nodeType === 3 && n.remove());
+    this.$.bar.classList.remove('on'); this.setAttribute('state', 'idle'); this.paint();
+  }
+  load(sentences) {
+    this.reset(); this.list = [...sentences];
+    sentences.forEach((t, i) => { const s = document.createElement('span'); s.className = 's'; s.dataset.i = i; s.tabIndex = 0; s.textContent = t; this.$.txt.append(s, ' '); });
+    this.setAttribute('state', 'ready'); this.paint();
+  }
+  /** pick a sentence; the bar floats above its first line */
+  select(i) {
+    if (this.getAttribute('state') === 'busy') return;
+    this.cur = i; this.spans.forEach(s => s.classList.toggle('on', +s.dataset.i === i));
+    const B = this.$.bar, s = this.spans[i];
+    if (!s) { B.classList.remove('on'); return; }
+    B.classList.add('on');
+    const T = this.$.txt, box = T.getBoundingClientRect(), k = box.width / T.offsetWidth || 1, r = s.getClientRects()[0];
+    if (!r) return;                                  // not laid out (hidden)
+    B.style.left = `${Math.max(0, Math.min(T.offsetWidth - B.offsetWidth, (r.left - box.left) / k))}px`;
+    B.style.top = `${(r.top - box.top) / k - B.offsetHeight - 5}px`;
+  }
+  ask(k) {
+    if (this.cur < 0) return;
+    this.$.bar.classList.remove('on');
+    this.dispatchEvent(new CustomEvent('select', {detail: {index: this.cur, how: AiRewritePart.words.en.how[k].toLowerCase(), label: this.w.how[k]}, bubbles: true, composed: true}));
+  }
+  /** rewrite only sentence i, in place */
+  async rewrite(i, text) {
+    const s = this.spans[i]; if (!s) return; const gen = this.gen;
+    this.$.bar.classList.remove('on'); this.setAttribute('state', 'busy'); s.classList.add('busy');
+    this.stack.push({i, text: this.list[i]});
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await new Promise(r => setTimeout(r, still ? 0 : 900)); if (gen !== this.gen) return;
+    s.classList.remove('busy', 'on'); s.classList.add('new'); s.textContent = '';
+    const parts = /[　-鿿]/.test(text) ? [...text] : text.match(/\S+\s*/g) || [];
+    for (const p of parts) { s.append(p); if (!still) { await new Promise(r => setTimeout(r, 55)); if (gen !== this.gen) return; } }
+    this.list[i] = text; this.cur = -1; this.setAttribute('state', 'ready'); this.setAttribute('undo', ''); this.paint();
+    this.dispatchEvent(new CustomEvent('rewrite', {detail: {index: i, text}, bubbles: true, composed: true}));
+  }
+  undo() {
+    const last = this.stack.pop(); if (!last || this.getAttribute('state') !== 'ready') return;
+    const s = this.spans[last.i]; s.textContent = last.text; s.classList.remove('new'); this.list[last.i] = last.text;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) s.animate([{background: 'rgba(255,255,255,.18)'}, {background: 'transparent'}], {duration: 700});
+    this.toggleAttribute('undo', this.stack.length > 0); this.paint();
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w;
+    this.$.bar.innerHTML = w.how.map((h, k) => `<button data-k="${k}">${h}</button>`).join('');
+    this.$.hint.textContent = this.hasAttribute('undo') ? w.did : this.getAttribute('state') === 'idle' ? '' : w.hint;
+    this.$.undo.textContent = w.undo;
+  }
+}
+customElements.define('ai-rewrite-part', AiRewritePart);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-rewrite-part', async g => {
+      const el = g.el, run = n('rewrite');
+      el.load(LANG === 'zh'
+        ? ['十二月的京都很安静。', '多数寺庙开得很早，九点以前石板路上的光线柔和又温暖，非常值得为此早起散步。', '房间最好十一月前订好。']
+        : ['Kyoto is quiet in December.', 'Most temples open early, and the light on the stone paths before nine is soft and warm, well worth an early walk.', 'Book rooms by November.']);
+      await g.wait(1200); await g.tap(shAll(el, '.s')[1]); await g.wait(1000); await g.tap(sh(el, '.bar button'));
+      await el.rewrite(1, T('Temples open early; the light before nine is worth it.', '寺庙开得早，九点前的光线值得早起。')); await g.wait(1900);
+      if (run % 2 === 1) { await g.tap(sh(el, '.undo')); await g.wait(1600); }
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

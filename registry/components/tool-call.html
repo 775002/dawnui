@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 工具调用</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-tool-call lang="zh"></ai-tool-call> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-tool-call> — AI Moments 15 · Tool Call 工具调用.
+   Each tool the AI uses gets one honest row: what it called, with what (the exact query), how long it took and
+   what came back ("8 results" and the sources' marks). Tap a row and it opens the raw request and response, so
+   nothing is hidden behind a summary.
+   API: call({kind, label, done, detail, count, sources, raw: {request, response}}) → index, finish(i), open(i),
+   reset(). Event 'open'. Attribute lang="en|zh". Self-contained. */
+class AiToolCall extends HTMLElement {
+  static usage = 'const i = el.call({kind: "search", label: "Searching the web", done: "Searched the web", detail: "ryokan gion", count: "8 results", raw}); … el.finish(i);';
+  static notes = [
+    ['<b>Shows what it did, exactly:</b> the tool, the query word for word, the time it took and how much came back.', '<b>如实展示做了什么：</b>用了哪个工具、原样的查询词、用了多久、拿回了多少。'],
+    ['<b>Raw data one tap away:</b> the request and response open in place, coloured but untouched.', '<b>原始数据一点即见：</b>请求和返回在原处展开，只上色，不改动。'],
+    ['<b>Calm while it waits:</b> a light sweep over the label and a running time, no bouncing dots.', '<b>等待时很安静：</b>标签上一道淡淡的光，加上计时，没有跳动的圆点。'],
+  ];
+  static snippet = `// colour JSON without a library: escape it, then wrap keys, strings and numbers
+const hl = obj => JSON.stringify(obj, null, 2)
+  .replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))
+  .replace(/("(?:\\\\.|[^"\\\\])*")(\\s*:)?|\\b(-?\\d+(?:\\.\\d+)?|true|false|null)\\b/g,
+    (m, str, colon, lit) => str ? \`<i class="\${colon ? 'k' : 's'}">\${str}</i>\${colon || ''}\` : \`<i class="n">\${lit}</i>\`);
+
+// the running label: a light that sweeps through the text itself
+.run b { background: linear-gradient(90deg, #777 40%, #fff 50%, #777 60%) 0 0 / 300% 100%;
+         -webkit-background-clip: text; color: transparent; animation: sweep 1.6s linear infinite; }
+
+// one row open at a time; the others shrink to a line so the raw data has room
+row.classList.toggle('open', i === this.openIdx);`;
+
+  static words = {
+    en: {request: 'request', response: 'response', idle: 'No tools used yet'},
+    zh: {request: '请求', response: '返回', idle: '还没有调用工具'},
+  };
+  static icons = {
+    search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+    web: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2.6 4 2.6 6S10 12 8 14M8 2C6 4 5.4 6 5.4 8S6 12 8 14"/>',
+    weather: '<path d="M4.5 12.5h7a3 3 0 0 0 .3-6A4 4 0 0 0 4.2 7.6 2.5 2.5 0 0 0 4.5 12.5z"/>',
+    calendar: '<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/>',
+    code: '<path d="M6 4L2 8l4 4M10 4l4 4-4 4"/>',
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; }
+      ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+      li { border-radius: 12px; background: #1f1f1f; box-shadow: inset 0 0 0 1px #2c2c2c; overflow: hidden; animation: in .45s cubic-bezier(.2,.8,.2,1) backwards; }
+      @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+      .row { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 26px 1fr auto; column-gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; }
+      .row:focus-visible { outline: 2px solid #c6c6c6; outline-offset: -2px; border-radius: 12px; }
+      .ic { grid-row: span 2; width: 26px; height: 26px; border-radius: 8px; background: #2a2a2a; display: grid; place-items: center; position: relative; }
+      .ic svg { width: 14px; height: 14px; fill: none; stroke: #d8d8d8; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .run .ic::after { content: ''; position: absolute; inset: -2px; border-radius: 10px; border: 1.5px solid transparent; border-top-color: #e8e8e8; border-right-color: #e8e8e8; animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      b { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .run b { background: linear-gradient(90deg, #7a7a7a 40%, #fff 50%, #7a7a7a 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sweep 1.6s linear infinite; }
+      @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+      @media (prefers-reduced-motion: reduce) { .run b, .run .ic::after, li { animation: none; } .run b { color: #cfcfcf; } }
+      .d { font: 11.5px/1.3 ui-monospace, Menlo, Consolas, monospace; color: #8c8c8c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .r { justify-self: end; display: flex; align-items: center; gap: 7px; font-size: 12px; color: #a8a8a8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .src { display: inline-flex; }
+      .src i { width: 14px; height: 14px; border-radius: 50%; margin-left: -4px; box-shadow: 0 0 0 1.5px #1f1f1f; font: 700 8px/14px system-ui, sans-serif; color: #111; text-align: center; font-style: normal; }
+      .chev { width: 6px; height: 6px; border: solid #777; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .25s; }
+      li.open .chev { transform: rotate(45deg) translate(-2px, -1px); }
+      .run .chev, .run .src { display: none; }
+      .r2 { color: #7a7a7a; font-size: 11.5px; }
+      :host([opened]) li:not(.open) .r2 { display: none; }
+      :host([opened]) li:not(.open) .d { display: none; }
+      :host([opened]) li:not(.open) .row { padding-top: 6px; padding-bottom: 6px; }
+      :host([opened]) li:not(.open) .ic { grid-row: auto; }
+      .raw { height: 0; overflow: hidden; }
+      li.open .raw { height: auto; }
+      pre { margin: 0 10px 10px; padding: 8px 10px; max-height: 70px; overflow: auto; scrollbar-width: none; border-radius: 8px; background: #121212; box-shadow: inset 0 0 0 1px #262626;
+        font: 11px/15px ui-monospace, Menlo, Consolas, monospace; color: #9a9a9a; white-space: pre-wrap; word-break: break-word; }
+      pre::-webkit-scrollbar { display: none; }
+      pre u { text-decoration: none; display: block; color: #6c6c6c; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; margin-top: 6px; }
+      pre u:first-child { margin-top: 0; }
+      pre .k { color: #c6c6c6; font-style: normal; } pre .s { color: #d5d5d5; font-style: normal; } pre .n { color: #bfbfbf; font-style: normal; }
+      .idle { margin: auto; color: #6a6a6a; font-size: 13px; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) li { overflow: visible; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) ul { gap: 8px; }
+      :host([compact]) .row { grid-template-columns: 32px 1fr auto; column-gap: 12px; padding: 10px 12px; }
+      :host([compact]) .ic { width: 32px; height: 32px; } :host([compact]) .ic svg { width: 17px; height: 17px; }
+      :host([compact]) b { font-size: 16px; } :host([compact]) .r { font-size: 14px; }
+      :host([compact]) .d, :host([compact]) .r2 { display: none; } :host([compact]) .ic { grid-row: auto; }
+      :host([compact]) pre { font-size: 12.5px; line-height: 17px; max-height: 88px; }
+    </style>
+    <div class="card"><ul></ul><span class="idle"></span></div>`;
+    this.$ = {ul: this.shadowRoot.querySelector('ul'), idle: this.shadowRoot.querySelector('.idle')};
+    this.$.ul.addEventListener('click', e => {
+      const row = e.target.closest('.row'); if (!row) return;
+      const i = [...this.$.ul.children].indexOf(row.parentElement);
+      this.open(this.openIdx === i ? -1 : i);
+    });
+    this.calls = []; this.openIdx = -1; this.raf = 0;
+  }
+  get w() { return AiToolCall.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.calls.length) this.reset(); }
+  disconnectedCallback() { cancelAnimationFrame(this.raf); }
+  attributeChangedCallback() { this.paint(); }
+
+  static hl(obj) {
+    return JSON.stringify(obj, null, 2)
+      .replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))
+      .replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(-?\d+(?:\.\d+)?|true|false|null)\b/g,
+        (m, str, colon, lit) => (str ? `<i class="${colon ? 'k' : 's'}">${str}</i>${colon || ''}` : `<i class="n">${lit}</i>`));
+  }
+
+  reset() {
+    cancelAnimationFrame(this.raf);
+    this.calls = []; this.openIdx = -1; this.removeAttribute('opened');
+    this.$.ul.replaceChildren(); this.paint();
+  }
+  /** a tool starts: a row appears in its running state */
+  call(spec) {
+    const li = document.createElement('li'); li.className = 'run';
+    li.innerHTML = `<button class="row" aria-expanded="false"><span class="ic"><svg viewBox="0 0 16 16">${AiToolCall.icons[spec.kind] || AiToolCall.icons.code}</svg></span>
+      <b></b><span class="r"><span class="n"></span><i class="chev"></i></span><span class="d"></span><span class="r r2"><span class="src"></span><span class="t"></span></span></button><div class="raw"><pre></pre></div>`;
+    if (!this.calls.length) { li.querySelector('.ic').dataset.x = 'tool'; li.querySelector('b').dataset.x = 'sweep · text clip'; li.querySelector('.d').dataset.x = 'exact query'; }
+    this.$.ul.append(li);
+    this.calls.push({...spec, li, t0: performance.now(), ms: 0, state: 'run'});
+    this.loop(); this.paint();
+    return this.calls.length - 1;
+  }
+  /** it came back: count, sources, and the raw data behind the row */
+  finish(i) {
+    const c = this.calls[i]; if (!c || c.state !== 'run') return;
+    c.state = 'done'; c.ms = performance.now() - c.t0; c.li.className = '';
+    c.li.querySelector('.src').innerHTML = (c.sources || []).map(([l, bg]) => `<i style="background:${bg}">${l}</i>`).join('');
+    this.paint();
+  }
+  open(i) {
+    const c = this.calls[i];
+    if (c && c.state !== 'done') return;
+    this.openIdx = c ? i : -1; this.toggleAttribute('opened', !!c);
+    this.calls.forEach((x, j) => { x.li.classList.toggle('open', j === this.openIdx); x.li.querySelector('.row').setAttribute('aria-expanded', j === this.openIdx); });
+    if (c) {
+      const raw = c.li.querySelector('.raw'), to = raw.scrollHeight;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) raw.animate([{height: '0px', opacity: 0}, {height: `${to}px`, opacity: 1}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'});
+      this.dispatchEvent(new CustomEvent('open', {detail: {index: i}, bubbles: true, composed: true}));
+    }
+    this.paint();
+  }
+  loop() {
+    cancelAnimationFrame(this.raf);
+    const live = this.calls.filter(c => c.state === 'run');
+    live.forEach(c => { c.li.querySelector('.t').textContent = this.secs(performance.now() - c.t0); });
+    if (live.length) this.raf = requestAnimationFrame(() => this.loop());
+  }
+  secs(ms) { const v = (ms / 1000).toFixed(1); return this.getAttribute('lang') === 'zh' ? `${v} 秒` : `${v}s`; }
+  paint() {
+    if (!this.$) return;
+    this.$.idle.textContent = this.calls.length ? '' : this.w.idle;
+    for (const c of this.calls) {
+      const done = c.state === 'done';
+      c.li.querySelector('b').textContent = done ? c.done || c.label : c.label;
+      c.li.querySelector('.d').textContent = c.detail || '';
+      if (done) { c.li.querySelector('.t').textContent = this.secs(c.ms); c.li.querySelector('.n').textContent = c.count || ''; }
+      const raw = c.raw || {};
+      c.li.querySelector('pre').innerHTML = `<u>→ ${this.w.request}</u>${AiToolCall.hl(raw.request ?? {})}<u>← ${this.w.response}</u>${AiToolCall.hl(raw.response ?? {})}`;
+    }
+  }
+}
+customElements.define('ai-tool-call', AiToolCall);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-tool-call', async g => {
+      const el = g.el;
+      await g.wait(600);
+      const a = el.call({kind: 'search', label: T('Searching the web', '正在搜索网页'), done: T('Searched the web', '搜索了网页'), detail: T('“quiet ryokan gion december”', '“祇园 安静 旅馆 十二月”'),
+        count: T('8 results', '8 条'), sources: [['b', '#c6c6c6'], ['j', '#d5d5d5'], ['t', '#bfbfbf']],
+        raw: {request: {tool: 'web_search', query: T('quiet ryokan gion december', '祇园 安静 旅馆 十二月'), max_results: 8}, response: {results: 8, top: [{title: 'Gion Hatanaka', rating: 4.7}, {title: 'Yoshida-sanso', rating: 4.8}]}}});
+      await g.wait(1500); el.finish(a); await g.wait(500);
+      const b = el.call({kind: 'weather', label: T('Checking the weather', '正在查询天气'), done: T('Checked the weather', '查询了天气'), detail: T('Kyoto · 12–15 Dec', '京都 · 12 月 12–15 日'),
+        count: T('4 days', '4 天'), raw: {request: {tool: 'get_forecast', city: 'Kyoto', from: '2026-12-12', days: 4}, response: {low_c: 3, high_c: 11, rain_chance: 0.1}}});
+      await g.wait(1100); el.finish(b); await g.wait(500);
+      const c = el.call({kind: 'calendar', label: T('Reading your calendar', '正在读取日历'), done: T('Read your calendar', '读取了日历'), detail: T('12–15 Dec', '12 月 12–15 日'),
+        count: T('2 clashes', '2 处冲突'), raw: {request: {tool: 'calendar.list', from: '2026-12-12', to: '2026-12-15'}, response: {events: 2, clashes: [{title: T('Team review', '团队评审'), day: 'Fri'}]}}});
+      await g.wait(900); el.finish(c); await g.wait(900);
+      await g.tap(shAll(el, '.row')[0]); await g.wait(2600); await g.tap(shAll(el, '.row')[1]); await g.wait(2200); await g.tap(shAll(el, '.row')[1]); await g.wait(900);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

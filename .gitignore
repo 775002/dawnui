@@ -3,3 +3,10 @@
 .vercel
 .zcode-site/
 .zcode-site.json
+node_modules/
+.registry-build-*/
+
+.wrangler/
+.worker-assets/
+
+.site-assets/

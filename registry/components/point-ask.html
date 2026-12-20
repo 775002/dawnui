@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 圈选提问</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-point-ask lang="zh"></ai-point-ask> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-point-ask> — AI Moments 10 · Point & Ask 圈选提问.
+   Ask about part of a picture, not all of it. Drag a box over the chart and everything outside it dims; a small
+   question field appears beside the box, and the answer comes back pinned to the place you pointed at. Drag again
+   to point somewhere else.
+   el.answer(text) after the 'ask' event {box: {x, y, w, h} in 0–1 units, question}. Attribute lang="en|zh". */
+class AiPointAsk extends HTMLElement {
+  static usage = 'el.addEventListener("ask", e => send(imageCrop(e.detail.box), e.detail.question).then(a => el.answer(a)))';
+  static notes = [
+    ['<b>Point, then ask:</b> the box tells the AI exactly which part you mean (sent as 0–1 coordinates).', '<b>先圈再问：</b>框选范围告诉 AI 你指的是哪一块（以 0–1 坐标发送）。'],
+    ['<b>Outside dims, inside stays sharp:</b> one mask with a hole, so your eye stays on the box.', '<b>框外变暗，框内清晰：</b>一层带洞的遮罩，让视线留在框里。'],
+    ['<b>The answer stays where you pointed:</b> pinned to the box, not lost in a chat.', '<b>答案留在原处：</b>钉在框旁边，不会淹没在聊天记录里。'],
+  ];
+  static snippet = `// draw a box with the pointer
+img.addEventListener('pointerdown', e => { this.a = pt(e); img.setPointerCapture(e.pointerId); });
+img.addEventListener('pointermove', e => { if (this.a) this.box(this.a, pt(e)); });
+
+// dim everything but the box: one mask with a rectangular hole
+mask.style.clipPath = \`polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+  \${x}% \${y}%, \${x}% \${y + h}%, \${x + w}% \${y + h}%, \${x + w}% \${y}%, \${x}% \${y}%)\`;
+
+// tell the app which part, in units that survive any image size
+this.dispatchEvent(new CustomEvent('ask', {detail: {box: {x: x / 100, y: y / 100, w: w / 100, h: h / 100}, question}}));`;
+  static words = {
+    en: {hint: 'Drag a box over the chart', ph: 'Ask about this part…', title: 'Weekly sign-ups', days: ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+    zh: {hint: '在图上拖出一个框', ph: '就这一块提问……', title: '每周注册数', days: ['一', '二', '三', '四', '五', '六', '日']},
+  };
+  static get observedAttributes() { return ['lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 10px 12px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 6px; }
+      .ttl { display: flex; justify-content: space-between; font-size: 12.5px; } .ttl small { color: #7a7a7a; font-size: 11.5px; }
+      .img { position: relative; flex: 1; border-radius: 10px; background: #202020; overflow: visible; cursor: crosshair; touch-action: none; user-select: none; }
+      .img svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .mask { position: absolute; inset: 0; border-radius: 10px; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .2s; pointer-events: none; }
+      :host([boxed]) .mask { opacity: 1; }
+      .sel { position: absolute; border: 1.5px solid #f2f2f2; border-radius: 6px; box-shadow: 0 0 0 4px rgba(255,255,255,.12); display: none; pointer-events: none; }
+      :host([boxed]) .sel, :host([drawing]) .sel { display: block; }
+      .ask { position: absolute; width: 150px; display: none; flex-direction: column; gap: 5px; z-index: 2; }
+      :host([boxed]) .ask { display: flex; }
+      .ask input { all: unset; box-sizing: border-box; font: inherit; font-size: 12.5px; height: 30px; padding: 0 10px; border-radius: 10px; background: #f2f2f2; color: #111; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+      .ask input::placeholder { color: #7a7a7a; }
+      .ans { font-size: 12px; line-height: 1.35; padding: 7px 9px; border-radius: 10px; background: #262626; box-shadow: 0 6px 16px rgba(0,0,0,.5), inset 0 0 0 1px #3a3a3a; display: none; }
+      :host([answered]) .ans { display: block; animation: up .3s cubic-bezier(.2,1.3,.3,1); } @keyframes up { from { opacity: 0; transform: translateY(6px); } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; }
+      :host([xray]) .lab { display: block; } .lab { display: none; position: absolute; left: 6px; bottom: 6px; z-index: 4; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .ttl { display: none; }
+      :host([compact]) .ask { width: 210px; gap: 7px; }
+      :host([compact]) .ask input { font-size: 16px; height: 40px; border-radius: 20px; padding: 0 14px; }
+      :host([compact]) .ans { font-size: 15px; padding: 9px 12px; border-radius: 12px; }
+    </style>
+    <div class="card"><div class="ttl"><b></b><small></small></div>
+      <div class="img" data-x="pointer capture"><svg viewBox="0 0 270 150" preserveAspectRatio="none"></svg><div class="mask" data-x="mask with a hole"></div><div class="sel"></div>
+        <div class="ask"><input><div class="ans"></div></div><span class="lab">box → {x, y, w, h} in 0–1</span></div></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {b: $('.ttl b'), sm: $('.ttl small'), img: $('.img'), svg: $('svg'), mask: $('.mask'), sel: $('.sel'), ask: $('.ask'), input: $('input'), ans: $('.ans')};
+    const vals = [32, 38, 35, 41, 39, 44, 40, 46, 43, 88, 52, 49, 55, 53];   // a spike in week 10
+    this.$.svg.innerHTML = vals.map((v, i) => `<rect x="${10 + i * 18.4}" y="${140 - v * 1.4}" width="12" height="${v * 1.4}" rx="2" fill="${i === 9 ? '#f2f2f2' : '#5a5a5a'}"/>`).join('') + '<line x1="6" x2="264" y1="140.5" y2="140.5" stroke="#3a3a3a"/>';
+    const pt = e => { const r = this.$.img.getBoundingClientRect(); return {x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))}; };
+    this.$.img.addEventListener('pointerdown', e => { if (e.target.closest('.ask')) return; this.a = pt(e); this.$.img.setPointerCapture?.(e.pointerId); this.start(); });
+    this.$.img.addEventListener('pointermove', e => { if (this.a) this.drawTo(this.a, pt(e)); });
+    this.$.img.addEventListener('pointerup', () => { if (this.a) { this.a = null; this.finish(); } });
+    this.$.input.addEventListener('keydown', e => { if (e.key === 'Enter' && this.$.input.value.trim()) this.send(); });
+  }
+  get w() { return AiPointAsk.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  attributeChangedCallback() { this.paint(); }
+  connectedCallback() { this.paint(); }
+  start() { this.removeAttribute('boxed'); this.removeAttribute('answered'); this.toggleAttribute('drawing', true); this.$.input.value = ''; }
+  /** a box between two points (0–1 units) */
+  drawTo(a, b) {
+    const x = Math.min(a.x, b.x) * 100, y = Math.min(a.y, b.y) * 100, w = Math.abs(a.x - b.x) * 100, h = Math.abs(a.y - b.y) * 100;
+    this.boxv = {x, y, w, h};
+    Object.assign(this.$.sel.style, {left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`});
+    this.$.mask.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}% ${y}%, ${x}% ${y + h}%, ${x + w}% ${y + h}%, ${x + w}% ${y}%, ${x}% ${y}%)`;
+  }
+  finish() {
+    this.removeAttribute('drawing'); const b = this.boxv; if (!b || b.w < 3 || b.h < 3) return;
+    this.toggleAttribute('boxed', true);
+    // put the question beside the box, where there's room — and never past the picture's edges
+    const A = this.$.ask, W = A.parentElement.offsetWidth, aw = A.offsetWidth, x0 = b.x / 100 * W, x1 = (b.x + b.w) / 100 * W;
+    const want = W - x1 - 8 >= aw ? x1 + 8 : x0 - 8 - aw;
+    Object.assign(A.style, {left: `${Math.max(4, Math.min(W - aw - 4, want))}px`, right: 'auto'});
+    this.$.ask.style.top = `${Math.min(b.y, 40)}%`;
+  }
+  send() {
+    const b = this.boxv; this.dispatchEvent(new CustomEvent('ask', {detail: {box: {x: b.x / 100, y: b.y / 100, w: b.w / 100, h: b.h / 100}, question: this.$.input.value}, bubbles: true, composed: true}));
+  }
+  answer(text) { this.$.ans.textContent = text; this.removeAttribute('answered'); void this.offsetWidth; this.toggleAttribute('answered', true); }
+  reset() { this.removeAttribute('boxed'); this.removeAttribute('answered'); this.removeAttribute('drawing'); this.$.input.value = ''; }
+  paint() { if (!this.$) return; const w = this.w; this.$.b.textContent = w.title; this.$.sm.textContent = w.hint; this.$.input.placeholder = w.ph; }
+}
+customElements.define('ai-point-ask', AiPointAsk);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-point-ask', async g => {
+      const el = g.el, img = sh(el, '.img');
+      await g.wait(900);
+      const r = img.getBoundingClientRect(), k = 150 / el.closest('.aik').getBoundingClientRect().width, at = (x, y) => [(r.left - el.closest('.aik').getBoundingClientRect().left + r.width * x) * k, (r.top - el.closest('.aik').getBoundingClientRect().top + r.height * y) * k];
+      await g.to(at(0.64, 0.12), 500); el.start();
+      for (let i = 1; i <= 10; i++) { const u = i / 10; el.drawTo({x: 0.64, y: 0.12}, {x: 0.64 + 0.1 * u, y: 0.12 + 0.85 * u}); await g.wait(45); }
+      el.finish(); await g.wait(500);
+      await type(g, sh(el, 'input'), T('Why the spike here?', '这里为什么突然变高？'), 16); await g.wait(400);
+      el.answer(T('Week 10: the newsletter went out on Tuesday — sign-ups doubled for two days.', '第 10 周：周二发了通讯，之后两天注册数翻倍。')); await g.wait(2600);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

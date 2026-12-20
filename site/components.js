@@ -77,8 +77,10 @@
   // ---------- apply ----------
   function apply(toTop) {
     const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const axis = state.set === '10' && words.length === 1
-      ? G.axes.find(pair => pair.some(label => label.toLowerCase() === words[0])) : null;
+    const axis = state.set && words.length === 1
+      ? G.sets.find(s => s.id === state.set).items
+          .find(it => it.axis?.some(label => label.toLowerCase() === words[0]))?.axis
+      : null;
     const ok = e => (!state.type || e.type === state.type) && (!state.set || e.set.id === state.set)
       && (!state.mode || MODES[state.mode].test(e))
       && (axis ? e.it.axis === axis : words.every(w => e.text.includes(w)));

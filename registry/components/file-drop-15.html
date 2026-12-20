@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 拖入文件</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-file-drop lang="zh"></ai-file-drop> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-file-drop> — AI Moments 04 · File Drop 拖入文件.
+   Drop files for the AI to read. Each one shows two honest stages, not one: the upload (a real progress bar), then
+   the reading, and finally a line saying what it understood ("18 pages · 4 tables"). Real files dropped on it work
+   too; until your app answers, they're shown as read with their size.
+   el.add({name, size, summary}); el.read(name, summary); event 'files' {files}. Attribute lang="en|zh". */
+class AiFileDrop extends HTMLElement {
+  static usage = 'el.addEventListener("files", e => upload(e.detail.files)); el.add({name, size}); … el.read(name, "18 pages · 4 tables")';
+  static notes = [
+    ['<b>Two stages, honestly:</b> uploading and reading are different waits, so they look different.', '<b>两个阶段，如实呈现：</b>上传和阅读是两种等待，所以样子也不同。'],
+    ['<b>Ends with what it understood:</b> a summary line, so you know the AI actually read it.', '<b>结尾说明读懂了什么：</b>一行摘要，让你知道它真的读了。'],
+    ['<b>A real drop target:</b> dragover lights the zone; dropped files raise a "files" event.', '<b>真正的拖放区：</b>拖到上方时高亮；放下的文件会发出 files 事件。'],
+  ];
+  static snippet = `// a real drop zone
+zone.addEventListener('dragover', e => { e.preventDefault(); this.toggleAttribute('over', true); });
+zone.addEventListener('drop', e => {
+  e.preventDefault(); this.toggleAttribute('over', false);
+  const files = [...e.dataTransfer.files];
+  files.forEach(f => this.add({name: f.name, size: f.size}));
+  this.dispatchEvent(new CustomEvent('files', {detail: {files}}));
+});
+
+// stage 1: upload — a real bar; stage 2: reading — a shimmer, because its length is unknown
+row.dataset.stage = 'reading';   // .row[data-stage=reading] .bar { animation: shimmer 1.2s infinite }
+
+// stage 3: say what was understood
+row.querySelector('.sum').textContent = summary;   // "18 pages · 4 tables"`;
+  static words = {
+    en: {drop: 'Drop files here', or: 'PDF, sheets, images · up to 20 MB', up: 'Uploading', rd: 'Reading', ok: 'Read'},
+    zh: {drop: '把文件拖到这里', or: 'PDF、表格、图片 · 最大 20 MB', up: '上传中', rd: '阅读中', ok: '已读'},
+  };
+  static get observedAttributes() { return ['lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .zone { border-radius: 12px; border: 1.5px dashed #3e3e3e; display: grid; place-items: center; text-align: center; padding: 10px; gap: 2px; transition: border-color .2s, background .2s, padding .3s; }
+      :host([over]) .zone { border-color: #f2f2f2; background: rgba(255,255,255,.05); }
+      :host([has]) .zone { padding: 5px; }
+      .zone b { font-size: 13px; font-weight: 600; } .zone small { font-size: 11.5px; color: #7a7a7a; }
+      :host([has]) .zone small { display: none; }
+      .list { display: grid; gap: 7px; }
+      .row { display: grid; grid-template-columns: 26px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #202020; box-shadow: inset 0 0 0 1px #2c2c2c; }
+      .ic { grid-row: span 2; width: 26px; height: 32px; border-radius: 4px; display: grid; place-items: end center; padding-bottom: 3px; box-sizing: border-box; font-size: 8px; font-weight: 800; color: #fff; }
+      .nm { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .st { font-size: 11.5px; color: #8a8a8a; font-variant-numeric: tabular-nums; }
+      .bar { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: #2e2e2e; overflow: hidden; position: relative; }
+      .bar i { position: absolute; inset: 0; background: #f2f2f2; transform-origin: 0 50%; transform: scaleX(0); transition: transform .15s; }
+      .row[data-stage=reading] .bar i { transform: none; background: linear-gradient(90deg, transparent, #f2f2f2, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: sh 1.1s linear infinite; }
+      @keyframes sh { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+      .sum { grid-column: 2 / 4; font-size: 12px; color: #cfcfcf; display: none; }
+      .row[data-stage=done] .bar { display: none; } .row[data-stage=done] .sum { display: block; }
+      .row[data-stage=done] .st { color: #e6e6e6; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { gap: 12px; }
+      :host([compact]) .zone { padding: 12px; } :host([compact]) .zone b { font-size: 17px; } :host([compact]) .zone small { display: none; }
+      :host([compact]) .row { grid-template-columns: 34px 1fr auto; column-gap: 12px; row-gap: 6px; }
+      :host([compact]) .ic { width: 34px; height: 42px; font-size: 10px; }
+      :host([compact]) .nm { font-size: 17px; } :host([compact]) .st { font-size: 14px; } :host([compact]) .sum { font-size: 15px; }
+      :host([compact]) .bar { height: 5px; }
+    </style>
+    <div class="card"><div class="zone" data-x="real drop target"><b></b><small></small></div><div class="list" data-x="upload → read → summary"></div></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {zone: $('.zone'), b: $('.zone b'), sm: $('.zone small'), list: $('.list')};
+    const z = this.$.zone;
+    z.addEventListener('dragover', e => { e.preventDefault(); this.toggleAttribute('over', true); });
+    z.addEventListener('dragleave', () => this.toggleAttribute('over', false));
+    z.addEventListener('drop', e => {
+      e.preventDefault(); this.toggleAttribute('over', false);
+      const files = [...(e.dataTransfer?.files || [])];
+      files.forEach(f => this.add({name: f.name, size: f.size}));
+      this.dispatchEvent(new CustomEvent('files', {detail: {files}, bubbles: true, composed: true}));
+    });
+    this.rows = new Map();
+  }
+  get w() { return AiFileDrop.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  attributeChangedCallback() { this.paint(); }
+  connectedCallback() { this.paint(); }
+  size(n) { return n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`; }
+  kind(name) { const e = name.split('.').pop().toLowerCase(); return {pdf: ['PDF', '#7a7a7a'], xlsx: ['XLS', '#717171'], csv: ['CSV', '#717171'], png: ['IMG', '#7d7d7d'], jpg: ['IMG', '#7d7d7d'], docx: ['DOC', '#707070']}[e] || ['FILE', '#5a5a5a']; }
+  /** add a file: it uploads (over `ms`), then reads until read() — or reads for a moment on its own */
+  add({name, size, summary, ms = 1400}) {
+    this.toggleAttribute('has', true);
+    const [k, col] = this.kind(name), r = document.createElement('div'); r.className = 'row'; r.dataset.stage = 'up';
+    r.innerHTML = `<span class="ic" style="background:${col}">${k}</span><span class="nm"></span><span class="st"></span><span class="bar"><i></i></span><span class="sum"></span>`;
+    r.querySelector('.nm').textContent = name; this.$.list.append(r);
+    r.animate([{opacity: 0, transform: 'translateY(-8px)'}, {opacity: 1, transform: 'none'}], {duration: 300, easing: 'cubic-bezier(.2,1.2,.3,1)'});
+    const it = {r, name, size, p: 0}; this.rows.set(name, it); this.paint();
+    const t0 = performance.now(), tick = () => {
+      if (!r.isConnected) return;
+      it.p = Math.min(1, (performance.now() - t0) / ms); r.querySelector('.bar i').style.transform = `scaleX(${it.p})`; this.paint();
+      if (it.p < 1) requestAnimationFrame(tick);
+      else { r.dataset.stage = 'reading'; this.paint(); if (summary) setTimeout(() => this.read(name, summary), 1300); else setTimeout(() => this.read(name, this.size(size)), 1300); }
+    };
+    requestAnimationFrame(tick);
+    while (this.$.list.children.length > 3) this.$.list.firstElementChild.remove();
+  }
+  read(name, summary) {
+    const it = this.rows.get(name); if (!it) return;
+    it.r.dataset.stage = 'done'; it.r.querySelector('.sum').textContent = summary; this.paint();
+    it.r.querySelector('.sum').animate([{opacity: 0, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}], 280);
+  }
+  reset() { this.$.list.replaceChildren(); this.rows.clear(); this.toggleAttribute('has', false); }
+  paint() {
+    if (!this.$) return; const w = this.w;
+    this.$.b.textContent = w.drop; this.$.sm.textContent = w.or;
+    this.rows.forEach(it => {
+      const st = it.r.dataset.stage;
+      it.r.querySelector('.st').textContent = st === 'up' ? `${w.up} ${Math.round(it.p * 100)}%` : st === 'reading' ? `${w.rd}…` : `${w.ok} · ${this.size(it.size)}`;
+    });
+  }
+}
+customElements.define('ai-file-drop', AiFileDrop);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-file-drop', async g => {
+      const el = g.el;
+      await g.wait(900); await g.to(sh(el, '.zone')); el.toggleAttribute('over', true); await g.wait(500); el.toggleAttribute('over', false);
+      el.add({name: T('Q3-report.pdf', 'Q3 报告.pdf'), size: 2.4e6, summary: T('18 pages · 4 tables · revenue up 12%', '18 页 · 4 张表 · 营收增长 12%')}); await g.wait(700);
+      el.add({name: T('Budget-2027.xlsx', '2027 预算.xlsx'), size: 860e3, summary: T('3 sheets · 214 rows', '3 个工作表 · 214 行'), ms: 1100}); await g.wait(5200);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

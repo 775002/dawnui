@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 代码回答</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-code-answer lang="zh"></ai-code-answer> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-code-answer> — AI Moments 32 · Code Answer 代码回答.
+   Code from an AI should be easy to trust and easy to use. Lines stream in already coloured, with numbers;
+   point at (or tap) any line and a plain-language note says what it does; Copy and Run sit on the block itself,
+   and the output opens right under the code.
+   API: write(lines[{code, why}], {file, lang}) → Promise, explain(i), run(output), copy(), reset(); events
+   'run', 'copy'. The component never runs code itself: listen for 'run' and call run(output). Self-contained. */
+class AiCodeAnswer extends HTMLElement {
+  static usage = 'await el.write([{code: "const total = nights * price;", why: "Multiplies nights by the room price"}], {file: "trip.js"}); el.addEventListener("run", () => el.run(result));';
+  static notes = [
+    ['<b>Every line explains itself:</b> point at a line (or tap it) and a short note says what it does.', '<b>每一行都能自我解释：</b>指向（或点一下）某一行，就有一句话说明它做了什么。'],
+    ['<b>Copy and Run on the block:</b> Copy confirms in place; Run asks the page to run it and shows the output under the code.', '<b>复制和运行就在代码块上：</b>复制后原地确认；运行交给页面执行，输出显示在代码下方。'],
+    ['<b>Coloured as it streams:</b> a tiny tokenizer colours each line as it arrives, with no library.', '<b>边输出边上色：</b>一个很小的分词器在每行到达时上色，不依赖任何库。'],
+  ];
+  static snippet = `// a tiny tokenizer: comments, strings, keywords, numbers — escaped first
+const hl = src => src.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))
+  .replace(/(\\/\\/.*$)|('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*"|\`(?:[^\`\\\\]|\\\\.)*\`)|\\b(const|let|return|for|of|if|new|await)\\b|\\b(\\d[\\d_.]*)\\b/g,
+    (m, com, str, kw, num) => \`<i class="\${com ? 'c' : str ? 's' : kw ? 'k' : 'n'}">\${m}</i>\`);
+
+// copy: the button itself says it worked
+await navigator.clipboard.writeText(code);
+copyBtn.dataset.state = 'done'; setTimeout(() => delete copyBtn.dataset.state, 1600);
+
+// the component never evals: it asks the page, and shows what comes back
+this.dispatchEvent(new CustomEvent('run', {detail: {code}}));`;
+
+  static words = {
+    en: {copy: 'Copy', copied: 'Copied', run: 'Run', running: 'Running…', line: n => `Line ${n}`, hint: 'Point at a line to see what it does', out: 'Output'},
+    zh: {copy: '复制', copied: '已复制', run: '运行', running: '运行中……', line: n => `第 ${n} 行`, hint: '指向某一行，查看它的作用', out: '输出'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .blk { position: relative; border-radius: 12px; background: #0f0f0f; box-shadow: inset 0 0 0 1px #2a2a2a; overflow: hidden; display: flex; flex-direction: column; }
+      .hd { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 12px; border-bottom: 1px solid #222; font-size: 11.5px; color: #8a8a8a; }
+      .hd span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .hd button { all: unset; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; color: #d8d8d8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+      .hd button:hover, .hd button:focus-visible { background: #242424; }
+      .hd button:disabled { opacity: .35; cursor: default; background: none; }
+      .run::before { content: ''; border-style: solid; border-width: 4px 0 4px 6px; border-color: transparent transparent transparent currentColor; }
+      .cp[data-state=done] { color: #d5d5d5; }
+      .cp[data-state=done]::before { content: ''; width: 3px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-1px); }
+      ol { margin: 0; padding: 6px 0; list-style: none; counter-reset: ln; font: 11.5px/17px ui-monospace, Menlo, Consolas, monospace; min-height: 85px; }
+      li { counter-increment: ln; display: flex; padding-right: 10px; cursor: pointer; white-space: pre; animation: in .25s ease-out backwards; }
+      li::before { content: counter(ln); width: 26px; flex: none; text-align: right; padding-right: 10px; color: #4a4a4a; }
+      li:hover, li.on { background: rgba(198,198,198,.08); } li.on::before { color: #c6c6c6; }
+      li code { font: inherit; color: #d4d4d4; overflow: hidden; text-overflow: ellipsis; }
+      @keyframes in { from { opacity: 0; transform: translateX(-4px); } }
+      i { font-style: normal; } .k { color: #bcbcbc; } .s { color: #d5d5d5; } .n { color: #bfbfbf; } .c { color: #6a6a6a; }
+      .out { border-top: 1px solid #222; padding: 7px 12px; font: 11.5px/16px ui-monospace, Menlo, Consolas, monospace; color: #d5d5d5; display: none; gap: 8px; }
+      .out small { font: 10px/16px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #6a6a6a; }
+      :host([ran]) .out { display: flex; animation: in .3s ease-out; }
+      .why { min-height: 34px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; background: #202020; font-size: 12px; line-height: 16px; color: #9a9a9a; display: flex; gap: 8px; align-items: baseline; }
+      .why b { color: #c6c6c6; font-weight: 600; white-space: nowrap; font-size: 11.5px; }
+      :host([explaining]) .why { color: #e0e0e0; }
+      @media (prefers-reduced-motion: reduce) { li, :host([ran]) .out { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) .blk { overflow: visible; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .hd { height: 38px; font-size: 13px; } :host([compact]) .hd button { height: 28px; font-size: 14px; padding: 0 10px; }
+      :host([compact]) ol { font-size: 14px; line-height: 21px; } :host([compact]) li::before { width: 28px; }
+      :host([compact]) .out { font-size: 14px; } :host([compact]) .why { font-size: 14px; line-height: 19px; }
+    </style>
+    <div class="card">
+      <div class="blk"><div class="hd"><span></span><button class="run" data-x="page runs it"></button><button class="cp" data-x="says it worked"></button></div>
+        <ol data-x="tokenizer · no library"></ol><div class="out"><small></small><span></span></div></div>
+      <div class="why" data-x="line → plain words"><b></b><span></span></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {file: $('.hd span'), run: $('.run'), cp: $('.cp'), ol: $('ol'), outL: $('.out small'), out: $('.out span'), whyN: $('.why b'), why: $('.why span')};
+    this.$.ol.addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li && e.pointerType !== 'touch') this.explain(+li.dataset.i); });
+    this.$.ol.addEventListener('click', e => { const li = e.target.closest('li'); if (li) this.explain(+li.dataset.i); });
+    this.$.run.addEventListener('click', () => { if (this.getAttribute('state') !== 'done') return; this.setAttribute('state', 'running'); this.paint(); this.dispatchEvent(new CustomEvent('run', {detail: {code: this.code}, bubbles: true, composed: true})); });
+    this.$.cp.addEventListener('click', e => this.copy(e.isTrusted));
+    this.lines = []; this.cur = -1; this.gen = 0;
+  }
+  get w() { return AiCodeAnswer.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  get code() { return this.lines.map(l => l.code).join('\n'); }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  static hl(src) {
+    return src.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]))
+      .replace(/(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(const|let|var|return|function|for|of|if|else|new|await|async)\b|\b(\d[\d_.]*)\b/g,
+        (m, com, str, kw) => `<i class="${com ? 'c' : str ? 's' : kw ? 'k' : 'n'}">${m}</i>`);
+  }
+  reset() {
+    this.gen++; this.lines = []; this.cur = -1; this.file = ''; this.output = '';
+    this.removeAttribute('ran'); this.removeAttribute('explaining'); delete this.$.cp.dataset.state;
+    this.$.ol.replaceChildren(); this.setAttribute('state', 'idle'); this.paint();
+  }
+  /** lines stream in, already coloured */
+  async write(lines, {file = '', lang = ''} = {}) {
+    this.reset(); const gen = this.gen; this.file = [file, lang].filter(Boolean).join(' · '); this.setAttribute('state', 'writing'); this.paint();
+    for (const l of lines) {
+      const li = document.createElement('li'); li.dataset.i = this.lines.length; li.innerHTML = `<code>${AiCodeAnswer.hl(l.code)}</code>`;
+      this.$.ol.append(li); this.lines.push(l);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { await new Promise(r => setTimeout(r, 120 + l.code.length * 9)); if (gen !== this.gen) return; }
+    }
+    this.setAttribute('state', 'done'); this.paint();
+  }
+  explain(i) {
+    if (!this.lines[i]) return; this.cur = i; this.setAttribute('explaining', '');
+    [...this.$.ol.children].forEach((li, j) => li.classList.toggle('on', j === i)); this.paint();
+  }
+  /** show what the page's run produced */
+  run(output) { this.output = output; this.setAttribute('ran', ''); this.setAttribute('state', 'done'); this.paint(); }
+  async copy(real = true) {
+    if (!this.lines.length) return;
+    if (real) { try { await navigator.clipboard.writeText(this.code); } catch { /* the button still says what happened below */ } }
+    this.$.cp.dataset.state = 'done'; this.paint();
+    clearTimeout(this.ct); this.ct = setTimeout(() => { delete this.$.cp.dataset.state; this.paint(); }, 1600);
+    this.dispatchEvent(new CustomEvent('copy', {detail: {code: this.code}, bubbles: true, composed: true}));
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state'), l = this.lines[this.cur];
+    this.$.file.textContent = this.file;
+    this.$.run.textContent = st === 'running' ? w.running : w.run; this.$.run.disabled = st !== 'done';
+    this.$.cp.textContent = this.$.cp.dataset.state === 'done' ? w.copied : w.copy; this.$.cp.disabled = !this.lines.length;
+    this.$.outL.textContent = w.out; this.$.out.textContent = this.output;
+    this.$.whyN.textContent = l ? w.line(this.cur + 1) : ''; this.$.why.textContent = l ? l.why || '' : st === 'idle' ? '' : w.hint;
+  }
+}
+customElements.define('ai-code-answer', AiCodeAnswer);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-code-answer', async g => {
+      const el = g.el;
+      await el.write([
+        {code: 'const nights = 3;', why: T('How many nights you stay', '你住几晚')},
+        {code: 'const price = 18500;   // per night', why: T('The room price, in yen', '每晚房价，单位日元')},
+        {code: 'const total = nights * price;', why: T('Nights times the price', '晚数乘以房价')},
+        {code: "const yen = n => '¥' + n.toLocaleString();", why: T('Writes a number as yen', '把数字写成日元格式')},
+        {code: 'console.log(`${nights} nights · ${yen(total)}`);', why: T('Prints the result', '打印结果')},
+      ], {file: 'trip.js', lang: 'JavaScript'});
+      await g.wait(700); await g.tap(shAll(el, 'li')[2]); await g.wait(1700);
+      await g.tap(sh(el, '.run')); await g.wait(700); el.run('3 nights · ¥55,500'); await g.wait(1700); await g.tap(sh(el, '.cp')); await g.wait(1800);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

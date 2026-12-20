@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 回答风格</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-answer-style lang="zh"></ai-answer-style> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-answer-style> — AI Moments 12 · Answer Style 回答风格.
+   Shape an answer without retyping the question: pick a length and a tone and the answer is previewed in the new
+   style right where it was, with how many words it gained or lost. Nothing is replaced until you choose "Use this";
+   "Keep original" brings the first version back.
+   el.variants = {'short-plain': '…', …}; el.text (original); event 'apply' {length, tone}. Attribute lang="en|zh". */
+class AiAnswerStyle extends HTMLElement {
+  static usage = 'el.variants = {"short-plain": "…", "long-formal": "…"}; el.addEventListener("apply", e => …)';
+  static notes = [
+    ['<b>Preview in place:</b> the new version crossfades where the answer was, so you compare without scrolling.', '<b>原地预览：</b>新版本在原位置淡入，不用滚动就能对比。'],
+    ['<b>The cost in words:</b> a badge says how much longer or shorter it got.', '<b>字数变化一目了然：</b>标签显示变长或变短了多少。'],
+    ['<b>Nothing changes until you say so:</b> "Use this" applies, "Keep original" returns.', '<b>你说了才算：</b>「就用这个」才替换，「保留原文」可以回去。'],
+  ];
+  static snippet = `// crossfade the preview where the answer was — the box eases to the new height
+const from = box.offsetHeight; text.textContent = next; const to = box.scrollHeight;
+box.animate([{height: from + 'px'}, {height: to + 'px'}], {duration: 300, easing: 'ease-out'});
+text.animate([{opacity: 0, filter: 'blur(2px)'}, {opacity: 1, filter: 'none'}], 260);
+
+// how much it changed, in words (or characters for Chinese)
+const delta = count(next) - count(original);
+badge.textContent = delta > 0 ? \`+\${delta}\` : \`\${delta}\`;`;
+  static words = {
+    en: {len: ['Short', 'Medium', 'Long'], tone: ['Plain', 'Formal'], use: 'Use this', keep: 'Keep original', unit: 'words', orig: 'Original',
+      v: {'short-plain': 'Go in December: fewer crowds, cheaper rooms, clear days. Book early.', 'short-formal': 'December is advisable: lower occupancy, reduced rates and stable weather. Early booking is recommended.',
+        'medium-plain': 'Yes — December is a quiet month in Kyoto. Temples are calmer, rooms cost less, and the days are cold but clear. Book the flight soon, since prices rise from mid-November.',
+        'medium-formal': 'December is a favourable time to visit Kyoto. Visitor numbers are lower, accommodation is less expensive and the weather is generally dry. Flights should be booked promptly, as fares increase from mid-November.',
+        'long-plain': 'Yes, and it may be the best month. December is low season in Kyoto, so the famous temples are calm and rooms cost less. Days are cold (3–12 °C) but usually clear. One catch: many places close from 29 December to 3 January. Book the flight soon — prices start climbing in mid-November.',
+        'long-formal': 'December is an excellent time to visit. As it falls within the low season, the principal temples are considerably less crowded and accommodation rates are reduced. Temperatures range from 3 to 12 °C, with little rainfall. Please note that many establishments close between 29 December and 3 January. Fares increase from mid-November, so early booking is advisable.'}},
+    zh: {len: ['简短', '适中', '详细'], tone: ['口语', '正式'], use: '就用这个', keep: '保留原文', unit: '字', orig: '原文',
+      v: {'short-plain': '十二月去：人少、便宜、天晴。早点订。', 'short-formal': '建议十二月前往：客流较少，价格较低，天气稳定。宜尽早预订。',
+        'medium-plain': '值得。十二月京都是淡季，寺庙清静，住宿便宜，天气冷但晴朗。机票早点订，十一月中旬起会涨。',
+        'medium-formal': '十二月是前往京都的合适时机。游客较少，住宿价格较低，天气总体干燥。建议尽早预订机票，十一月中旬起票价将上涨。',
+        'long-plain': '值得，甚至可能是最好的月份。十二月是京都淡季，有名的寺庙都很清静，住宿也便宜。白天冷（3–12 °C）但一般是晴天。要注意：很多店 12 月 29 日到 1 月 3 日休息。机票早点订，十一月中旬就开始涨价。',
+        'long-formal': '十二月是前往京都的理想时间。由于正值淡季，主要寺庙游客明显减少，住宿价格亦有所下降。气温在 3 至 12 °C 之间，降水较少。请注意，许多商户于 12 月 29 日至 1 月 3 日期间停业。票价自十一月中旬起上涨，建议尽早预订。'}},
+  };
+  static get observedAttributes() { return ['lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .ctl { display: flex; gap: 8px; align-items: center; }
+      .seg { display: flex; padding: 2px; border-radius: 10px; background: #232323; box-shadow: inset 0 0 0 1px #303030; }
+      .seg button { font: inherit; font-size: 12px; height: 24px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: #9a9a9a; cursor: pointer; transition: background .2s, color .2s; }
+      .seg button.on { background: #f2f2f2; color: #111; font-weight: 600; }
+      .delta { margin-left: auto; font-size: 11.5px; color: #8a8a8a; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+      .delta.on { color: #f2f2f2; }
+      .ans { flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #1f1f1f; box-shadow: inset 0 0 0 1px #2c2c2c; padding: 9px 11px; font-size: 13px; line-height: 1.5; color: #e0e0e0; position: relative; }
+      .ans::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: linear-gradient(transparent, #1f1f1f); pointer-events: none; }
+      :host([preview]) .ans { box-shadow: inset 0 0 0 1px #6a6a6a; }
+      .row { display: flex; gap: 8px; justify-content: flex-end; }
+      .row button { font: inherit; font-size: 12.5px; height: 28px; padding: 0 12px; border-radius: 14px; border: 0; cursor: pointer; background: #262626; color: #ececec; box-shadow: inset 0 0 0 1px #3a3a3a; }
+      .row .use { background: #f2f2f2; color: #111; box-shadow: none; font-weight: 600; }
+      :host(:not([preview])) .row button { opacity: .35; pointer-events: none; }
+      button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { gap: 12px; }
+      :host([compact]) .st, :host([compact]) .delta, :host([compact]) .row { display: none; }
+      :host([compact]) .seg { border-radius: 14px; padding: 3px; flex: 1; } :host([compact]) .seg button { font-size: 16px; height: 36px; flex: 1; border-radius: 11px; }
+      :host([compact]) .ans { font-size: 16px; line-height: 1.5; padding: 12px 14px; }
+    </style>
+    <div class="card"><div class="ctl"><div class="seg sl"></div><div class="seg st"></div><span class="delta" data-x="change in words"></span></div>
+      <div class="ans" data-x="preview in place"><span class="tx"></span></div>
+      <div class="row" data-x="nothing until you choose"><button class="keep"></button><button class="use"></button></div></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {sl: $('.sl'), st: $('.st'), delta: $('.delta'), ans: $('.ans'), tx: $('.tx'), keep: $('.keep'), use: $('.use')};
+    this.len = 1; this.tone = 0; this.base = [1, 0];
+    this.$.keep.addEventListener('click', () => { [this.len, this.tone] = this.base; this.show(); this.removeAttribute('preview'); this.segs(); });
+    this.$.use.addEventListener('click', () => { this.base = [this.len, this.tone]; this.removeAttribute('preview'); this.show(); this.dispatchEvent(new CustomEvent('apply', {detail: {length: this.len, tone: this.tone}, bubbles: true, composed: true})); });
+  }
+  get w() { return AiAnswerStyle.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  key(l = this.len, t = this.tone) { return `${['short', 'medium', 'long'][l]}-${['plain', 'formal'][t]}`; }
+  count(s) { return this.getAttribute('lang') === 'zh' ? s.replace(/[\s，。、：；（）—·]/g, '').length : s.split(/\s+/).filter(Boolean).length; }
+  attributeChangedCallback() { this.render(); }
+  connectedCallback() { this.render(); }
+  render() { if (!this.$) return; this.segs(); this.show(true); this.$.keep.textContent = this.w.keep; this.$.use.textContent = this.w.use; }
+  segs() {
+    const w = this.w, mk = (el, arr, cur, set) => { el.innerHTML = ''; arr.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.className = i === cur ? 'on' : ''; b.addEventListener('click', () => set(i)); el.append(b); }); };
+    mk(this.$.sl, w.len, this.len, i => this.pick(i, this.tone)); mk(this.$.st, w.tone, this.tone, i => this.pick(this.len, i));
+  }
+  pick(l, t) { if (l === this.len && t === this.tone) return; this.len = l; this.tone = t; this.segs(); this.toggleAttribute('preview', l !== this.base[0] || t !== this.base[1]); this.show(); }
+  show(quiet = false) {
+    const w = this.w, next = w.v[this.key()], orig = w.v[this.key(...this.base)], box = this.$.ans;
+    const from = box.offsetHeight; this.$.tx.textContent = next;
+    if (!quiet) this.$.tx.animate([{opacity: 0, filter: 'blur(2px)'}, {opacity: 1, filter: 'none'}], 260);
+    const d = this.count(next) - this.count(orig);
+    this.$.delta.textContent = this.hasAttribute('preview') ? `${d > 0 ? '+' : ''}${d} ${w.unit}` : w.orig; this.$.delta.classList.toggle('on', this.hasAttribute('preview'));
+    void from;
+  }
+  reset() { this.len = 1; this.tone = 0; this.base = [1, 0]; this.removeAttribute('preview'); this.render(); }
+}
+customElements.define('ai-answer-style', AiAnswerStyle);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-answer-style', async g => {
+      const el = g.el;
+      await g.wait(1100); await g.tap(shAll(el, '.sl button')[0]); await g.wait(1700);
+      await g.tap(shAll(el, '.st button')[1]); await g.wait(1700);
+      await g.tap(sh(el, n('style') % 2 ? '.keep' : '.use')); await g.wait(1400);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

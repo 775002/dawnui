@@ -4,66 +4,81 @@
 </h1>
 
 <p align="center">
-  <b>279 个组件 · 10 个应用界面 · 2 个创意网站</b><br>
-  279 components · 10 app interfaces · 2 creative websites
+  <b>387 个组件 · 10 个应用界面 · 2 个创意网站</b><br>
+  387 components · 10 app interfaces · 2 creative websites
 </p>
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/">在线体验 · Live</a>　·　
+  <a href="https://dawnui.csuyincs.dpdns.org/">在线体验 · Live</a>　·　
   <a href="#中文">中文</a>　·　
   <a href="#english">English</a>　·　
-  <a href="https://dawnuix.vercel.app/works/">作品 · Works</a>　·　
-  <a href="https://dawnuix.vercel.app/author/">作者 · Author</a>
+  <a href="https://dawnui.csuyincs.dpdns.org/works/">作品 · Works</a>　·　
+  <a href="https://dawnui.csuyincs.dpdns.org/author/">作者 · Author</a>
 </p>
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/"><img src="docs/readme/home.png" width="880" alt="DawnUI 浅色首页，导航下方可切换组件、应用和创意，首屏展示八个可交互组件 · DawnUI in light mode"></a>
+  <a href="https://dawnui.csuyincs.dpdns.org/"><img src="docs/readme/home.png" width="880" alt="DawnUI 浅色首页，导航下方可切换组件、应用和创意，首屏展示八个可交互组件 · DawnUI in light mode"></a>
 </p>
 
 ## 中文
 
 在 DawnUI 里，可以从一处交互开始，也可以从完整的网页往回看。试着拖动首页的黑胶唱片，再打开 THIRTY-THREE 唱片厂牌，看看同一个搓碟动作怎样用在网站首屏。
 
-### [组件 · Components](https://dawnuix.vercel.app/components/)
+### [组件 · Components](https://dawnui.csuyincs.dpdns.org/components/)
 
-279 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnuix.vercel.app/components/?set=10)、[手感](https://dawnuix.vercel.app/components/?set=14)八个合集。按 11 种类型筛选，或用「问 MOSS」搜索。205 个可以动手操作，74 个自动演示。
+387 个组件分为弹性、瞬间、机制、仪器、精简、构件、[维度](https://dawnui.csuyincs.dpdns.org/components/?set=10)、[手感](https://dawnui.csuyincs.dpdns.org/components/?set=14)、[智能](https://dawnui.csuyincs.dpdns.org/components/?set=15)、[默契](https://dawnui.csuyincs.dpdns.org/components/?set=16)、[直觉](https://dawnui.csuyincs.dpdns.org/components/?set=17)十一个合集。按 11 种类型筛选，或用「问 MOSS」搜索。313 个可以动手操作，74 个自动演示。
 
-[3D 模型](https://dawnuix.vercel.app/components/?type=models)收录在「06 构件」。点一下 Codex 教授让他挥手，或拆开 MOSS 查看内部结构。可下载 GLB，也可复制完整 HTML 保留交互。
+「09 智能」按提问、工作、回答分为三组，每组 12 个组件。演示在浏览器本地运行，无需 API 密钥。
 
-<p align="center">
-  <a href="https://dawnuix.vercel.app/components/"><img src="docs/readme/components.png" width="880" alt="组件库的流体玻璃精选作品、筛选栏和组件网格 · Component library with featured glass cards"></a>
-</p>
-
-**带走一个组件**　打开组件详情，点击「复制完整文件」，保存为 `.html` 即可单独运行。「维度」的 36 个组件已将 React 运行库内置到导出文件中，无需安装。
-
-### [应用 · Applications](https://dawnuix.vercel.app/apps/)
-
-在[折线速递](https://dawnuix.vercel.app/apps/#delivery)追踪包裹，在[航空旅行](https://dawnuix.vercel.app/apps/#air)挑选座位，或在[智能体运维](https://dawnuix.vercel.app/apps/#agents)的三维城市中查看任务、模拟审批。在[团队分析](https://dawnuix.vercel.app/apps/#analytics)中旋转任务图、聚焦单日或切换到平面热力图。十个应用均支持中英切换。运单、航班、智能体和团队统计使用演示数据。
+[3D 模型](https://dawnui.csuyincs.dpdns.org/components/?type=models)收录在「06 构件」。点一下 Codex 教授让他挥手，或拆开 MOSS 查看内部结构。可下载 GLB，也可复制完整 HTML 保留交互。
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/apps/"><img src="docs/readme/apps.png" width="880" alt="十个可交互应用界面，包含折线速递、航空旅行和智能体运维 · Ten interactive app interfaces"></a>
+  <a href="https://dawnui.csuyincs.dpdns.org/components/"><img src="docs/readme/components.png" width="880" alt="组件库的流体玻璃精选作品、筛选栏和组件网格 · Component library with featured glass cards"></a>
+</p>
+
+**带走一个组件**　打开组件详情，点击「复制完整文件」，保存为 `.html` 即可单独运行。「维度」「默契」「直觉」已将 React 运行库内置到导出文件中，无需安装。
+
+### [应用 · Applications](https://dawnui.csuyincs.dpdns.org/apps/)
+
+在[折线速递](https://dawnui.csuyincs.dpdns.org/apps/#delivery)追踪包裹，在[航空旅行](https://dawnui.csuyincs.dpdns.org/apps/#air)挑选座位，或在[智能体运维](https://dawnui.csuyincs.dpdns.org/apps/#agents)的三维城市中查看任务、模拟审批。在[团队分析](https://dawnui.csuyincs.dpdns.org/apps/#analytics)中旋转任务图、聚焦单日或切换到平面热力图。十个应用均支持中英切换。运单、航班、智能体和团队统计使用演示数据。
+
+<p align="center">
+  <a href="https://dawnui.csuyincs.dpdns.org/apps/"><img src="docs/readme/apps.png" width="880" alt="十个可交互应用界面，包含折线速递、航空旅行和智能体运维 · Ten interactive app interfaces"></a>
 </p>
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/apps/#analytics"><img src="docs/readme/analytics.png" width="880" alt="团队分析的任务趋势与活跃热力图 · Team analytics"></a>
+  <a href="https://dawnui.csuyincs.dpdns.org/apps/#analytics"><img src="docs/readme/analytics.png" width="880" alt="团队分析的任务趋势与活跃热力图 · Team analytics"></a>
 </p>
 
-### [创意 · Creative](https://dawnuix.vercel.app/creative/)
+### [创意 · Creative](https://dawnui.csuyincs.dpdns.org/creative/)
 
-- [THIRTY-THREE](https://dawnuix.vercel.app/creative/#thirty-three)　拖动黑胶唱片，松手看它靠惯性继续转动。点开专辑封面，用左右键切换。
-- [VANTA](https://dawnuix.vercel.app/creative/#vanta)　放大外套上的雨珠和拉链，旋转斜挎包，再拆开看肩带、包体和前袋。
+- [THIRTY-THREE](https://dawnui.csuyincs.dpdns.org/creative/#thirty-three)　拖动黑胶唱片，松手看它靠惯性继续转动。点开专辑封面，用左右键切换。
+- [VANTA](https://dawnui.csuyincs.dpdns.org/creative/#vanta)　放大外套上的雨珠和拉链，旋转斜挎包，再拆开看肩带、包体和前袋。
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/creative/"><img src="docs/readme/creative.png" width="880" alt="THIRTY-THREE 独立唱片厂牌与 VANTA 机能服饰 · Two interactive brand sites"></a>
+  <a href="https://dawnui.csuyincs.dpdns.org/creative/"><img src="docs/readme/creative.png" width="880" alt="THIRTY-THREE 独立唱片厂牌与 VANTA 机能服饰 · Two interactive brand sites"></a>
 </p>
 
-### [过程灵感 · In Progress](https://dawnuix.vercel.app/process/)
+### [过程灵感 · In Progress](https://dawnui.csuyincs.dpdns.org/process/)
 
-从页脚进入独立实验区。在[暗房](https://dawnuix.vercel.app/process/#darkroom)里叠印底片，或打开 [Bento](https://dawnuix.vercel.app/process/#bento) 的天气主题，拨动雨夜油纸伞。试作和图鉴单独收录，不计入主展区的组件与应用总数。
+从页脚进入独立实验区。在[暗房](https://dawnui.csuyincs.dpdns.org/process/#darkroom)里叠印底片，或打开 [Bento](https://dawnui.csuyincs.dpdns.org/process/#bento) 的天气主题，拨动雨夜油纸伞。试作和图鉴单独收录，不计入主展区的组件与应用总数。
 
 <p align="center">
-  <a href="https://dawnuix.vercel.app/process/"><img src="docs/readme/process.png" width="880" alt="过程灵感画廊中的褶影吊灯、列车与行李箱 · In Progress gallery"></a>
+  <a href="https://dawnui.csuyincs.dpdns.org/process/"><img src="docs/readme/process.png" width="880" alt="过程灵感画廊中的褶影吊灯、列车与行李箱 · In Progress gallery"></a>
 </p>
+
+### [让 Agent 使用 DawnUI · Skill / MCP](docs/agents.md)
+
+远程 MCP 地址为 `https://mcp.csuyincs.dpdns.org/mcp`，选择 Streamable HTTP，无需密钥。详见[官网和 MCP 发布说明](docs/cloudflare.md)。
+
+在仓库根目录用 Node.js 22.13+ 搜索并导出一个可离线运行的组件。合集号使用页面上的两位数字，例如 `09` 对应智能。
+
+```sh
+node skills/dawnui/scripts/dawnui.mjs search "碎纸删除"
+node skills/dawnui/scripts/dawnui.mjs export shred-to-delete ./demo.html
+```
+
+[Skill](skills/dawnui/SKILL.md) · [机器可读索引](registry/index.json) · [GPT Actions 配置](gpt/openapi.json)
 
 ### 本地运行
 
@@ -92,13 +107,15 @@ DawnUI 采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。个人学习�
 
 Try dragging the record on the home page, then open THIRTY-THREE to see how the same gesture works at the scale of a full website.
 
-- **[Components](https://dawnuix.vercel.app/components/)** — 279 interactions in eight sets, including 36 [Dimensions](https://dawnuix.vercel.app/components/?set=10) cards and 36 [Tactile](https://dawnuix.vercel.app/components/?set=14) controls. Filter by type or search with Ask MOSS. Try 205 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page. Dimensions exports include the React runtime. The [3D models](https://dawnuix.vercel.app/components/?type=models) in Blocks support GLB downloads and offline interaction.
-- **[Applications](https://dawnuix.vercel.app/apps/)** — Track a parcel in [Fold Express](https://dawnuix.vercel.app/apps/#delivery), choose a seat in [Dawn Air](https://dawnuix.vercel.app/apps/#air), or review a request in the 3D city of [Agent Operations](https://dawnuix.vercel.app/apps/#agents). Explore daily deliveries in [Team Analytics](https://dawnuix.vercel.app/apps/#analytics). All ten demos support English and Chinese. Shipments, flights, agents and team metrics use simulated data.
-- **[Creative](https://dawnuix.vercel.app/creative/)** — Spin the vinyl and browse album art at THIRTY-THREE. Inspect the fabric and take apart a 3D sling bag at VANTA.
+- **[Components](https://dawnui.csuyincs.dpdns.org/components/)** — 387 interactions in eleven sets, including 36 [Dimensions](https://dawnui.csuyincs.dpdns.org/components/?set=10) cards, 36 [Tactile](https://dawnui.csuyincs.dpdns.org/components/?set=14) controls, 36 [AI](https://dawnui.csuyincs.dpdns.org/components/?set=15) components, 36 [Rapport](https://dawnui.csuyincs.dpdns.org/components/?set=16) controls and 36 [Intuition](https://dawnui.csuyincs.dpdns.org/components/?set=17) tools. Filter by type or search with Ask MOSS. Try 313 hands-on components and watch 74 animated demos. Open a component and choose **Copy full file** to save it as a standalone HTML page. Dimensions, Rapport and Intuition exports include the React runtime. The [3D models](https://dawnui.csuyincs.dpdns.org/components/?type=models) in Blocks support GLB downloads and offline interaction.
+- **[Applications](https://dawnui.csuyincs.dpdns.org/apps/)** — Track a parcel in [Fold Express](https://dawnui.csuyincs.dpdns.org/apps/#delivery), choose a seat in [Dawn Air](https://dawnui.csuyincs.dpdns.org/apps/#air), or review a request in the 3D city of [Agent Operations](https://dawnui.csuyincs.dpdns.org/apps/#agents). Explore daily deliveries in [Team Analytics](https://dawnui.csuyincs.dpdns.org/apps/#analytics). All ten demos support English and Chinese. Shipments, flights, agents and team metrics use simulated data.
+- **[Creative](https://dawnui.csuyincs.dpdns.org/creative/)** — Spin the vinyl and browse album art at THIRTY-THREE. Inspect the fabric and take apart a 3D sling bag at VANTA.
 
-- **[In Progress](https://dawnuix.vercel.app/process/)** — Layer negatives in the [Darkroom](https://dawnuix.vercel.app/process/#darkroom) or explore the interactive paper umbrella in [Bento](https://dawnuix.vercel.app/process/#bento). The footer links to these experiments, which are counted separately from the main library.
+- **[In Progress](https://dawnui.csuyincs.dpdns.org/process/)** — Layer negatives in the [Darkroom](https://dawnui.csuyincs.dpdns.org/process/#darkroom) or explore the interactive paper umbrella in [Bento](https://dawnui.csuyincs.dpdns.org/process/#bento). The footer links to these experiments, which are counted separately from the main library.
 
 To run the site locally, follow the [setup steps](#本地运行) above. The static site includes the bundled libraries for the creative demos.
+
+Connect via Streamable HTTP at `https://mcp.csuyincs.dpdns.org/mcp` without an API key. For coding agents, see [Skill, MCP and GPT Actions setup](docs/agents.md). The standalone HTML exports work offline.
 
 ### License
 
@@ -109,7 +126,7 @@ DawnUI is free for non-commercial use under the [PolyForm Noncommercial License 
 <p align="center">
   Made by <b>清晨方白晓</b> · Fang Baixiao in the morning<br>
   <a href="https://github.com/csuyincs-creator/dawnui">GitHub</a> ·
-  <a href="https://dawnuix.vercel.app/">Live</a> ·
+  <a href="https://dawnui.csuyincs.dpdns.org/">Live</a> ·
   <a href="LICENSE.md">License</a>
 </p>
 

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 可信度标记</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-confidence-marks lang="zh"></ai-confidence-marks> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-confidence-marks> — AI Moments 27 · Confidence Marks 可信度标记.
+   Not every sentence in an answer is equally sure. Claims the AI is unsure of get a quiet dotted underline; a
+   count at the top says how many; tap one and a small note says why (one old source, numbers that disagree) and
+   what would settle it. Sure text stays plain, so the marks keep their meaning.
+   API: show(parts[string | {t, why, fix}]), open(i), close(), reset(); event 'open'. Attribute lang="en|zh". Self-contained. */
+class AiConfidenceMarks extends HTMLElement {
+  static usage = 'el.show(["December is low season. ", {t: "Most temples stay open", why: "One source, from 2022", fix: "Check each temple’s site"}, "."]);';
+  static notes = [
+    ['<b>Only the doubtful parts are marked:</b> a dotted underline, not colour everywhere, so it stays meaningful.', '<b>只标出没把握的部分：</b>用点状下划线，而不是到处上色，标记才有意义。'],
+    ['<b>Why, in one line:</b> tap a mark to see what makes it unsure and what would settle it.', '<b>一句话说明原因：</b>点一下标记，看看为什么没把握，以及怎样才能确认。'],
+    ['<b>Counted up front:</b> “2 things to check” at the top, so you know before you read.', '<b>先告诉你数量：</b>顶部写着「2 处待核实」，读之前就心里有数。'],
+  ];
+  static snippet = `// a mark is a button inside the text, so it can be reached by keyboard too
+const m = Object.assign(document.createElement('button'), {className: 'mark', textContent: part.t});
+m.setAttribute('aria-describedby', 'why');
+
+// dotted underline drawn with a gradient, so it can animate in
+.mark { background: radial-gradient(circle, #bfbfbf 1px, transparent 1.3px) 0 100% / 5px 3px repeat-x; }
+
+// the note sits under the line it explains, and points at it
+note.style.left = clamp(m.offsetLeft + m.offsetWidth / 2 - note.offsetWidth / 2, 0, max) + 'px';
+note.style.top  = m.offsetTop + m.offsetHeight + 6 + 'px';
+arrow.style.left = m.offsetLeft + m.offsetWidth / 2 - noteLeft + 'px';`;
+
+  static words = {
+    en: {check: n => (n === 1 ? '1 thing to check' : `${n} things to check`), sure: 'Nothing flagged', why: 'Why unsure', fix: 'To be sure'},
+    zh: {check: n => `${n} 处待核实`, sure: '没有需要核实的内容', why: '为什么没把握', fix: '如何确认'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 14px 16px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 10px; position: relative; }
+      .head { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #9a9a9a; }
+      .head i { width: 16px; height: 3px; flex: none; background: radial-gradient(circle, #bfbfbf 1px, transparent 1.3px) 0 50% / 5px 3px repeat-x; }
+      :host([count="0"]) .head i { display: none; }
+      .txt { position: relative; font-size: 13.5px; line-height: 22px; color: #d8d8d8; }
+      .mark { all: unset; cursor: pointer; padding-bottom: 1px; border-radius: 3px; color: #e3e3e3;
+        background: radial-gradient(circle, #bfbfbf 1px, transparent 1.3px) 0 100% / 5px 3px repeat-x; transition: background-color .2s; animation: draw .6s ease-out backwards; }
+      @keyframes draw { from { background-size: 5px 0; } }
+      .mark:hover, .mark.on { background-color: rgba(191,191,191,.16); }
+      .mark:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 1px; }
+      .note { position: absolute; z-index: 2; width: 216px; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; background: #252525; box-shadow: 0 8px 24px rgba(0,0,0,.5), inset 0 0 0 1px #3d3d3d;
+        font-size: 12px; line-height: 16px; color: #dddddd; display: none; }
+      .note.on { display: block; animation: pop .22s cubic-bezier(.2,.8,.2,1); }
+      @keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
+      .note::before { content: ''; position: absolute; top: -5px; left: var(--ax, 20px); width: 9px; height: 9px; margin-left: -4.5px; background: #252525; transform: rotate(45deg); box-shadow: -1px -1px 0 #3d3d3d; }
+      .note small { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #9c9c9c; margin-bottom: 1px; }
+      .note p { margin: 0 0 6px; } .note p:last-child { margin: 0; }
+      @media (prefers-reduced-motion: reduce) { .mark, .note.on { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; }
+      :host([xray]) .card::after { content: 'dotted underline = gradient · note anchored to its mark'; position: absolute; left: 16px; bottom: 10px; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .head { font-size: 15px; } :host([compact]) .head i { width: 22px; height: 4px; background-size: 6px 4px; }
+      :host([compact]) .txt { font-size: 17px; line-height: 28px; }
+      :host([compact]) .note { width: 270px; font-size: 14px; line-height: 19px; padding: 11px 13px; } :host([compact]) .note small { font-size: 11px; }
+    </style>
+    <div class="card">
+      <div class="head" data-x><i></i><span></span></div>
+      <div class="txt" data-x></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {count: $('.head span'), txt: $('.txt')};
+    this.shadowRoot.addEventListener('click', e => { const m = e.target.closest('.mark'); if (m) this.open(+m.dataset.i); else if (!e.target.closest('.note')) this.close(); });
+    this.shadowRoot.addEventListener('keydown', e => { if (e.key === 'Escape') this.close(); });
+    this.parts = []; this.cur = -1;
+  }
+  get w() { return AiConfidenceMarks.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+  get marks() { return [...this.shadowRoot.querySelectorAll('.mark')]; }
+
+  reset() { this.parts = []; this.cur = -1; this.$.txt.replaceChildren(); this.setAttribute('state', 'idle'); this.paint(); }
+  show(parts) {
+    this.reset(); this.parts = parts; let k = 0;
+    for (const p of parts) {
+      if (typeof p === 'string') { this.$.txt.append(p); continue; }
+      const m = document.createElement('button'); m.className = 'mark'; m.textContent = p.t; m.dataset.i = k++;
+      m.style.animationDelay = `${300 + k * 250}ms`; m.setAttribute('aria-haspopup', 'dialog');
+      this.$.txt.append(m);
+    }
+    this.note = document.createElement('div'); this.note.className = 'note'; this.note.setAttribute('role', 'dialog'); this.$.txt.append(this.note);
+    this.setAttribute('state', 'shown'); this.paint();
+  }
+  /** open the note for mark i, under it, pointing at it */
+  open(i) {
+    const m = this.marks[i], info = this.parts.filter(p => typeof p !== 'string')[i]; if (!m || !info) return;
+    this.cur = i; this.marks.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-expanded', j === i); });
+    const N = this.note, w = this.w;
+    N.innerHTML = '<small></small><p></p><small></small><p></p>';
+    const [s1, p1, s2, p2] = N.children; s1.textContent = w.why; p1.textContent = info.why || ''; s2.textContent = w.fix; p2.textContent = info.fix || '';
+    if (!info.fix) { s2.remove(); p2.remove(); }
+    N.classList.remove('on'); void N.offsetWidth; N.classList.add('on');
+    // inline marks can wrap: anchor to the last line box of the mark
+    const rects = m.getClientRects(), box = this.$.txt.getBoundingClientRect(), k = box.width / this.$.txt.offsetWidth || 1;
+    if (!rects.length) return;                       // not laid out (hidden)
+    const r = rects[rects.length - 1], cx = (r.left + r.width / 2 - box.left) / k, bottom = (r.bottom - box.top) / k;
+    const left = Math.max(0, Math.min(this.$.txt.offsetWidth - N.offsetWidth, cx - N.offsetWidth / 2));
+    N.style.left = `${left}px`; N.style.top = `${bottom + 6}px`; N.style.setProperty('--ax', `${cx - left}px`);
+    this.dispatchEvent(new CustomEvent('open', {detail: {index: i, ...info}, bubbles: true, composed: true}));
+  }
+  close() { this.cur = -1; this.note?.classList.remove('on'); this.marks.forEach(x => { x.classList.remove('on'); x.setAttribute('aria-expanded', false); }); }
+  paint() {
+    if (!this.$) return;
+    const n = this.parts.filter(p => typeof p !== 'string').length;
+    this.setAttribute('count', n);
+    this.$.count.textContent = this.getAttribute('state') === 'idle' ? '' : n ? this.w.check(n) : this.w.sure;
+    if (this.cur >= 0) this.open(this.cur);
+  }
+}
+customElements.define('ai-confidence-marks', AiConfidenceMarks);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-confidence-marks', async g => {
+      const el = g.el;
+      el.show(LANG === 'zh'
+        ? ['十二月的京都很安静，', {t: '大多数寺庙照常开放', why: '只有一个来源，而且是 2022 年的。', fix: '去各寺庙官网看看开放时间。'}, '，', {t: '往返机票约 ¥3,800', why: '价格每天都在变。', fix: '订票前再查一次。'}, '。']
+        : ['Kyoto is calm in December. ', {t: 'Most temples stay open', why: 'Only one source, from 2022.', fix: 'Check each temple’s own site.'}, ', and ', {t: 'fares start near ¥3,800', why: 'Prices change daily.', fix: 'Check again before you book.'}, '.']);
+      await g.wait(1600); await g.tap(shAll(el, '.mark')[0]); await g.wait(2400); await g.tap(shAll(el, '.mark')[1]); await g.wait(2400); await g.tap(sh(el, '.txt')); await g.wait(900);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

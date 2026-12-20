@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 生成式卡片</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-generative-card lang="zh"></ai-generative-card> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-generative-card> — AI Moments 31 · Generative Card 生成式卡片.
+   Some answers are better as interface than as text. The card's shape appears first as a skeleton, and each
+   field fills in as its data arrives — airline, times, the stop, the price — so you can read it before it's done.
+   The result is real UI: it has an action you can take.
+   API: stream(data) → Promise, fill(field, value), reset(); event 'action'. Fields: airline, flight, dep, depCode,
+   arr, arrCode, via, dur, price, per, perks[], cta, more. Attribute lang="en|zh". Self-contained. */
+class AiGenerativeCard extends HTMLElement {
+  static usage = 'await el.stream({airline: "TAP", flight: "TP 1352", dep: "08:10", depCode: "LIS", arr: "13:55", arrCode: "KIX", via: "1 stop · HEL", dur: "19h 45m", price: "¥3,820", perks: ["23 kg bag"], cta: "Hold this fare"});';
+  static notes = [
+    ['<b>Shape first, then data:</b> the skeleton is the real layout, so nothing moves when the values arrive.', '<b>先有形状，再填数据：</b>骨架就是最终布局，数据到了也不会挪动位置。'],
+    ['<b>Each field fills on its own:</b> a value lands with a short blur-in as soon as it’s known; you can read it early.', '<b>每个字段各自填入：</b>数据一到就带着轻微的模糊淡入落下，不用等全部完成。'],
+    ['<b>Real UI, real action:</b> the finished card has a button, not a paragraph telling you what to click.', '<b>真正的界面，真正的操作：</b>完成后的卡片上有按钮，而不是一段告诉你去哪点的文字。'],
+  ];
+  static snippet = `// every field starts as a skeleton of the right size, in the final layout
+<b class="f sk" data-f="price" style="--w: 52px"></b>
+
+// a value arrives: the skeleton leaves, the text blurs in, the layout stays put
+fill(field, value) {
+  const el = this.q(field);
+  el.classList.remove('sk');
+  el.textContent = value;
+  el.animate([{filter: 'blur(4px)', opacity: 0}, {filter: 'none', opacity: 1}], {duration: 380});
+}
+.sk { width: var(--w); color: transparent;
+      background: linear-gradient(90deg, #2a2a2a 30%, #3a3a3a 50%, #2a2a2a 70%) 0 0 / 300% 100%;
+      animation: shimmer 1.3s linear infinite; }`;
+
+  static words = {
+    en: {lead: 'Here’s the best fit for your dates:', per: 'return', held: 'Held for 20 minutes', idle: 'Ask for a flight to see a card'},
+    zh: {lead: '按你的日期，最合适的是这一班：', per: '往返', held: '已为你保留 20 分钟', idle: '问一个航班，这里会出现卡片'},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .lead { font-size: 13px; color: #cfcfcf; min-height: 18px; }
+      .fc { border-radius: 14px; padding: 12px; background: #f3f3f3; color: #1b1b1b; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+      :host([state=idle]) .fc { display: none; }
+      .r1 { display: flex; align-items: center; gap: 9px; }
+      .logo { width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center; font: 800 11px/1 system-ui, sans-serif; color: #fff; background: #1b1b1b; }
+      .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .pr { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+      .f { display: inline-block; min-height: 1em; line-height: 1.15; border-radius: 4px; white-space: nowrap; }
+      .who .a { font-size: 13px; font-weight: 700; } .who .n, .pr .p2, .mid .d { font-size: 11px; color: #6d6d6d; }
+      .pr .p1 { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .r2 { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+      .t { display: flex; flex-direction: column; gap: 2px; } .t.r { align-items: flex-end; }
+      .t .tm { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; } .t .cd { font-size: 11px; color: #6d6d6d; letter-spacing: .04em; }
+      .mid { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+      .line { position: relative; width: 100%; height: 2px; background: #cccccc; border-radius: 1px; }
+      .line i { position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #f3f3f3; box-shadow: inset 0 0 0 2px #878787; left: calc(50% - 4px); transform: scale(0); transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+      .line.on i { transform: scale(1); }
+      .mid .v { font-size: 11px; color: #3b3b3b; font-weight: 600; }
+      .r3 { display: flex; align-items: center; gap: 6px; }
+      .perks { flex: 1; min-width: 0; display: flex; gap: 5px; overflow: hidden; }
+      .perks span { height: 22px; padding: 0 8px; border-radius: 11px; background: #e2e2e2; font-size: 11px; display: inline-flex; align-items: center; white-space: nowrap; }
+      .cta { font: inherit; font-size: 12px; font-weight: 700; height: 30px; padding: 0 14px; border-radius: 15px; border: 0; cursor: pointer; color: #fff; background: #1b1b1b; white-space: nowrap; }
+      .cta:disabled { cursor: default; } .cta:focus-visible { outline: 2px solid #737373; outline-offset: 2px; }
+      .cta.done { background: #535353; }
+      .sk { width: var(--w, 40px); color: transparent !important; background: linear-gradient(90deg, #e0e0e0 30%, #efefef 50%, #e0e0e0 70%) 0 0 / 300% 100%; animation: shimmer 1.3s linear infinite; }
+      .cta.sk { height: 30px; border-radius: 15px; }
+      .perks .sk { height: 22px; border-radius: 11px; }
+      @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+      .more { font-size: 12px; color: #c6c6c6; min-height: 17px; opacity: 0; transition: opacity .4s; }
+      :host([state=done]) .more { opacity: 1; }
+      @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(113,113,113,.9); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { padding: 36px 10px 10px; }
+      :host([compact]) .lead, :host([compact]) .more { display: none; }
+      :host([compact]) .fc { padding: 14px; gap: 14px; border-radius: 18px; }
+      :host([compact]) .logo { width: 38px; height: 38px; font-size: 13px; border-radius: 10px; }
+      :host([compact]) .who .a { font-size: 17px; } :host([compact]) .who .n, :host([compact]) .pr .p2, :host([compact]) .mid .d, :host([compact]) .mid .v, :host([compact]) .t .cd { font-size: 13px; }
+      :host([compact]) .pr .p1 { font-size: 22px; } :host([compact]) .t .tm { font-size: 21px; }
+      :host([compact]) .perks span { height: 28px; font-size: 13px; padding: 0 10px; border-radius: 14px; } :host([compact]) .perks span:nth-child(n+2) { display: none; }
+      :host([compact]) .cta { height: 38px; font-size: 15px; border-radius: 19px; padding: 0 16px; }
+    </style>
+    <div class="card">
+      <div class="lead"></div>
+      <div class="fc" data-x="skeleton = final layout">
+        <div class="r1"><span class="logo f sk" data-f="logo" style="--w:30px"></span>
+          <span class="who"><b class="f sk a" data-f="airline" style="--w:70px" data-x="blur-in"></b><span class="f sk n" data-f="flight" style="--w:48px"></span></span>
+          <span class="pr"><b class="f sk p1" data-f="price" style="--w:58px"></b><span class="f sk p2" data-f="per" style="--w:34px"></span></span></div>
+        <div class="r2"><span class="t"><b class="f sk tm" data-f="dep" style="--w:42px"></b><span class="f sk cd" data-f="depCode" style="--w:26px"></span></span>
+          <span class="mid"><span class="f sk v" data-f="via" style="--w:72px"></span><span class="line"><i></i></span><span class="f sk d" data-f="dur" style="--w:44px"></span></span>
+          <span class="t r"><b class="f sk tm" data-f="arr" style="--w:42px"></b><span class="f sk cd" data-f="arrCode" style="--w:26px"></span></span></div>
+        <div class="r3"><span class="perks" data-f="perks"><span class="sk" style="--w:62px"></span><span class="sk" style="--w:54px"></span></span><button class="cta f sk" data-f="cta" style="--w:96px" disabled></button></div>
+      </div>
+      <div class="more"></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {lead: $('.lead'), more: $('.more'), line: $('.line'), cta: $('.cta')};
+    this.shadowRoot.addEventListener('click', e => {
+      const cta = e.target.closest('.cta'); if (!cta || cta.disabled) return;
+      cta.classList.add('done'); cta.textContent = this.w.held; cta.disabled = true;
+      this.dispatchEvent(new CustomEvent('action', {detail: {action: 'hold', data: this.data}, bubbles: true, composed: true}));
+    });
+    this.gen = 0; this.data = {};
+    this.skel = this.shadowRoot.querySelector('.fc').innerHTML;
+  }
+  get w() { return AiGenerativeCard.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  q(f) { return this.shadowRoot.querySelector(`[data-f="${f}"]`); }
+  connectedCallback() { if (!this.hasAttribute('state')) this.reset(); }
+  attributeChangedCallback() { this.paint(); }
+
+  reset() {
+    this.gen++; this.data = {};
+    this.shadowRoot.querySelector('.fc').innerHTML = this.skel;
+    this.$.line = this.shadowRoot.querySelector('.line'); this.$.cta = this.q('cta'); this.more = '';
+    this.setAttribute('state', 'idle'); this.paint();
+  }
+  /** one field's value arrives: the skeleton leaves, the value blurs in */
+  fill(f, v) {
+    const el = this.q(f); if (!el) return; this.data[f] = v;
+    if (f === 'perks') el.replaceChildren(...v.map(t => Object.assign(document.createElement('span'), {textContent: t})));
+    else el.textContent = v;
+    el.classList.remove('sk');
+    if (f === 'cta') el.disabled = false;
+    if (f === 'via') this.$.line.classList.add('on');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{filter: 'blur(4px)', opacity: 0}, {filter: 'none', opacity: 1}], {duration: 380, easing: 'ease-out'});
+  }
+  /** the answer streams in as fields, in the order data usually arrives */
+  async stream(d) {
+    this.reset(); const gen = this.gen; this.setAttribute('state', 'loading'); this.paint();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
+    const order = [['logo', (d.airline || '?').slice(0, 3).toUpperCase()], ['airline', d.airline], ['flight', d.flight], ['dep', d.dep], ['depCode', d.depCode], ['arr', d.arr], ['arrCode', d.arrCode],
+      ['via', d.via], ['dur', d.dur], ['price', d.price], ['per', d.per || this.w.per], ['perks', d.perks || []], ['cta', d.cta]];
+    await wait(700); if (gen !== this.gen) return;
+    for (const [f, v] of order) { if (v === undefined) continue; this.fill(f, v); await wait(f === 'flight' || f === 'arrCode' || f === 'dur' ? 380 : 170); if (gen !== this.gen) return; }
+    this.more = d.more || ''; this.setAttribute('state', 'done'); this.paint();
+  }
+  paint() {
+    if (!this.$) return;
+    const st = this.getAttribute('state');
+    this.$.lead.textContent = st === 'idle' ? this.w.idle : this.w.lead;
+    this.$.more.textContent = this.more || '';
+    if (this.data.per === undefined && this.q('per') && !this.q('per').classList.contains('sk')) this.q('per').textContent = this.w.per;
+  }
+}
+customElements.define('ai-generative-card', AiGenerativeCard);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-generative-card', async g => {
+      const el = g.el;
+      await el.stream({airline: 'TAP', flight: 'TP 1352 · A321', dep: '08:10', depCode: 'LIS', arr: '13:55', arrCode: 'KIX', via: T('1 stop · HEL', '经停 1 次 · HEL'), dur: T('19h 45m', '19 小时 45 分'),
+        price: '¥3,820', perks: [T('23 kg bag', '23 公斤行李'), T('Seat 14A', '14A 座')], cta: T('Hold this fare', '保留这个价格'), more: T('2 more options ›', '另外 2 个选项 ›')});
+      await g.wait(1300); await g.tap(sh(el, '.cta')); await g.wait(2300);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DawnUI"
+  short_description: "Search and integrate DawnUI components by intent"
+  default_prompt: "Use $dawnui to find the right interaction, export it and verify it in my project."

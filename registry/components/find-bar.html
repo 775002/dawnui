@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI — Find Bar</title>
+<style>
+/* DawnUI — the few page-level rules the components rely on.
+   A page that shows components on its own loads this file. */
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ Set 07 — Instruments: shared atoms for the 36 card-sized Web UI components ============ */
+.g7 {
+  --bg: #121212; --s1: #171717; --s2: #1d1d1d; --s3: #252525; --s4: #2f2f2f;
+  --ln: #272727; --ln2: #343434; --ln3: #4a4a4a; --mu: #8a8a8a; --dim: #b0b0b0; --tx: #e8e8e8; --hi: #fafafa;
+  --out: cubic-bezier(.2, .8, .2, 1); --io: cubic-bezier(.6, 0, .2, 1); --over: cubic-bezier(.34, 1.56, .64, 1);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  position: relative; flex: none; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none;
+  color: var(--tx); font-size: 9px; line-height: 1.25; border-radius: 7px;
+}
+.g7 *, .g7 *::before, .g7 *::after { box-sizing: border-box; }
+.g7:focus { outline: none; }
+.g7:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.z-inner .g7 { cursor: default; }
+.g7-cv { position: absolute; left: 0; top: 0; }
+.g7-r { grid-area: 1 / 1; white-space: nowrap; }
+.g7 .g7s { display: inline-grid; overflow: hidden; vertical-align: top; } /* a roll() slot */
+.g7 .mono { font-family: var(--mono); }
+.g7 .g7n { font-variant-numeric: tabular-nums; }
+.g7 .mu { color: var(--mu); }
+.g7 .dim { color: var(--dim); }
+.g7 svg { overflow: visible; }
+
+/* the ghost finger that operates components in a tile */
+.g7-ghost {
+  position: absolute; left: 0; top: 0; z-index: 60; width: 16px; height: 16px; margin: -8px; border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .35s, scale .14s;
+  background: radial-gradient(circle, rgba(255, 255, 255, .5) 0 22%, rgba(255, 255, 255, .12) 26% 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 3px rgba(0, 0, 0, .35), 0 3px 10px rgba(0, 0, 0, .5);
+}
+.g7-ghost.on { opacity: .92; }
+.g7-ghost.p { scale: .72; background: radial-gradient(circle, rgba(255, 255, 255, .85) 0 30%, rgba(255, 255, 255, .3) 34% 100%); }
+
+/* miniature atoms: a window chrome, buttons, chips, fields */
+.g7 .win { position: absolute; inset: 0; border-radius: 7px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--ln); }
+.g7 .bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 15px; padding: 0 6px; border-radius: 4px;
+  font-size: 8.5px; white-space: nowrap; background: var(--s3); color: var(--tx); box-shadow: inset 0 0 0 .75px var(--ln3);
+  transition: background .15s, color .15s, opacity .2s, transform .12s;
+}
+.g7 .bt.pri { background: #ececec; color: #111; box-shadow: none; }
+.g7 .bt.off { opacity: .35; }
+.g7 .bt.hov { background: var(--s4); }
+.g7 .bt.pri.hov { background: #fff; }
+.g7 .bt.prs { transform: scale(.94); }
+.g7 .g7c { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding: 0 5px; border-radius: 6px; font-size: 7.5px; white-space: nowrap; background: var(--s2); color: var(--dim); box-shadow: inset 0 0 0 .75px var(--ln2); }
+.g7 .fld { height: 16px; padding: 0 6px; border-radius: 4px; display: flex; align-items: center; gap: 4px; background: var(--s1); box-shadow: inset 0 0 0 .75px var(--ln2); font-size: 8.5px; }
+.g7 .fld.f { box-shadow: inset 0 0 0 .75px #9a9a9a; }
+.g7 .caret { display: inline-block; width: .75px; height: 9px; background: var(--hi); animation: g7blink 1s steps(1) infinite; vertical-align: middle; }
+@keyframes g7blink { 50% { opacity: 0; } }
+.g7 .cap { font-size: 6.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--mu); }
+.g7 .g7a { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; font-size: 6.5px; font-weight: 700; flex: none; color: #111; }
+.g7 .hr { height: .75px; background: var(--ln); }
+.g7 .ic { display: inline-grid; place-items: center; flex: none; }
+
+/* reduced motion: travel becomes a cut; status stays visible */
+.uim-rm .g7 *, .uim-rm .g7 *::before, .uim-rm .g7 *::after {
+  transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+}
+
+html, body { margin: 0; }
+body { display: grid; place-items: center; background: #0a0a0a; min-height: 100vh; }
+#slot { width: 160px; height: 136px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<!-- DawnUI · 04 Instruments · Find Bar — standalone, no external files. -->
+<div id="slot" data-standalone></div>
+<script>
+(function () {
+/* DawnUI — shared core.
+   Helpers used by every set, the EN/中文 switch, the set registry (set files register themselves
+   with UIM.addSet()) and the click-to-zoom viewer. */
+
+// ---------- helpers ----------
+const $ = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+const ICONS = {
+  home: '<path d="M4 11l8-6.5 8 6.5v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  bookmark: '<path d="M6.5 3.5h11v17l-5.5-4.5-5.5 4.5z"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 13v7h14v-7"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 1.8H4.2z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  plane: '<path d="M21 3L3 10.5l7.2 3.3L13.5 21z"/><path d="M21 3L10.2 13.8"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/>',
+  pause: '<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2"/>',
+  bag: '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1.3A3.4 3.4 0 0 0 7 18.5z"/>',
+  up: '<path d="M12 17V8M8 11.5L12 7.5l4 4"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  chevron: '<path d="M6 9.5l6 6 6-6"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+};
+const icon = (n, s = 16, o = {}) =>
+  `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.sw || 2}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (n, not) => { let v; do v = Math.floor(Math.random() * n); while (v === not); return v; };
+const every = (ms, fn) => setInterval(fn, ms);
+const forever = fn => (async () => { for (;;) await fn(); })();
+const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+const easeInOut = p => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+const pad2 = n => String(n).padStart(2, '0');
+
+/* Move a pill with a "worm" stretch: the leading edge moves fast and the trailing
+   edge follows later with a spring. L/R are CSS left/right in px. */
+function stretch(el, L, R, dir, fast = .28, slow = .5, extra = '') {
+  const e = 'cubic-bezier(.5,0,.2,1)';
+  const lead = dir > 0 ? 'right' : 'left', trail = dir > 0 ? 'left' : 'right';
+  el.style.transition = `${lead} ${fast}s ${e}, ${trail} ${slow}s ${SPRING} .08s${extra ? ', ' + extra : ''}`;
+  el.style.left = L + 'px';
+  el.style.right = R + 'px';
+}
+
+// ---------- language ----------
+let LANG = (() => { try { return localStorage.getItem('uim-lang'); } catch { return null; } })() || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* Bilingual text as HTML: switches automatically when the language changes. */
+const T = (en, zh) => `<span data-en="${esc(en)}" data-zh="${esc(zh)}">${esc(LANG === 'zh' ? zh : en)}</span>`;
+/* Plain string in the current language, for text a component sets at runtime. */
+const L = (en, zh) => (LANG === 'zh' ? zh : en);
+
+// ---------- set registry + per-set animation ticks ----------
+const UIM = { sets: [], active: null, building: null };
+UIM.addSet = meta => {
+  const set = { ...meta, items: [], grid: null };
+  UIM.sets.push(set);
+  // how: optional [en, zh] — how to operate an interactive component, shown in the zoom viewer
+  return (en, zh, dEn, dZh, build, how) => set.items.push({ en, zh, dEn, dZh, build, how });
+};
+
+/* rAF callbacks belong to the set being built and only run while that set is shown. */
+const ticks = [];
+const tick = fn => ticks.push({ fn, set: UIM.building });
+requestAnimationFrame(function frame(now) {
+  const t = now / 1000;
+  for (const k of ticks) if (k.set === UIM.active) k.fn(t);
+  requestAnimationFrame(frame);
+});
+
+
+/* Set 07 — Instruments 仪器. 36 complete Web UI components, each miniaturised to a 160 × 136 card.
+
+   Where sets 05 and 06 are single micro-interactions, every card here is a whole module (a table of
+   contents, a seat map, a share dialog, an agent's plan…) with real information and several states.
+   The engine follows set 06: one clock that runs only while the set is shown, retargetable springs, and
+   a ghost finger that operates each component through the same input path a person uses. In the zoom
+   viewer the person takes over on hover (pointer, and keyboard once the component has focus); the demo
+   resumes after 4 s of idle from whatever state was left. */
+const W7 = (() => {
+  const def = UIM.addSet({
+    id: '07',
+    no: '04',
+    name: { en: 'Instruments', zh: '仪器' },
+    sub: { en: '36 Components', zh: '36 个组件' },
+    tag: { en: 'WEB UI', zh: '网页组件' },
+    credit: {
+      en: 'Instruments · 36 atomic Web UI components · open a card and use it',
+      zh: '仪器合集 · 36 个原子级网页组件 · 放大卡片亲手使用',
+    },
+  });
+
+  // ───────────────────────────── kit
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const EASE = {
+    mj: t => t * t * t * (10 + t * (-15 + 6 * t)), // minimum-jerk: how a hand moves
+    out: t => 1 - Math.pow(1 - t, 3),
+    io: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    lin: t => t,
+  };
+  const fmt = (n, d = 0) => Number(n).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const cur = () => (LANG === 'zh' ? '¥' : '$');
+  const money = (n, d = 0) => (n < 0 ? '−' : '') + cur() + fmt(Math.abs(n), d);
+  /* seeded PRNG so sample data is identical on every load */
+  const seeded = seed => () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rm = () => document.documentElement.classList.contains('uim-rm');
+
+  /* Damped spring with response (s) and damping ratio, as in UIKit / SwiftUI. Retargeting keeps the
+     current velocity, so interrupted motion stays continuous. With reduced motion it arrives at once. */
+  class Spring {
+    constructor(v = 0, response = .35, damping = .82) { this.v = this.t = v; this.vel = 0; this.tune(response, damping); }
+    tune(response, damping) { this.k = (TAU / response) ** 2; this.c = 2 * damping * TAU / response; return this; }
+    to(t, vel) { this.t = t; if (vel !== undefined) this.vel = vel; return this; }
+    jump(v) { this.v = this.t = v; this.vel = 0; return this; }
+    step(dt) {
+      if (rm()) return this.jump(this.t).v;
+      if (this.v === this.t && this.vel === 0) return this.v;
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) { this.vel += (-this.k * (this.v - this.t) - this.c * this.vel) * h; this.v += this.vel * h; }
+      const e = Math.max(1, Math.abs(this.t)) * 2e-4;
+      if (Math.abs(this.v - this.t) < e && Math.abs(this.vel) < e * 10) { this.v = this.t; this.vel = 0; }
+      return this.v;
+    }
+    get rest() { return this.v === this.t && this.vel === 0; }
+  }
+
+  // ───────────────────────────── engine: one clock, waits, ghost demos
+  /* Each set has its own time (NOWS[set]), advanced only while that set is shown, and a wait belongs to the
+     set that started it: a hidden set's demos stay frozen, as when set 07 was the only one on this engine. */
+  const NOWS = {};
+  const LIVE = [], WAITS = [], CLOCKS = new Set();
+  const ABORT = Symbol('abort');
+  const later = (ms, set = '07') => new Promise(res => WAITS.push({ at: (NOWS[set] ?? 0) + ms / 1000, res, set }));
+  /* One clock per set that builds components on this engine (07 and 10). core.js runs a
+     set's ticks only while that set is shown, and each clock steps only its own set's components. */
+  function engine() {
+    const id = UIM.building;
+    if (CLOCKS.has(id)) return;
+    CLOCKS.add(id);
+    let last = null;
+    tick(t => {
+      const dt = last == null ? 1 / 60 : clamp(t - last, 0, .05);
+      last = t;
+      const now = NOWS[id] = (NOWS[id] ?? 0) + dt;
+      for (let i = 0; i < WAITS.length; i++) if (WAITS[i].set === id && WAITS[i].at <= now) { WAITS[i].res(); WAITS.splice(i--, 1); }
+      for (const c of LIVE) if (c.set === id) c._frame(dt);
+    });
+  }
+
+  /* A live component: a root of fixed logical size, pointer routing in local coordinates, keyboard
+     routing in the zoom viewer, a ghost finger, a demo script and a per-frame hook. */
+  function mk(stage, W, H, cls) {
+    engine();
+    const root = $('div', 'g7 ' + cls);
+    root.style.width = W + 'px';
+    root.style.height = H + 'px';
+    stage.append(root);
+    const ghost = $('i', 'g7-ghost');
+    root.append(ghost);
+    const c = {
+      root, W, H, set: UIM.building, h: {}, frame: null, demoFn: null, token: 0, running: false, down: false, zoomed: false,
+      idleAt: .3 + Math.random() * 1.2, gx: W * .7, gy: H * .85, gp: false, tw: null,
+      html(s) { ghost.insertAdjacentHTML('beforebegin', s); },
+      add(...els) { els.forEach(e => root.insertBefore(e, ghost)); },
+      q: s => root.querySelector(s),
+      qa: s => [...root.querySelectorAll(s)],
+      demo(fn) { c.demoFn = fn; },
+      get now() { return NOWS[c.set] ?? 0; },
+      /* local rect of an element in logical px (works at any zoom) */
+      rect(el) {
+        const r = root.getBoundingClientRect(), e = el.getBoundingClientRect(), k = W / r.width;
+        return { x: (e.left - r.left) * k, y: (e.top - r.top) * k, w: e.width * k, h: e.height * k, cx: (e.left - r.left + e.width / 2) * k, cy: (e.top - r.top + e.height / 2) * k };
+      },
+      /* the topmost element matching sel whose rect contains p (geometry, not hit-testing, so it also
+         works for the ghost while the card sits under the zoom overlay) */
+      at(p, sel) {
+        const els = c.qa(sel);
+        for (let i = els.length - 1; i >= 0; i--) {
+          const r = c.rect(els[i]);
+          if (r.w && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return els[i];
+        }
+        return null;
+      },
+      /* centre of an element, for demo scripts */
+      ctr(el) { const r = c.rect(typeof el === 'string' ? c.q(el) : el); return [r.cx, r.cy]; },
+      takeover() { takeover(); },
+    };
+    const cnow = () => NOWS[c.set] ?? 0;
+    const inZoom = () => !!root.closest('.z-inner, [data-standalone]');
+    const pt = e => {
+      const r = root.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+    };
+    const placeGhost = () => {
+      ghost.style.transform = `translate(${c.gx.toFixed(2)}px, ${c.gy.toFixed(2)}px)`;
+      ghost.classList.toggle('p', c.gp);
+    };
+    function takeover() {
+      if (c.running) {
+        c.token++;
+        c.running = false;
+        c.tw = null;
+        ghost.classList.remove('on');
+        if (c.gp) { c.gp = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+        c.h.idle?.();
+      }
+      c.idleAt = cnow() + 4;
+    }
+    root.addEventListener('pointerdown', e => {
+      if (!inZoom()) return; // on the board a click opens the zoom viewer
+      e.stopPropagation();
+      if (!e.target.closest('input, textarea')) { e.preventDefault(); root.focus({ preventScroll: true }); }
+      takeover();
+      c.down = true;
+      try { root.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      c.h.down?.(pt(e), e);
+    });
+    root.addEventListener('pointermove', e => {
+      if (!inZoom()) return;
+      takeover();
+      const p = pt(e);
+      if (c.down) c.h.move?.(p, e); else c.h.hover?.(p, e);
+    });
+    const end = e => {
+      if (!c.down) return;
+      c.down = false;
+      takeover();
+      c.h.up?.(pt(e), e);
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('pointerleave', () => { if (!c.down && !c.running) c.h.leave?.(); });
+    root.addEventListener('click', e => { if (inZoom()) e.stopPropagation(); });
+    root.addEventListener('wheel', e => {
+      if (!inZoom() || !c.h.wheel) return;
+      e.preventDefault();
+      takeover();
+      c.h.wheel(e.deltaY, pt(e), e);
+    }, { passive: false });
+    root.addEventListener('keydown', e => {
+      if (!inZoom() || !c.h.key) return;
+      takeover();
+      if (c.h.key(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+    root.addEventListener('keyup', e => {
+      if (!inZoom() || !c.h.keyup) return;
+      if (c.h.keyup(e.key, e)) { e.preventDefault(); e.stopPropagation(); }
+    });
+
+    c._frame = dt => {
+      const z = inZoom();
+      if (z !== c.zoomed) {
+        c.zoomed = z;
+        root.tabIndex = z && c.h.key ? 0 : -1;
+        if (!z) { // back on the board: let go and resume the demo
+          if (c.down) { c.down = false; c.h.up?.({ x: c.gx, y: c.gy }, null); }
+          c.h.leave?.();
+          c.idleAt = Math.min(c.idleAt, cnow() + .3);
+        }
+      }
+      if (c.tw) {
+        const w = c.tw, u = clamp((cnow() - w.t0) / w.dur), [x, y] = w.f(w.e(u));
+        c.gx = x; c.gy = y;
+        placeGhost();
+        const p = { x, y };
+        if (c.gp) c.h.move?.(p, null); else c.h.hover?.(p, null);
+        if (u >= 1) { c.tw = null; w.res(); }
+      }
+      if (!c.running && c.demoFn && !c.down && cnow() >= c.idleAt) run();
+      c.frame?.(dt);
+    };
+
+    async function run() {
+      const tok = ++c.token;
+      c.running = true;
+      placeGhost();
+      ghost.classList.add('on');
+      const chk = () => { if (tok !== c.token) throw ABORT; };
+      const g = {
+        async wait(ms) { chk(); await later(ms, c.set); chk(); },
+        async path(f, ms, e = EASE.mj) { chk(); await new Promise(res => (c.tw = { f, e, t0: cnow(), dur: Math.max(.016, ms / 1000), res })); chk(); },
+        to(x, y, ms) {
+          if (Array.isArray(x)) [x, y] = x;
+          else if (typeof x !== 'number') [x, y] = c.ctr(x);
+          const x0 = c.gx, y0 = c.gy, d = Math.hypot(x - x0, y - y0);
+          return g.path(u => [lerp(x0, x, u), lerp(y0, y, u)], ms ?? 260 + d * 3.4);
+        },
+        async down() { chk(); c.gp = true; placeGhost(); c.h.down?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        async up() { chk(); c.gp = false; placeGhost(); c.h.up?.({ x: c.gx, y: c.gy }, null); await later(30, c.set); chk(); },
+        /* tap at (x, y), at [x, y], or at an element / selector */
+        async tap(x, y, hold = 90) { await g.to(x, y); await g.down(); await g.wait(hold); await g.up(); },
+        /* drag through points (absolute), timed as one hand movement */
+        async drag(pts, ms, e = EASE.mj) {
+          const P = [[c.gx, c.gy], ...pts], Ls = [0];
+          for (let i = 1; i < P.length; i++) Ls.push(Ls[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+          const tot = Ls[Ls.length - 1] || 1;
+          await g.path(u => {
+            const d = u * tot;
+            let i = 1;
+            while (i < P.length - 1 && Ls[i] < d) i++;
+            const k = (d - Ls[i - 1]) / ((Ls[i] - Ls[i - 1]) || 1);
+            return [lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)];
+          }, ms, e);
+        },
+        /* press a key as if typed (for keyboard-driven components) */
+        async key(k, gap = 110) { chk(); c.h.key?.(k, null); await later(gap, c.set); chk(); },
+        async keyup(k, gap = 60) { chk(); c.h.keyup?.(k, null); await later(gap, c.set); chk(); },
+        /* type a string one character at a time through fn(text so far) */
+        async type(fn, text, cps = 14) { let s = ''; for (const ch of text) { s += ch; fn(s); await g.wait(1000 / cps * (ch === ' ' ? 1.6 : 1) * (.7 + Math.random() * .6)); } },
+        get x() { return c.gx; },
+        get y() { return c.gy; },
+      };
+      try { for (;;) await c.demoFn(g); } catch (err) { if (err !== ABORT) console.error('[07]', cls, err); }
+    }
+
+    LIVE.push(c);
+    return c;
+  }
+
+  /* A canvas that stays sharp at any zoom: its backing store follows its on-screen size. */
+  function canvas(c, W, H, cls = '') {
+    const el = $('canvas', 'g7-cv ' + cls);
+    el.style.width = W + 'px';
+    el.style.height = H + 'px';
+    c.add(el);
+    const ctx = el.getContext('2d');
+    let k = 0, n = 0;
+    return {
+      el, ctx,
+      begin(force) {
+        if (n++ % 30 === 0 || force) {
+          const r = el.getBoundingClientRect();
+          const nk = clamp(Math.round(r.width / W * devicePixelRatio * 2) / 2 || 2, 1, 4);
+          if (nk !== k) { k = nk; el.width = Math.round(W * k); el.height = Math.round(H * k); }
+        }
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        return ctx;
+      },
+    };
+  }
+
+  /* Roll a text slot to new HTML: the old line leaves, the new one enters from the direction of change. */
+  function roll(slot, html, dir = 1) {
+    if (slot._v === html) return;
+    slot._v = html;
+    const old = slot.lastElementChild;
+    const nu = $('span', 'g7-r', html);
+    slot.append(nu);
+    if (rm()) { old?.remove(); return; }
+    nu.animate([{ transform: `translateY(${dir * 70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (old) old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-dir * 70}%)`, opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+  }
+  const setText = (slot, html) => { slot._v = html; slot.replaceChildren($('span', 'g7-r', html)); };
+
+  /* FLIP: measure, mutate, then animate each element from where it was to where it is. Rects are
+     converted to logical px so it works inside the zoomed viewer too. */
+  function flip(c, els, mutate, { dur = 320, easing = 'cubic-bezier(.2,.8,.2,1)', stagger = 0 } = {}) {
+    const first = new Map(els().map(e => [e, c.rect(e)]));
+    mutate();
+    if (rm()) return;
+    els().forEach((e, i) => {
+      e.getAnimations().forEach(a => a.id === 'flip' && a.cancel());
+      const f = first.get(e), l = c.rect(e);
+      let a;
+      if (!f) a = e.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      else if (Math.abs(f.x - l.x) > .3 || Math.abs(f.y - l.y) > .3)
+        a = e.animate([{ transform: `translate(${f.x - l.x}px, ${f.y - l.y}px)` }, { transform: 'none' }], { duration: dur, easing, delay: i * stagger, fill: 'backwards' });
+      if (a) a.id = 'flip';
+    });
+  }
+
+  // ───────────────────────────── reduced motion (Settings); also follows the system setting
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyRM = () => {
+    const s = (() => { try { return localStorage.getItem('uim-rm'); } catch { return null; } })();
+    document.documentElement.classList.toggle('uim-rm', s == null ? mq.matches : s === '1');
+    const cb = document.getElementById('rmSw');
+    if (cb) cb.checked = rm();
+  };
+  mq.addEventListener?.('change', applyRM);
+  applyRM();
+  document.addEventListener('DOMContentLoaded', () => {
+    const menu = document.getElementById('prefsMenu');
+    if (!menu) return;
+    const row = $('label', 'prefs-row', `<span>${T('Reduce motion', '减少动效')}</span><input type="checkbox" id="rmSw" class="prefs-sw">`);
+    menu.append(row);
+    const cb = row.querySelector('input');
+    cb.checked = rm();
+    cb.addEventListener('change', () => { localStorage.setItem('uim-rm', cb.checked ? '1' : '0'); applyRM(); });
+  });
+
+  /* each component file carries its own CSS */
+  const css = text => { const st = $('style'); st.textContent = text; document.head.append(st); };
+
+  return { def, css, mk, canvas, roll, setText, flip, Spring, later, clamp, lerp, smooth, EASE, TAU, fmt, money, cur, seeded, rm };
+})();
+
+/* 07·21 Find Bar 查找栏 — find in page, with a map of where the matches are.
+   Problem: "3 of 7" says how many matches there are but not where; stepping through them makes the
+   page jump without showing how far it went.
+   Mechanism: every match is tinted as you type, and a strip beside the text carries one tick per match
+   at its position in the whole document, including those scrolled out of view, as browser scrollbars
+   do. The current match wears a lens that slides from match to match while the text scrolls to keep
+   it in view, so the jump is visible. Clicking a tick goes to that match. Keyboard: type to search,
+   Enter next, Shift + Enter previous, Backspace, Esc clears. */
+{
+const { mk, roll, setText, clamp } = W7;
+const W = 150, H = 122;
+const TX = {
+  en: 'The tide rose over the harbour wall. On the far side the boats leaned against their moorings, and the gulls kept time with the bells. By the time the lamps were lit, the street had emptied. Only the baker stayed, sweeping the step while the oven cooled. Then the rain came in from the sea, and the town went quiet for the night.',
+  zh: '潮水漫过港口的石墙。对岸的小船靠着缆绳，海鸥和钟声一起打着拍子。等到街灯亮起，街上的人已经散了。只有面包师还在，一边扫着门前的台阶，一边等烤炉慢慢变凉。后来雨从海上下过来，小城安静地进入了夜晚。镇上的灯一盏一盏熄灭，只剩码头的灯还亮着。',
+};
+const Q = { en: 'the', zh: '的' };
+const VY = 35, VH = 70;
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+W7.css(`
+.fb7 .fbox { position: absolute; left: 10px; right: 10px; top: 13px; height: 17px; border-radius: 5px; background: var(--s2); box-shadow: inset 0 0 0 1px #8a8a8a; display: flex; align-items: center; gap: 4px; padding: 0 3px 0 6px; font-size: 8px; color: var(--hi); }
+.fb7 .fbox > svg { color: var(--mu); flex: none; }
+.fb7 .q { flex: 1; min-width: 0; white-space: pre; overflow: hidden; }
+.fb7 .crt { display: inline-block; width: 1px; height: 9px; background: var(--hi); vertical-align: -1.5px; }
+.fb7 .cn { font-size: 7px; color: var(--mu); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fb7 .cn.none { color: #8a8a8a; }
+.fb7 .nv { width: 12px; height: 12px; border-radius: 3px; display: grid; place-items: center; color: var(--tx); transition: background .12s, scale .1s; }
+.fb7 .nv.hov { background: #2e2e2e; }
+.fb7 .nv.prs { scale: .9; }
+.fb7 .view { position: absolute; left: 10px; right: 18px; top: ${VY}px; height: ${VH}px; overflow: hidden; border-radius: 4px; }
+.fb7 .doc { position: absolute; left: 2px; right: 2px; top: 0; font-size: 8px; line-height: 12px; color: #9a9a9a; }
+.fb7 .doc mark { background: #333; color: #dcdcdc; border-radius: 1.5px; box-shadow: 0 0 0 1px #333; }
+.fb7 .lens { position: absolute; border-radius: 2.5px; background: #ececec; box-shadow: 0 0 0 1px #ececec; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.fb7 .doc mark.cur { background: transparent; box-shadow: none; color: #111; transition: color .12s .08s; }
+.fb7 .lens.on { opacity: 1; }
+.fb7 .fade { position: absolute; left: 10px; right: 18px; height: 8px; pointer-events: none; }
+.fb7 .fade.t { top: ${VY}px; background: linear-gradient(#121212, transparent); }
+.fb7 .fade.b { top: ${VY + VH - 8}px; background: linear-gradient(transparent, #121212); }
+.fb7 .strip { position: absolute; right: 10px; top: ${VY}px; width: 5px; height: ${VH}px; border-radius: 3px; background: #1c1c1c; }
+.fb7 .strip .th { position: absolute; left: 0; right: 0; border-radius: 3px; background: #2e2e2e; }
+.fb7 .strip .tk { position: absolute; left: .5px; right: .5px; height: 1.5px; border-radius: 1px; background: #8a8a8a; transition: top .2s, opacity .2s; }
+.fb7 .strip .tk.cur { left: -1.5px; right: -1.5px; height: 2px; background: var(--hi); }
+.fb7 .ftn { position: absolute; left: 12px; right: 10px; top: ${VY + VH + 6}px; font-size: 6.5px; color: #5a5a5a; }
+`);
+
+W7.def('Find Bar', '查找栏',
+  'Find in page with a map: a tick per match shows where they all are, and a lens slides from one to the next while the text follows.',
+  '带地图的页内查找：每个匹配在侧条上有一道刻线，透镜在匹配之间滑动，文字随之滚动。',
+  s => {
+    const c = mk(s, W, H, 'fb7');
+    c.html(`<div class="fbox">${icon('search', 8, { sw: 2.4 })}<span class="q"><span class="qt"></span><i class="crt"></i></span><span class="cn g7s"></span>
+        <span class="nv pv" role="button" aria-label="Previous">${icon('chevron', 8, { sw: 2.6 }).replace('<svg', '<svg style="rotate:180deg"')}</span><span class="nv nx" role="button" aria-label="Next">${icon('chevron', 8, { sw: 2.6 })}</span></div>
+      <div class="view"><i class="lens"></i><div class="doc"></div></div><i class="fade t"></i><i class="fade b"></i>
+      <div class="strip"><i class="th"></i></div><span class="ftn">${T('Enter next · Shift + Enter previous', 'Enter 下一个 · Shift + Enter 上一个')}</span>`);
+    const qt = c.q('.qt'), cn = c.q('.cn'), doc = c.q('.doc'), lens = c.q('.lens'), strip = c.q('.strip'), th = c.q('.strip .th'), pv = c.q('.pv'), nx = c.q('.nx');
+    let q = '', cur = -1, marks = [], pos = [], docH = VH, pressed = null;
+    const scroll = new W7.Spring(0, .38, 1);
+    const lx = new W7.Spring(0, .26, .82), ly = new W7.Spring(0, .26, .82), lw = new W7.Spring(0, .26, .82);
+    let dirty = true;
+    const text = () => TX[L('en', 'zh')];
+    const render = () => {
+      const t = text();
+      if (!q) { doc.innerHTML = esc(t); marks = []; }
+      else {
+        const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        let html = '', i = 0, m;
+        while ((m = re.exec(t))) { html += esc(t.slice(i, m.index)) + `<mark>${esc(m[0])}</mark>`; i = m.index + m[0].length; }
+        doc.innerHTML = html + esc(t.slice(i));
+        marks = [...doc.querySelectorAll('mark')];
+      }
+      // positions in document px (unscrolled)
+      const dr = c.rect(doc);
+      pos = marks.map(m => { const r = c.rect(m); return { x: r.x - dr.x, y: r.y - dr.y, w: r.w, h: r.h }; });
+      docH = Math.max(VH, c.rect(doc).h || doc.offsetHeight);
+      strip.querySelectorAll('.tk').forEach(e => e.remove());
+      pos.forEach((p, i) => { const e = document.createElement('i'); e.className = 'tk'; e.style.top = (p.y + p.h / 2) / docH * VH - .75 + 'px'; strip.append(e); });
+      th.style.height = VH * VH / docH + 'px';
+      cur = marks.length ? clamp(cur, 0, marks.length - 1) : -1;
+      go(cur, true);
+    };
+    const go = (i, jump = false) => {
+      cur = i;
+      const n = marks.length;
+      cn.classList.toggle('none', !!q && !n);
+      setText(cn, !q ? '' : n ? `${i + 1}/${n}` : L('no matches', '无匹配'));
+      strip.querySelectorAll('.tk').forEach((e, k) => e.classList.toggle('cur', k === i));
+      marks.forEach((m, k) => m.classList.toggle('cur', k === i));   // the lens sits behind the text; the current match turns dark
+      lens.classList.toggle('on', i >= 0);
+      if (i < 0) { scroll.to(0); dirty = true; return; }
+      const p = pos[i];
+      scroll.to(clamp(p.y + p.h / 2 - VH / 2, 0, Math.max(0, docH - VH)));   // keep the match in the middle
+      [lx, ly, lw].forEach((sp, k) => (jump || !lens.classList.contains('on') ? sp.jump : sp.to).call(sp, [p.x + 2 - 1, p.y - 1, p.w + 2][k]));
+      dirty = true;
+      c.root.setAttribute('aria-label', L(`Match ${i + 1} of ${n}`, `第 ${i + 1} 个，共 ${n} 个`));
+    };
+    const step = d => { const n = marks.length; if (!n) return; go((cur + d + n) % n); };
+    const setQ = v => { q = v; qt.textContent = q; cur = 0; render(); };
+    c.frame = dt => {
+      const moving = !scroll.rest || !lx.rest || !ly.rest || !lw.rest;
+      [scroll, lx, ly, lw].forEach(sp => sp.step(dt));
+      if (!moving && !dirty) return;
+      dirty = false;
+      doc.style.translate = `0 ${-scroll.v}px`;
+      lens.style.left = lx.v + 'px'; lens.style.top = ly.v - scroll.v + 'px'; lens.style.width = lw.v + 'px';
+      lens.style.height = (pos[cur]?.h ?? 10) + 2 + 'px';
+      th.style.top = scroll.v / docH * VH + 'px';
+    };
+    const inEl = (p, el, pad = 1) => { const r = c.rect(el); return p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - pad && p.y <= r.y + r.h + pad; };
+    c.h.hover = p => [pv, nx].forEach(e => e.classList.toggle('hov', inEl(p, e)));
+    c.h.leave = () => [pv, nx].forEach(e => e.classList.remove('hov'));
+    c.h.down = p => { pressed = [pv, nx].find(e => inEl(p, e)) || null; pressed?.classList.add('prs'); };
+    c.h.up = p => {
+      if (pressed) { const was = pressed; was.classList.remove('prs'); pressed = null; if (inEl(p, was)) step(was === nx ? 1 : -1); return; }
+      if (inEl(p, strip, 3) && marks.length) {          // click the strip: the nearest tick
+        const y = (p.y - VY) / VH * docH;
+        let best = 0; pos.forEach((m, i) => { if (Math.abs(m.y - y) < Math.abs(pos[best].y - y)) best = i; });
+        go(best); return;
+      }
+      if (inEl(p, c.q('.view'))) {                       // click a match in the text
+        const i = pos.findIndex(m => p.x - 12 >= m.x - 2 && p.x - 12 <= m.x + m.w + 2 && p.y - VY + scroll.v >= m.y - 2 && p.y - VY + scroll.v <= m.y + m.h + 2);
+        if (i >= 0) go(i);
+      }
+    };
+    c.h.key = (k, e) => {
+      if (k === 'Enter') { step(e?.shiftKey ? -1 : 1); return true; }
+      if (k === 'ArrowDown' || k === 'ArrowUp') { step(k === 'ArrowDown' ? 1 : -1); return true; }
+      if (k === 'Backspace') { if (q) setQ(q.slice(0, -1)); return true; }
+      if (k === 'Escape') { if (q) { setQ(''); return true; } return false; }
+      if (k.length === 1) { if (q.length < 14) setQ(q + k); return true; }
+      return false;
+    };
+    c.h.wheel = dy => { scroll.to(clamp(scroll.t + dy * .3, 0, Math.max(0, docH - VH))); dirty = true; };
+    document.addEventListener('langchange', () => { setQ(''); });
+    render();
+
+    const sh = { key: 'Enter', shiftKey: true };
+    c.demo(async g => {
+      setQ('');
+      await g.wait(700);
+      for (const ch of Q[L('en', 'zh')]) await g.key(ch, 280);
+      await g.wait(900);
+      for (let i = 0; i < 4; i++) await g.key('Enter', 650);
+      c.h.key('Enter', sh); await g.wait(800);
+      await g.tap(146, VY + VH - 6); await g.wait(1000);
+      await g.tap(146, VY + 4); await g.wait(1000);
+      await g.tap(...c.ctr(nx)); await g.wait(700);
+      await g.tap(...c.ctr(nx)); await g.wait(1200);
+      for (let i = 0; i < Q[L('en', 'zh')].length; i++) await g.key('Backspace', 150);
+      await g.wait(1000);
+    });
+  },
+  ['Type to find. Enter next, Shift + Enter previous; click a tick on the strip to jump there. Esc clears', '输入查找词。Enter 下一个，Shift + Enter 上一个；点击侧条刻线直接跳转。Esc 清除']);
+}
+
+UIM.building = UIM.active = "07";
+UIM.sets.find(s => s.id === "07").items.find(i => i.en === "Find Bar").build(document.getElementById('slot'));
+UIM.building = null;
+})();
+</script>
+</body>
+</html>

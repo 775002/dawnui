@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 流式回答</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-streaming-answer lang="zh"></ai-streaming-answer> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-streaming-answer> — AI Moments 25 · Streaming Answer 流式回答.
+   An answer that arrives smoothly: each word fades in where it lands, the view glides to follow new lines instead of
+   jumping, and if you scroll up to read, it stops following and a "↓ new text" pill counts what you're missing
+   instead of yanking you back. Stop keeps everything written so far; Continue picks up where it left off.
+   el.ask(question, blocks) — blocks: [{p: 'text'} | {li: ['…', '…']}]; stop(), resume(), reset(); events 'stop', 'done'.
+   Attribute lang="en|zh". Self-contained. */
+class AiStreamingAnswer extends HTMLElement {
+  static usage = 'el.ask("Question?", [{p: "First paragraph."}, {li: ["one", "two"]}]); — or call el.push(text) yourself as tokens arrive.';
+  static notes = [
+    ['<b>Words fade in where they land:</b> new text never shifts what is already there.', '<b>文字原地淡入：</b>新内容不会推动已经显示的文字。'],
+    ['<b>Follows gently, never yanks:</b> scroll up and it stops following; a pill counts the new words.', '<b>温和跟随，不强拉：</b>往上翻就不再跟随，用小标签提示新增了多少字。'],
+    ['<b>Stop keeps the text:</b> what was written stays; Continue picks up mid-sentence.', '<b>停止保留内容：</b>已写出的留在原处，「继续」从断句处接着写。'],
+  ];
+  static snippet = `// each token is its own span, faded in where it lands (nothing else moves)
+const span = document.createElement('span');
+span.textContent = token; block.append(span);
+span.animate([{opacity: 0, filter: 'blur(2px)'}, {opacity: 1, filter: 'none'}], 220);
+
+// follow the newest line by gliding, not jumping
+const target = sc.scrollHeight - sc.clientHeight;
+if (this.follow) sc.scrollTop += (target - sc.scrollTop) * 0.2;   // every frame
+
+// the reader scrolled up: stop following, count what they're missing
+sc.addEventListener('wheel', e => { if (e.deltaY < 0) this.follow = false; });
+pill.textContent = \`↓ \${missed} new words\`;`;
+
+  static words = {
+    en: {stop: 'Stop', cont: 'Continue', stopped: 'Stopped · kept what was written', copy: 'Copy', retry: 'Retry', copied: 'Copied ✓', newer: n => `↓ ${n} new words`},
+    zh: {stop: '停止', cont: '继续', stopped: '已停止 · 已写的内容保留', copy: '复制', retry: '重试', copied: '已复制 ✓', newer: n => `↓ 新增 ${n} 字`},
+  };
+  static get observedAttributes() { return ['lang']; }
+
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.55 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; position: relative; }
+      .sc { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 6px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+      .q { margin: 0 0 10px auto; max-width: 78%; width: fit-content; background: #2a2a2a; border-radius: 14px 14px 4px 14px; padding: 7px 11px; font-size: 13px; color: #e6e6e6; }
+      .a { display: grid; gap: 8px; }
+      .a p { margin: 0; }
+      .a ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+      .a strong { font-weight: 650; }
+      .caret { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: #f2f2f2; animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: .15; } }
+      :host(:not([state=streaming])) .caret { display: none; }
+      .pill { position: absolute; left: 50%; bottom: 48px; transform: translate(-50%, 10px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .3s cubic-bezier(.2,1.4,.4,1);
+        background: #f2f2f2; color: #111; font-size: 12px; font-weight: 600; height: 26px; padding: 0 12px; border-radius: 13px; border: 0; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+      :host([missed]) .pill { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+      .foot { height: 42px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-top: 1px solid #222; }
+      .foot small { flex: 1; color: #8a8a8a; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      button { font: inherit; font-size: 13px; height: 28px; padding: 0 13px; border-radius: 14px; border: 0; cursor: pointer; background: #262626; color: #ececec; box-shadow: inset 0 0 0 1px #3a3a3a; white-space: nowrap; }
+      button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      .stop::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: currentColor; margin-right: 6px; vertical-align: 0; }
+      :host(:not([state=streaming])) .stop, :host(:not([state=stopped])) .cont, :host(:not([state=done])) .after { display: none; }
+      .after { display: flex; gap: 6px; }
+      /* x-ray */
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: -2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 4px; top: 4px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; }
+      :host([xray]) .a span.tk { box-shadow: inset 0 -1px 0 rgba(176,176,176,.45); }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { padding: 34px 0 0; }
+      :host([compact]) .sc { padding: 6px 16px 6px; font-size: 16px; line-height: 1.5; }
+      :host([compact]) .q { font-size: 15px; }
+      :host([compact]) .foot { height: 48px; } :host([compact]) .foot small { display: none; }
+      :host([compact]) .foot button { height: 34px; font-size: 15px; border-radius: 17px; }
+      :host([compact]) .pill { font-size: 14px; bottom: 56px; }
+    </style>
+    <div class="card">
+      <div class="sc" data-x="follow mode"><div class="q"></div><div class="a" data-x="tokens fade in"></div></div>
+      <button class="pill" data-x="no yank"></button>
+      <div class="foot"><small></small><button class="stop" data-x="keeps text"></button><button class="cont"></button><span class="after"><button class="cp"></button><button class="rt"></button></span></div>
+    </div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {sc: $('.sc'), q: $('.q'), a: $('.a'), pill: $('.pill'), note: $('small'), stop: $('.stop'), cont: $('.cont'), cp: $('.cp'), rt: $('.rt')};
+    this.$.stop.addEventListener('click', () => this.stop());
+    this.$.cont.addEventListener('click', () => this.resume());
+    this.$.pill.addEventListener('click', () => this.followAgain());
+    this.$.cp.addEventListener('click', () => { navigator.clipboard?.writeText(this.$.a.innerText).catch(() => {}); this.flash = this.w.copied; this.paint(); setTimeout(() => { this.flash = ''; this.paint(); }, 1400); });
+    this.$.rt.addEventListener('click', () => this.data && this.ask(this.data.q, this.data.blocks));
+    // the reader takes over the scroll: stop following until they come back down
+    this.$.sc.addEventListener('wheel', e => { if (e.deltaY < 0) this.unfollow(); else this.maybeRefollow(); }, {passive: true});
+    this.$.sc.addEventListener('pointerdown', () => { this.dragging = true; });
+    this.$.sc.addEventListener('scroll', () => { if (this.dragging) { if (this.atEnd()) this.followAgain(); else this.unfollow(); } }, {passive: true});
+    addEventListener('pointerup', () => { this.dragging = false; });
+    this.follow = true; this.missed = 0; this.queue = []; this.raf = 0; this.flash = '';
+  }
+  get w() { return AiStreamingAnswer.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  attributeChangedCallback() { this.paint(); }
+  connectedCallback() { if (!this.hasAttribute('state')) this.setAttribute('state', 'idle'); this.paint(); this.loop(); }
+  disconnectedCallback() { cancelAnimationFrame(this.raf); clearTimeout(this.tm); }
+
+  /** split text into tokens: words for spaced languages, 1–3 characters for Chinese */
+  tokens(text) {
+    if (/[一-鿿]/.test(text)) { const out = []; let i = 0; while (i < text.length) { const n = 1 + ((i * 7) % 3); out.push(text.slice(i, i + n)); i += n; } return out; }
+    return text.match(/\S+\s*/g) || [];
+  }
+  reset() {
+    clearTimeout(this.tm); this.queue = []; this.data = null; this.follow = true; this.missed = 0; this.removeAttribute('missed');
+    this.$.q.textContent = ''; this.$.a.replaceChildren(); this.$.sc.scrollTop = 0; this.setAttribute('state', 'idle'); this.paint();
+  }
+  ask(q, blocks) {
+    this.reset(); this.data = {q, blocks};
+    this.$.q.textContent = q;
+    this.$.q.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
+    // queue every token with the block it belongs to
+    blocks.forEach(b => {
+      if (b.p) { const el = document.createElement('p'); this.queue.push({el, tks: this.tokens(b.p)}); }
+      else if (b.li) { const ul = document.createElement('ul'); b.li.forEach(t => this.queue.push({el: document.createElement('li'), ul, tks: this.tokens(t)})); }
+    });
+    this.setAttribute('state', 'streaming'); this.paint();
+    this.tm = setTimeout(() => this.next(), 500);
+  }
+  next() {
+    if (this.getAttribute('state') !== 'streaming') return;
+    const cur = this.queue[0];
+    if (!cur) { this.setAttribute('state', 'done'); this.caret?.remove(); this.paint(); this.dispatchEvent(new CustomEvent('done', {bubbles: true, composed: true})); return; }
+    if (!cur.el.isConnected) { if (cur.ul) { if (!cur.ul.isConnected) this.$.a.append(cur.ul); cur.ul.append(cur.el); } else this.$.a.append(cur.el); }
+    const tk = cur.tks.shift();
+    if (tk !== undefined) {
+      const span = document.createElement('span'); span.className = 'tk'; span.textContent = tk; cur.el.append(span);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) span.animate([{opacity: 0, filter: 'blur(2px)'}, {opacity: 1, filter: 'none'}], 220);
+      if (!this.caret) { this.caret = document.createElement('i'); this.caret.className = 'caret'; }
+      cur.el.append(this.caret);
+      if (!this.follow) { this.missed++; this.setAttribute('missed', ''); this.paint(); }
+    }
+    if (!cur.tks.length) this.queue.shift();
+    const zh = this.getAttribute('lang') === 'zh', end = /[.。!！?？]\s*$/.test(tk || '');
+    this.tm = setTimeout(() => this.next(), (zh ? 55 : 75) + (end ? 260 : 0) + ((tk || '').length > 6 ? 30 : 0));
+  }
+  stop() {
+    if (this.getAttribute('state') !== 'streaming') return;
+    clearTimeout(this.tm); this.setAttribute('state', 'stopped'); this.paint();
+    this.dispatchEvent(new CustomEvent('stop', {bubbles: true, composed: true}));
+  }
+  resume() { if (this.getAttribute('state') !== 'stopped') return; this.setAttribute('state', 'streaming'); this.paint(); this.tm = setTimeout(() => this.next(), 250); }
+  atEnd() { const s = this.$.sc; return s.scrollHeight - s.clientHeight - s.scrollTop < 12; }
+  unfollow() { if (this.follow && this.getAttribute('state') === 'streaming') { this.follow = false; this.missed = 0; } }
+  maybeRefollow() { if (!this.follow && this.atEnd()) this.followAgain(); }
+  followAgain() { this.follow = true; this.missed = 0; this.removeAttribute('missed'); this.paint(); }
+  /** demo / app hook: scroll as a reader would */
+  readerScroll(dy) { if (dy < 0) this.unfollow(); this.$.sc.scrollBy({top: dy, behavior: 'smooth'}); }
+  loop() {
+    const s = this.$.sc, target = s.scrollHeight - s.clientHeight;
+    if (this.follow && !this.dragging && target - s.scrollTop > 0.5) s.scrollTop += Math.max(0.5, (target - s.scrollTop) * 0.18);   // glide, don't jump
+    this.raf = requestAnimationFrame(() => this.loop());
+  }
+  paint() {
+    if (!this.$) return;
+    const w = this.w, st = this.getAttribute('state');
+    this.$.stop.textContent = w.stop; this.$.cont.textContent = w.cont; this.$.cp.textContent = this.flash || w.copy; this.$.rt.textContent = w.retry;
+    this.$.pill.textContent = w.newer(this.missed);
+    this.$.note.textContent = st === 'stopped' ? w.stopped : '';
+  }
+}
+customElements.define('ai-streaming-answer', AiStreamingAnswer);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-streaming-answer', async g => {
+      const el = g.el, run = n('stream');
+      el.ask(T('Is it worth flying Lisbon → Kyoto in December?', '十二月从里斯本飞京都值得吗？'), LANG === 'zh' ? [
+        {p: '值得，如果你想要清静。十二月是京都的淡季：寺庙人少，住宿便宜，天气晴朗干爽。'},
+        {li: ['机票：转机一次，往返约 ¥3,800 起。', '天气：3–12 °C，很少下雨。', '注意：许多店铺 12 月 29 日至 1 月 3 日休息。']},
+        {p: '建议尽早订票，十一月中旬以后价格会上涨。'},
+      ] : [
+        {p: 'Yes, if you go for the quiet. December is low season in Kyoto: fewer crowds at the temples, cheaper rooms, and crisp, clear days.'},
+        {li: ['Fares: from about ¥3,800 return with one stop.', 'Weather: 3–12 °C, and it rarely rains.', 'Watch out: many places close 29 Dec – 3 Jan.']},
+        {p: 'Book the flight soon; prices climb from mid-November.'},
+      ]);
+      if (run % 2 === 0) { await g.wait(3600); await g.to(sh(el, '.sc')); el.readerScroll(-70); await g.wait(2200); await g.tap(sh(el, '.pill')); }
+      else { await g.wait(3000); await g.tap(sh(el, '.stop')); await g.wait(1800); await g.tap(sh(el, '.cont')); }
+      await until(g, () => el.getAttribute('state') === 'done'); await g.wait(1800);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

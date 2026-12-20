@@ -16,6 +16,11 @@ const Gallery = (() => {
   // A collection can span source files. Keep sid/i local for animation and code export.
   const sets = [];
   const axes = [['Depth', '深度'], ['Height', '高度'], ['Breadth', '广度']];
+  const families = {
+    '10': axes,
+    '16': [['Understand', '懂你'], ['Preview', '预见'], ['Keep going', '不卡壳']],
+    '17': [['Making', '造物'], ['Data', '数据'], ['Media', '媒体']],
+  };
   const publicId = sid => ['11', '12', '13'].includes(sid) ? '09' : sid;
   sources.forEach(source => {
     const sid = source.id, id = publicId(sid);
@@ -26,8 +31,8 @@ const Gallery = (() => {
       sets.push(set);
     }
     source.items.forEach((it, i) => {
-      if (sid === '10') {
-        it.axis = axes[Math.floor(i / 12)];
+      if (families[sid]) {
+        it.axis = families[sid][Math.floor(i / 12)];
         it.searchAliases = it.axis.join(' ');
       }
       const number = set.items.push(it);
@@ -71,7 +76,11 @@ const Gallery = (() => {
   const ro = new ResizeObserver(list => {
     for (const x of list) {
       const tile = x.target.querySelector('.hp-item:not([hidden]) .hp-tile');
-      if (tile) x.target.style.setProperty('--z', (tile.clientWidth / 176).toFixed(3));
+      if (tile) {
+        x.target.style.setProperty('--z', (tile.clientWidth / 176).toFixed(3));
+        // Keep the full-height demos below their collection and family labels.
+        x.target.style.setProperty('--demo-z', Math.max(.4, (tile.clientHeight - 30) / 136).toFixed(3));
+      }
     }
   });
   const fitGrid = grid => ro.observe(grid);
@@ -95,6 +104,7 @@ const Gallery = (() => {
     tile.setAttribute('role', 'button');
     tile.setAttribute('aria-label', it.en);
     const stage = $('div', 'stage');
+    if (e.sid === '16' || e.sid === '17') stage.classList.add('hp-full-demo');
     // Grid previews open the viewer. Keep their controls out of the tab order until then.
     it.previewOnly = it.previewOnly || (!!e.set.previewOnly && !compact);
     if (it.previewOnly) stage.inert = true;
@@ -250,13 +260,13 @@ const Gallery = (() => {
     return blocks.filter((b, i) => keep[i]).map(b => b.raw).join('').trim() + '\n';
   }
 
-  // The Dimensions build marks independent card blocks after a shared runtime.
+  // Each React build marks independent card blocks after a shared runtime.
   // Keep the selected block and omit the module export for file:// use.
-  function dimensionJs(text, key) {
+  function reactCardJs(text, key) {
     const first = text.indexOf('// @card ');
     const from = text.indexOf('// @card ' + key + '\n');
     const to = text.indexOf('// @card ', from + 1);
-    if (first <= 0 || from < first || to <= from) throw Error('Missing Dimensions card: ' + key);
+    if (first <= 0 || from < first || to <= from) throw Error('Missing React card: ' + key);
     return text.slice(0, first) + text.slice(from, to);
   }
 
@@ -267,10 +277,10 @@ const Gallery = (() => {
     if (!fullCache.has(key)) {
       const f = CATALOG.files(e.sid, e.i);
       let css, js;
-      if (e.sid === '07' || e.sid === '10') {
+      if (e.sid === '07' || CATALOG.reactSets.has(e.sid)) {
         css = await Promise.all(['base.css', ...f.css].map(libText));
         const rest = await Promise.all(f.js.filter(j => j !== 'core.js').map(libText));
-        if (e.sid === '10') rest[1] = dimensionJs(rest[1], e.it.build.key);
+        if (CATALOG.reactSets.has(e.sid)) rest[1] = reactCardJs(rest[1], e.it.build.key);
         js = [standaloneCore(await libText('core.js')), ...rest.map(safeStorage)];
       } else {
         const [base, setCss, setJs] = await Promise.all([
@@ -280,7 +290,7 @@ const Gallery = (() => {
         css = [base, componentCss(setCss, e.it.en, one)];
         js = [standaloneCore(await libText('core.js')), safeStorage(one)];
       }
-      const mount = e.sid === '10'
+      const mount = CATALOG.reactSets.has(e.sid)
         ? `builders[${JSON.stringify(e.it.build.key)}]`
         : `UIM.sets.find(s => s.id === ${JSON.stringify(e.sid)}).items.find(i => i.en === ${JSON.stringify(e.it.en)}).build`;
       const html = `<!DOCTYPE html>
@@ -360,7 +370,7 @@ UIM.building = null;
     if (!Z.open || ev.defaultPrevented) return; // a component handled the key itself
     const it = Z.set.items[Z.i];
     it.onShortcut?.(ev, it.stage);
-    if (ev.defaultPrevented || (ev.key !== 'Escape' && ev.target.closest?.('input, textarea'))) return;
+    if (ev.defaultPrevented || (ev.key !== 'Escape' && ev.composedPath()[0].closest?.('input, textarea, [contenteditable]'))) return;
     if (ev.key === 'Escape') closeZoom();
     else if (ev.key === 'ArrowLeft') go(-1);
     else if (ev.key === 'ArrowRight') go(1);

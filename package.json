@@ -1,0 +1,26 @@
+{
+  "name": "dawnui-agent",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "mcp": "node mcp/stdio.mjs",
+    "agent:serve": "node mcp/local.mjs",
+    "registry": "node scripts/registry.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check:exports": "node scripts/check-exports.mjs",
+    "build:site": "node scripts/site-assets.mjs",
+    "build:mcp": "node scripts/worker-assets.mjs",
+    "check:site": "node scripts/check-site.mjs",
+    "check:mcp": "node scripts/check-worker.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

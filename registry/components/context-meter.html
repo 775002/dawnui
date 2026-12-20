@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 上下文用量</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-context-meter lang="zh"></ai-context-meter> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-context-meter> — AI Moments 08 · Context Meter 上下文用量.
+   An AI can only keep so much in mind. This shows how full it is, split by what's using it (instructions, files,
+   the conversation), and — before anything is lost — which messages will be forgotten first: they fade and are
+   marked. "Summarize older messages" folds them into one short note and gives the room back.
+   el.parts = {system, files}; el.add(text, tokens); el.summarize(); el.limit; event 'summarize'. */
+class AiContextMeter extends HTMLElement {
+  static usage = 'el.limit = 8000; el.parts = {system: 600, files: 2400}; el.add("message", 420); el.addEventListener("summarize", …)';
+  static notes = [
+    ['<b>Says what will be forgotten, before it is:</b> the oldest messages fade and are marked first.', '<b>先说清会忘掉什么：</b>最早的消息先变淡并被标出。'],
+    ['<b>Split by source:</b> instructions, files and conversation each take their own share of the bar.', '<b>按来源拆分：</b>指令、文件、对话各占一段。'],
+    ['<b>A way out:</b> summarizing folds old messages into one note and the bar shrinks back.', '<b>留有出路：</b>把旧消息总结成一条，进度条随之缩回。'],
+  ];
+  static snippet = `// who will be forgotten first: walk from the oldest until it fits again
+let over = used - this.limit * 0.9;
+for (const m of this.msgs) { m.el.classList.toggle('fading', over > 0); over -= m.tokens; }
+
+// three segments, one bar, each sized by its share
+seg.style.flexBasis = (tokens / this.limit * 100) + '%';
+
+// summarize: old messages fold into one note, the bar gives the room back
+old.forEach(m => m.el.animate([{height: h + 'px'}, {height: 0, opacity: 0}], 260));`;
+  static words = {
+    en: {title: 'Memory', of: (a, b) => `${a}k of ${b}k`, sys: 'Instructions', files: 'Files', chat: 'Conversation', fade: 'will be forgotten first', sum: 'Summarize older messages', note: n => `Summary of ${n} earlier messages`},
+    zh: {title: '记忆', of: (a, b) => `${a}k / ${b}k`, sys: '指令', files: '文件', chat: '对话', fade: '会最先被忘掉', sum: '总结较早的消息', note: n => `前 ${n} 条消息的摘要`},
+  };
+  static get observedAttributes() { return ['lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .top { display: flex; justify-content: space-between; font-size: 12.5px; color: #9a9a9a; font-variant-numeric: tabular-nums; }
+      .top b { color: #e6e6e6; font-weight: 600; } .top b.warn { color: #b6b6b6; }
+      .bar { display: flex; height: 8px; border-radius: 4px; background: #262626; overflow: hidden; gap: 2px; }
+      .bar i { flex: 0 0 0%; transition: flex-basis .5s cubic-bezier(.2,1.1,.3,1); }
+      .bar .s { background: #6a6a6a; } .bar .f { background: #a8a8a8; } .bar .c { background: #f2f2f2; } .bar.warn .c { background: #b6b6b6; }
+      .lg { display: flex; gap: 12px; font-size: 11px; color: #8a8a8a; } .lg span::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+      .msgs { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
+      .m { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #cfcfcf; padding: 4px 8px; border-radius: 8px; background: #202020; transition: opacity .4s, background .3s; overflow: hidden; }
+      .m span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .m em { font-style: normal; font-size: 11px; color: #7a7a7a; font-variant-numeric: tabular-nums; }
+      .m.fading { opacity: .45; background: repeating-linear-gradient(135deg, #202020 0 6px, #262626 6px 12px); }
+      .m.fading::after { content: attr(data-fade); font-size: 10px; color: #b6b6b6; white-space: nowrap; }
+      .m.note { background: #2a2a2a; color: #e6e6e6; } .m.note::before { content: '≡'; color: #9a9a9a; }
+      button { font: inherit; font-size: 12.5px; height: 28px; border-radius: 14px; border: 0; cursor: pointer; background: #262626; color: #ececec; box-shadow: inset 0 0 0 1px #3a3a3a; transition: background .2s, color .2s; }
+      :host([warn]) button { background: #f2f2f2; color: #111; box-shadow: none; }
+      button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 2px; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::before { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { gap: 12px; }
+      :host([compact]) .top { font-size: 17px; } :host([compact]) .bar { height: 14px; border-radius: 7px; }
+      :host([compact]) .lg { display: none; }
+      :host([compact]) .m { font-size: 15px; padding: 7px 10px; } :host([compact]) .m em { font-size: 13px; }
+      :host([compact]) .m:nth-last-child(n+4) { display: none; }
+      :host([compact]) .m.fading::after { font-size: 12px; }
+      :host([compact]) button { height: 40px; font-size: 16px; border-radius: 20px; }
+    </style>
+    <div class="card"><div class="top"><span class="t"></span><b class="u"></b></div>
+      <div class="bar" data-x="split by source"><i class="s"></i><i class="f"></i><i class="c"></i></div>
+      <div class="lg"><span class="ls" style="--c:#6a6a6a"></span><span class="lf" style="--c:#a8a8a8"></span><span class="lc" style="--c:#f2f2f2"></span></div>
+      <div class="msgs" data-x="oldest fade first"></div><button data-x="gives room back"></button></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {t: $('.t'), u: $('.u'), bar: $('.bar'), s: $('.s'), f: $('.f'), c: $('.c'), ls: $('.ls'), lf: $('.lf'), lc: $('.lc'), msgs: $('.msgs'), btn: $('button')};
+    this.$.btn.addEventListener('click', () => this.summarize());
+    this.limit = 8000; this.parts = {system: 600, files: 2400}; this.msgs = [];
+  }
+  get w() { return AiContextMeter.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  attributeChangedCallback() { this.paint(); }
+  connectedCallback() { this.paint(); }
+  add(text, tokens) {
+    const el = document.createElement('div'); el.className = 'm'; el.innerHTML = '<span></span><em></em>';
+    el.firstChild.textContent = text; el.lastChild.textContent = `${(tokens / 1000).toFixed(1)}k`;
+    this.$.msgs.append(el); this.msgs.push({el, tokens});
+    el.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], 260);
+    this.paint();
+  }
+  summarize() {
+    const old = this.msgs.filter(m => m.el.classList.contains('fading')), keep = old.length ? old : this.msgs.slice(0, Math.max(0, this.msgs.length - 1));
+    if (!keep.length) return;
+    keep.forEach(m => { const h = m.el.offsetHeight; m.el.animate([{height: `${h}px`, opacity: 0.45}, {height: '0px', opacity: 0, paddingTop: 0, paddingBottom: 0}], {duration: 260}).onfinish = () => m.el.remove(); });
+    const tokens = Math.round(keep.reduce((a, m) => a + m.tokens, 0) * 0.15);
+    this.msgs = this.msgs.filter(m => !keep.includes(m));
+    const n = document.createElement('div'); n.className = 'm note'; n.innerHTML = '<span></span><em></em>';
+    n.firstChild.textContent = this.w.note(keep.length); n.lastChild.textContent = `${(tokens / 1000).toFixed(1)}k`;
+    setTimeout(() => { this.$.msgs.prepend(n); n.animate([{opacity: 0}, {opacity: 1}], 300); }, 240);
+    this.msgs.unshift({el: n, tokens, note: true});
+    this.paint(); this.dispatchEvent(new CustomEvent('summarize', {bubbles: true, composed: true}));
+  }
+  reset() { this.msgs = []; this.$.msgs.replaceChildren(); this.paint(); }
+  paint() {
+    if (!this.$) return; const w = this.w, chat = this.msgs.reduce((a, m) => a + m.tokens, 0), used = this.parts.system + this.parts.files + chat, L = this.limit;
+    this.$.t.textContent = w.title; this.$.u.textContent = w.of((used / 1000).toFixed(1), L / 1000);
+    this.$.s.style.flexBasis = `${this.parts.system / L * 100}%`; this.$.f.style.flexBasis = `${this.parts.files / L * 100}%`; this.$.c.style.flexBasis = `${chat / L * 100}%`;
+    const warn = used / L > 0.85; this.toggleAttribute('warn', warn); this.$.bar.classList.toggle('warn', warn); this.$.u.classList.toggle('warn', warn);
+    let over = used - L * 0.85;                                            // the oldest go first, until it fits again
+    this.msgs.forEach(m => { m.el.classList.toggle('fading', over > 0 && !m.note); m.el.dataset.fade = w.fade; if (!m.note) over -= m.tokens; });
+    this.$.ls.textContent = w.sys; this.$.lf.textContent = w.files; this.$.lc.textContent = w.chat; this.$.btn.textContent = w.sum;
+  }
+}
+customElements.define('ai-context-meter', AiContextMeter);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-context-meter', async g => {
+      const el = g.el;
+      const msgs = T('Plan a trip to Kyoto|Here is a 3-day plan…|Add a day in Nara|Updated plan with Nara…|What about ryokans?|Three ryokans under ¥1,500…', '规划一次京都之旅|这是三天的安排……|加一天去奈良|已加入奈良……|日式旅馆怎么选？|三家 ¥1,500 以内的旅馆……').split('|');
+      const tk = [180, 1100, 160, 1250, 170, 1200];
+      await g.wait(700);
+      for (let i = 0; i < msgs.length; i++) { el.add(msgs[i], tk[i]); await g.wait(650); }
+      await g.wait(900); await g.tap(sh(el, 'button')); await g.wait(2200);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

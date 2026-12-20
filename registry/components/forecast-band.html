@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI — Forecast Band</title>
+<style>
+/* DawnUI — the few page-level rules the components rely on.
+   A page that shows components on its own loads this file. */
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: "Inter", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* DawnUI Web Widgets · CSS before the first numbered section is shared. */
+.w11 {
+  --accent:#b8a0ff; --muted:#a3a3ad; --wash:#ffffff12;
+  position:relative; isolation:isolate; width:144px; height:106px; padding:10px;
+  color:#f4f4f6; background:linear-gradient(145deg,#242428,#17171a);
+  font:500 9px/1.2 var(--font,system-ui); font-variant-numeric:tabular-nums;
+  letter-spacing:normal; text-align:left; border-radius:14px;
+  box-shadow:inset 0 0 0 .7px #ffffff19,0 6px 12px #0003;
+}
+.w11 button,.w11 input { font:inherit; color:inherit; border:0; padding:0; margin:0; background:none; cursor:pointer; }
+.w11 button { display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;transition:background .2s,color .2s,transform .2s; }
+.w11 button:active { transform:scale(.94); }
+.w11 button:disabled { opacity:.4;cursor:default; }
+.w11 :is(button,input):focus-visible { outline:1.4px solid currentColor;outline-offset:1px;z-index:4; }
+.w11-row { display:flex;align-items:center;justify-content:space-between;gap:3px; }
+.w11-pill { background:var(--wash);color:var(--accent);padding:2px 5px;border-radius:10px;font-size:8px; }
+.w11-number { display:block;font-size:21px;font-weight:550;letter-spacing:-.65px;line-height:1.1; }
+.w11 button.w11-cta { width:100%;height:21px;border-radius:7px;color:#171719;background:var(--accent);font-weight:650; }
+.w11 :where(p,b,output,small){ margin:0; }
+.w11 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.w11 *,.w11 *::before,.w11 *::after{animation:none!important;transition:none!important}}
+
+/* Standalone HTML also has room for a full-size widget. */
+@media(min-width:320px) and (min-height:272px){#slot:has(> .w11){zoom:2}}
+@media(min-width:480px) and (min-height:408px){#slot:has(> .w11){zoom:3}}
+
+/* 09 Day Timeline / 10 Paired Ranges / 11 Scan Pulse / 12 Signal Monitor / 13 Forecast Band / 16 Export Panel */
+.w11-day,.w11-range,.w11-scan,.w11-signal,.w11-forecast,.w11-export{color:#1a1c20;background:#f7f7f8;--muted:#686875;--wash:#1112}
+
+/* 13 Forecast Band */
+.w11-forecast button{background:#ffe5db;padding:4px 7px;color:#973817;border-radius:8px;font-size:8px}
+.w11-forecast .w11-number{margin:3px 0;font-size:17px}
+.w11-forecast svg{width:124px}
+@media(prefers-reduced-motion:reduce){
+  .w11-orbit *,.w11-orbit *::after,.w11-orbit *::before{animation:none!important;transition:none!important}
+}
+@container(max-width:365px){
+  .w11-orbit .ao-head{gap:8px}
+  .w11-orbit .ao-progress:before{width:34px}
+}
+@container(max-width:205px){
+  .w11-orbit .ao-head,.w11-orbit .ao-controls{display:none}
+  .w11-orbit .folder-stage{inset:0}
+}
+
+html, body { margin: 0; }
+body { display: grid; place-items: center; background: #0a0a0a; min-height: 100vh; }
+#slot { width: 160px; height: 136px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<!-- DawnUI · 06 Blocks · Forecast Band — standalone, no external files. -->
+<div id="slot" data-standalone></div>
+<script>
+(function () {
+/* DawnUI — shared core.
+   Helpers used by every set, the EN/中文 switch, the set registry (set files register themselves
+   with UIM.addSet()) and the click-to-zoom viewer. */
+
+// ---------- helpers ----------
+const $ = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+const ICONS = {
+  home: '<path d="M4 11l8-6.5 8 6.5v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  bookmark: '<path d="M6.5 3.5h11v17l-5.5-4.5-5.5 4.5z"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 13v7h14v-7"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.8 1.8H4.2z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  plane: '<path d="M21 3L3 10.5l7.2 3.3L13.5 21z"/><path d="M21 3L10.2 13.8"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/>',
+  pause: '<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2"/>',
+  bag: '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.7 1.3A3.4 3.4 0 0 0 7 18.5z"/>',
+  up: '<path d="M12 17V8M8 11.5L12 7.5l4 4"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  chevron: '<path d="M6 9.5l6 6 6-6"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+};
+const icon = (n, s = 16, o = {}) =>
+  `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.sw || 2}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (n, not) => { let v; do v = Math.floor(Math.random() * n); while (v === not); return v; };
+const every = (ms, fn) => setInterval(fn, ms);
+const forever = fn => (async () => { for (;;) await fn(); })();
+const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+const easeInOut = p => (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+const pad2 = n => String(n).padStart(2, '0');
+
+/* Move a pill with a "worm" stretch: the leading edge moves fast and the trailing
+   edge follows later with a spring. L/R are CSS left/right in px. */
+function stretch(el, L, R, dir, fast = .28, slow = .5, extra = '') {
+  const e = 'cubic-bezier(.5,0,.2,1)';
+  const lead = dir > 0 ? 'right' : 'left', trail = dir > 0 ? 'left' : 'right';
+  el.style.transition = `${lead} ${fast}s ${e}, ${trail} ${slow}s ${SPRING} .08s${extra ? ', ' + extra : ''}`;
+  el.style.left = L + 'px';
+  el.style.right = R + 'px';
+}
+
+// ---------- language ----------
+let LANG = (() => { try { return localStorage.getItem('uim-lang'); } catch { return null; } })() || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* Bilingual text as HTML: switches automatically when the language changes. */
+const T = (en, zh) => `<span data-en="${esc(en)}" data-zh="${esc(zh)}">${esc(LANG === 'zh' ? zh : en)}</span>`;
+/* Plain string in the current language, for text a component sets at runtime. */
+const L = (en, zh) => (LANG === 'zh' ? zh : en);
+
+// ---------- set registry + per-set animation ticks ----------
+const UIM = { sets: [], active: null, building: null };
+UIM.addSet = meta => {
+  const set = { ...meta, items: [], grid: null };
+  UIM.sets.push(set);
+  // how: optional [en, zh] — how to operate an interactive component, shown in the zoom viewer
+  return (en, zh, dEn, dZh, build, how) => set.items.push({ en, zh, dEn, dZh, build, how });
+};
+
+/* rAF callbacks belong to the set being built and only run while that set is shown. */
+const ticks = [];
+const tick = fn => ticks.push({ fn, set: UIM.building });
+requestAnimationFrame(function frame(now) {
+  const t = now / 1000;
+  for (const k of ticks) if (k.set === UIM.active) k.fn(t);
+  requestAnimationFrame(frame);
+});
+
+
+/* DawnUI · Web Widgets. One def per export. Shared helpers must stay above the first def.
+   The collection uses ID 11 to leave workbench set 10 (Dimensions) available. */
+{
+const def = UIM.addSet({
+  id: '11', no: '07', previewOnly: true,
+  name: { en: 'Web Widgets', zh: '网页组件' },
+  sub: { en: '17 Components', zh: '17 个组件' },
+  tag: { en: 'WEB WIDGETS', zh: '网页组件' },
+  credit: { en: 'DawnUI Web · Web Widgets', zh: 'DawnUI Web · 网页组件' },
+});
+
+function card(stage, cls, html, color) {
+  const c = $('div', 'w11 ' + cls, html);
+  if (color) c.style.setProperty('--accent', color);
+  stage.append(c);
+  return c;
+}
+const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+const button = (label, content, cls = '') =>
+  `<button type="button" class="${cls}" aria-label="${esc(label)}">${content}</button>`;
+const row = (...parts) => `<div class="w11-row">${parts.join('')}</div>`;
+const pill = text => `<span class="w11-pill">${text}</span>`;
+const num = text => `<strong class="w11-number">${text}</strong>`;
+const dots = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
+const polar = (x, y, r, deg) => [x + r*Math.cos(deg*Math.PI/180), y + r*Math.sin(deg*Math.PI/180)];
+function press(c, k, fn) {
+  c.querySelectorAll(k).forEach((el, i) => el.onclick = () => fn(i, el));
+}
+function select(c, k, active) {
+  c.querySelectorAll(k).forEach((el,i) => el.setAttribute('aria-pressed', String(i === active)));
+}
+function reveal(el) {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    el.animate([{opacity:.35, transform:'translateY(3px)'}, {}], {duration:260, easing:'ease-out'});
+}
+
+// Home
+def('Forecast Band', '预测区间图',
+  'A solid history line continues into a dotted projection with a variable range.',
+  '历史实线延展为预测虚线，预测区间随天数变化。',
+  s=>{
+    const c=card(s,'w11-forecast',row(T('Forecast','预测'),button('Horizon','','w11-horizon'))+num('')+svg(124,45,''));
+    const series=[[[25,19,17,14,16,13],'+12%'],[[25,22,17,19,16,10],'+18%'],[[25,28,30,26,31,32],'−8%']];
+    let k=1;
+    function draw(){
+      const [ys,delta]=series[k], points=ys.map((y,i)=>[63+12*i,y]),chart=c.querySelector('svg');
+      const edge=sign=>points.map(([x,y],i)=>x+','+(y+sign*i*(k+2)*.52));
+      c.querySelector('button').innerHTML=T([3,7,14][k]+' days ↻',[3,7,14][k]+' 天 ↻');
+      c.querySelector('strong').textContent=delta;
+      chart.innerHTML='<path d="M0 36L10 32L20 34L29 23L40 29L55 22L63 25" stroke="currentColor" fill="none"/>'+
+        '<path stroke="#aaa" stroke-dasharray="1 2" d="M63 0v45"/>'+
+        '<polygon fill="#ff704835" points="'+edge(-1).concat(edge(1).reverse()).join(' ')+'"/>'+
+        '<polyline points="'+edge(0).join(' ')+'" stroke="#f36236" stroke-width="1.7" stroke-dasharray="2 2" fill="none"/><circle cx="63" cy="25" r="2" fill="#e95d37"/>';
+      reveal(chart);
+    }
+    press(c,'button',()=>{k=(k+1)%3;draw();});draw();
+  },['Switch between 3, 7 and 14 days.', '点击右上角切换 3、7、14 天。']);
+
+// Local actions. Each panel owns its records and runs without a backend.
+}
+
+UIM.building = UIM.active = "11";
+UIM.sets.find(s => s.id === "11").items.find(i => i.en === "Forecast Band").build(document.getElementById('slot'));
+UIM.building = null;
+})();
+</script>
+</body>
+</html>

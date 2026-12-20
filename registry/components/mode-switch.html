@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<!--
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+
+DawnUI is licensed under the PolyForm Noncommercial License 1.0.0, below. Any commercial use needs the
+author's permission first: contact 清晨方白晓 for a commercial license.
+
+
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+-->
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnUI · 模式切换</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#111;color:white;font:14px system-ui}.stage{position:relative;width:160px;height:136px;zoom:min(2,calc(100vw / 160px))}</style>
+<body class="z-inner">
+<!-- Use <ai-mode-switch lang="zh"></ai-mode-switch> in your own page with the first script. -->
+<main class="stage"></main>
+<script>
+/* <ai-mode-switch> — AI Moments 09 · Mode Switch 模式切换.
+   Ask, Plan or Act: three modes that differ in what the AI is allowed to do, so the switch shows exactly that. Pick a
+   mode and its list of permissions updates in place — each line flips between allowed, asks first and not allowed —
+   so nobody turns on "Act" without seeing that it can now send email.
+   el.value = 'ask'|'plan'|'act'; event 'change' {mode}. Attribute lang="en|zh". Self-contained. */
+class AiModeSwitch extends HTMLElement {
+  static usage = 'el.value = "plan"; el.addEventListener("change", e => setAgentMode(e.detail.mode))';
+  static notes = [
+    ['<b>The switch shows its consequences:</b> every mode lists what it may and may not do.', '<b>开关说明后果：</b>每个模式都列出能做和不能做的事。'],
+    ['<b>Three answers, not two:</b> allowed, asks first, or not allowed — each with its own mark.', '<b>三种答案，不只两种：</b>允许、先问你、不允许，各有标记。'],
+    ['<b>Only what changed moves:</b> lines that flip get a short highlight; the rest stay still.', '<b>只动变化的部分：</b>发生变化的行短暂高亮，其余不动。'],
+  ];
+  static snippet = `// each permission has three possible answers per mode
+const RULES = {read: ['yes', 'yes', 'yes'], plan: ['no', 'yes', 'yes'], edit: ['no', 'no', 'ask'], send: ['no', 'no', 'ask']};
+
+// switching mode: only the lines whose answer changed are highlighted
+for (const [k, row] of Object.entries(rows)) {
+  const now = RULES[k][mode];
+  if (row.dataset.v !== now) row.animate([{background: '#353535'}, {background: 'transparent'}], 700);
+  row.dataset.v = now;   // [data-v=ask] shows "asks first", [data-v=no] is struck through
+}`;
+  static words = {
+    en: {modes: ['Ask', 'Plan', 'Act'], desc: ['Answers questions. Changes nothing.', 'Writes a plan and waits for your go.', 'Does the work. Asks before anything final.'],
+      rows: [['read', 'Read your files'], ['web', 'Search the web'], ['plan', 'Write a step-by-step plan'], ['edit', 'Edit documents'], ['send', 'Send email or messages']], v: {yes: 'Allowed', ask: 'Asks first', no: 'Not allowed'}},
+    zh: {modes: ['提问', '计划', '执行'], desc: ['只回答问题，不做任何改动。', '先写计划，等你同意再动手。', '直接去做，最终操作前先问你。'],
+      rows: [['read', '读取你的文件'], ['web', '上网搜索'], ['plan', '写出分步计划'], ['edit', '修改文档'], ['send', '发送邮件或消息']], v: {yes: '允许', ask: '先问你', no: '不允许'}},
+  };
+  static RULES = {read: ['yes', 'yes', 'yes'], web: ['yes', 'yes', 'yes'], plan: ['no', 'yes', 'yes'], edit: ['no', 'no', 'ask'], send: ['no', 'no', 'ask']};
+  static get observedAttributes() { return ['lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode: 'open'}).innerHTML = `<style>
+      :host { display: block; font: 14px/1.4 var(--font, system-ui, sans-serif); color: #ececec; }
+      .card { height: 100%; box-sizing: border-box; padding: 12px 14px; background: linear-gradient(180deg, #1b1b1b, #141414); display: flex; flex-direction: column; gap: 8px; }
+      .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 12px; background: #232323; box-shadow: inset 0 0 0 1px #303030; }
+      .pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: #f2f2f2; transition: transform .38s cubic-bezier(.2,1.3,.3,1); }
+      .seg button { position: relative; font: inherit; font-size: 13px; font-weight: 600; height: 30px; border: 0; background: none; color: #9a9a9a; cursor: pointer; border-radius: 9px; transition: color .25s; }
+      .seg button[aria-checked=true] { color: #111; }
+      .seg button:focus-visible { outline: 2px solid #c6c6c6; outline-offset: 1px; }
+      .d { font-size: 12.5px; color: #bdbdbd; min-height: 18px; }
+      .rows { display: grid; gap: 2px; }
+      .r { display: flex; align-items: center; gap: 9px; font-size: 12.5px; padding: 3px 6px; border-radius: 6px; }
+      .r b { width: 16px; height: 16px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 800; transition: background .25s, color .25s; }
+      .r span { flex: 1; } .r em { font-style: normal; font-size: 11px; color: #8a8a8a; }
+      .r[data-v=yes] b { background: #e6e6e6; color: #111; } .r[data-v=yes] b::after { content: '✓'; }
+      .r[data-v=ask] b { background: #b6b6b6; color: #111; } .r[data-v=ask] b::after { content: '?'; } .r[data-v=ask] em { color: #b6b6b6; }
+      .r[data-v=no] b { box-shadow: inset 0 0 0 1.5px #4a4a4a; color: #6a6a6a; } .r[data-v=no] b::after { content: '–'; } .r[data-v=no] span { color: #6e6e6e; text-decoration: line-through; }
+      :host([xray]) [data-x] { outline: 1px dashed rgba(176,176,176,.85); outline-offset: 2px; position: relative; }
+      :host([xray]) [data-x]::after { content: attr(data-x); position: absolute; right: 0; top: -15px; z-index: 3; font: 10px/14px ui-monospace, Menlo, Consolas, monospace; color: #c6c6c6; background: #171717; padding: 0 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+      /* compact: the board tile — one clear moment, larger parts, few words */
+      :host([compact]) .card { background: none; padding: 40px 14px 14px; }
+      :host([compact]) .card { gap: 12px; }
+      :host([compact]) .seg { border-radius: 16px; padding: 4px; } :host([compact]) .pill { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 12px; }
+      :host([compact]) .seg button { font-size: 18px; height: 44px; }
+      :host([compact]) .d { font-size: 15px; }
+      :host([compact]) .r { font-size: 16px; padding: 4px 6px; gap: 12px; } :host([compact]) .r b { width: 22px; height: 22px; font-size: 13px; }
+      :host([compact]) .r em { display: none; } :host([compact]) .r:nth-child(n+4) { display: none; }
+    </style>
+    <div class="card"><div class="seg" role="radiogroup" data-x="radio group"><i class="pill"></i></div><div class="d"></div><div class="rows" data-x="allowed · asks · not"></div></div>`;
+    const $ = s => this.shadowRoot.querySelector(s);
+    this.$ = {seg: $('.seg'), pill: $('.pill'), d: $('.d'), rows: $('.rows')};
+    this.mode = 0;
+    this.$.seg.addEventListener('keydown', e => { if (e.key === 'ArrowRight') this.set((this.mode + 1) % 3, true); if (e.key === 'ArrowLeft') this.set((this.mode + 2) % 3, true); });
+  }
+  get w() { return AiModeSwitch.words[this.getAttribute('lang') === 'zh' ? 'zh' : 'en']; }
+  get value() { return ['ask', 'plan', 'act'][this.mode]; }
+  set value(v) { this.set(['ask', 'plan', 'act'].indexOf(v)); }
+  attributeChangedCallback() { this.render(); }
+  connectedCallback() { this.render(); }
+  render() {
+    if (!this.$) return; const w = this.w;
+    [...this.$.seg.querySelectorAll('button')].forEach(b => b.remove());
+    w.modes.forEach((m, i) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.textContent = m; b.addEventListener('click', () => this.set(i)); this.$.seg.append(b); });
+    this.$.rows.innerHTML = w.rows.map(([k]) => `<div class="r" data-k="${k}"><b></b><span></span><em></em></div>`).join('');
+    [...this.$.rows.children].forEach((r, i) => { r.querySelector('span').textContent = w.rows[i][1]; });
+    this.set(this.mode, false, true);
+  }
+  set(i, focus = false, quiet = false) {
+    if (i < 0) return;
+    const changed = i !== this.mode; this.mode = i; const w = this.w;
+    const btns = [...this.$.seg.querySelectorAll('button')];
+    btns.forEach((b, j) => { b.setAttribute('aria-checked', String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+    if (focus) btns[i].focus();
+    this.$.pill.style.transform = `translateX(${i * 100}%)`;
+    this.$.d.textContent = w.desc[i];
+    [...this.$.rows.children].forEach(r => {
+      const v = AiModeSwitch.RULES[r.dataset.k][i];
+      if (!quiet && r.dataset.v && r.dataset.v !== v) r.animate([{background: 'rgba(255,255,255,.12)'}, {background: 'rgba(255,255,255,0)'}], 800);   // only what changed lights up
+      r.dataset.v = v; r.querySelector('em').textContent = w.v[v];
+    });
+    if (changed && !quiet) this.dispatchEvent(new CustomEvent('change', {detail: {mode: this.value}, bubbles: true, composed: true}));
+  }
+  reset() { this.set(0, false, true); }
+}
+customElements.define('ai-mode-switch', AiModeSwitch);
+
+</script>
+<script>
+const LANG = document.documentElement.lang, runs = {};
+const T = (en, zh) => (LANG === 'zh' ? zh : en);
+const sh = (el, s) => el.shadowRoot.querySelector(s);
+const shAll = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
+const until = async (g, test, ms = 15000) => { for (let t = 0; t < ms && !test(); t += 200) await g.wait(200); };
+const type = async (g, input, text, cps = 14) => {
+    for (const ch of text) { input.value += ch; input.dispatchEvent(new Event('input', {bubbles: true})); await g.wait(1000 / cps * (ch === ' ' ? 1.5 : 1)); }
+  };
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true}));
+const n = id => (runs[id] = (runs[id] || 0) + 1) - 1;
+const AIK = (() => {
+  const BOX_W = 320, BOX_H = 272, K = 0.5;
+  const css = `
+.aik { position: absolute; left: 0; top: 0; width: ${BOX_W * K}px; height: ${BOX_H * K}px; }
+.aik-box { position: absolute; left: 0; top: 0; width: ${BOX_W}px; height: ${BOX_H}px; transform: scale(${K}); transform-origin: 0 0; }
+.aik-box > * { display: block; width: 100%; height: 100%; }
+.aik-ghost { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0 28%, rgba(255,255,255,.28) 32% 100%); box-shadow: 0 0 0 .6px rgba(0,0,0,.4); opacity: 0; transition: opacity .25s, scale .12s; }
+.aik-ghost.on { opacity: .95; }
+.aik-ghost.p { scale: .72; }
+`;
+  document.head.append(Object.assign(document.createElement('style'), {textContent: css}));
+
+  const T = (en, zh) => (LANG === 'zh' ? zh : en);
+  const ABORT = Symbol('abort');
+
+  /** a board card for a component: def(en, zh, dEn, dZh, build, how) with build created here */
+  function card(tag, demo) {
+    return stage => {
+      const root = document.createElement('div'); root.className = 'aik';
+      root.innerHTML = '<div class="aik-box"></div><i class="aik-ghost"></i>';
+      stage.append(root);
+      const box = root.firstChild, ghost = root.lastChild;
+      let el, token = 0, visible = false, full = false, playing = false;
+      const stop = () => {
+        token++;
+        playing = false;
+        ghost.getAnimations().forEach(a => a.cancel());
+        ghost.classList.remove('on', 'p');
+      };
+      const local = target => {                                   // a shadow element's centre in the card's logical px
+        const r = root.getBoundingClientRect(), b = target.getBoundingClientRect(), k = root.offsetWidth / r.width;
+        return [(b.left - r.left + b.width / 2) * k, (b.top - r.top + b.height / 2) * k];
+      };
+      const sleep = (ms, tok) => new Promise((res, rej) => setTimeout(() => (tok === token ? res() : rej(ABORT)), ms));
+      const makeGhost = tok => {
+        let gx = 80, gy = 80;
+        const place = () => { ghost.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px)`; };
+        const g = {
+          wait: ms => sleep(ms, tok),
+          async to(target, ms = 600) {
+            const [x, y] = Array.isArray(target) ? target : local(target);
+            ghost.classList.add('on');
+            const a = ghost.animate([{transform: `translate(${gx}px, ${gy}px)`}, {transform: `translate(${x}px, ${y}px)`}], {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards'});
+            try { await sleep(ms, tok); } finally { a.cancel(); } gx = x; gy = y; place();
+          },
+          async tap(target, hold = 110) {
+            await g.to(target); ghost.classList.add('p'); await sleep(hold, tok); ghost.classList.remove('p');
+            // a click that stays inside the component (composed: false), so it never reaches the card and opens the viewer
+            if (!Array.isArray(target)) target.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: false, cancelable: true}));
+            await sleep(80, tok);
+          },
+          hide() { ghost.classList.remove('on'); },
+          el, T,
+        };
+        return g;
+      };
+      // Recreate the element when a demo restarts so stale async results cannot
+      // overwrite a new interaction, language or preview.
+      const run = async () => {
+        stop();
+        if (!visible) return;
+        const tok = token;
+        el = document.createElement(tag);
+        el.setAttribute('lang', LANG);
+        el.toggleAttribute('compact', !full);
+        box.replaceChildren(el);
+        playing = true;
+        try {
+          for (;;) {
+            el.reset?.();
+            const g = makeGhost(tok);
+            await demo(g);
+            if (tok !== token) return;
+            g.hide();
+            await sleep(900, tok);
+          }
+        } catch (e) { if (tok === token && e !== ABORT) console.error('[ai]', tag, e); }
+      };
+      const sync = () => {
+        const expanded = !!root.closest('.z-inner');
+        if (expanded !== full) { full = expanded; run(); }
+      };
+      const zoom = document.querySelector('#zoom .z-inner');
+      if (zoom) new MutationObserver(sync).observe(zoom, {childList:true});
+      new IntersectionObserver(([entry]) => {
+        if (visible === entry.isIntersecting) return;
+        visible = entry.isIntersecting;
+        full = !!root.closest('.z-inner');
+        if (visible) run();
+        else { stop(); box.replaceChildren(); }
+      }).observe(root);
+      document.addEventListener('langchange', run);
+      stage.restartAI = run;
+      // Leave user input intact until an explicit reset.
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'focusin']) {
+        root.addEventListener(event, e => {
+          if (full && playing && e.isTrusted) stop();
+        }, {capture:true, passive:true});
+      }
+    };
+  }
+  return {card};
+})();
+
+AIK.card('ai-mode-switch', async g => {
+      const el = g.el, b = () => shAll(el, '.seg button');
+      await g.wait(1000); await g.tap(b()[1]); await g.wait(1700); await g.tap(b()[2]); await g.wait(2000); await g.tap(b()[0]); await g.wait(1300);
+    })(document.querySelector('.stage'));
+</script>
+</body></html>

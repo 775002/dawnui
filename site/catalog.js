@@ -18,6 +18,18 @@ const CATALOG = (() => {
   ];
 
   const TYPE = {
+    // 10 Rapport
+    '16': `inputs inputs inputs inputs lists inputs status inputs inputs inputs menus inputs
+           status status inputs status status status status status lists lists inputs inputs
+           menus text inputs inputs inputs inputs inputs menus charts text lists status`,
+    // 11 Intuition
+    '17': `sliders sliders inputs status sliders inputs text sliders inputs sliders lists lists
+           charts charts charts charts charts charts charts inputs charts inputs charts charts
+           sliders text text menus sliders sliders lists menus text toggles sliders menus`,
+    // 09 AI · Ask, Work, Answer
+    '15': `inputs menus inputs inputs buttons menus lists charts toggles inputs menus inputs
+           loaders lists status buttons loaders lists loaders inputs status charts status buttons
+           text text status text menus inputs lists text charts buttons lists lists`,
     // 08 Tactile
     '14': `lists sliders inputs buttons buttons lists sliders inputs buttons loaders toggles buttons
            menus buttons sliders buttons buttons text text text text lists status inputs
@@ -58,6 +70,9 @@ const CATALOG = (() => {
 
   /* What each set is, in a line (from the set notes). */
   const ABOUT = {
+    '16': ['Paste an address, type a date in words or preview a change before committing.', '粘贴整段地址，用一句话填日期，提交前先看改动影响。'],
+    '17': ['Shape easing curves, explore data and scrub through media.', '拖出缓动曲线，沿图表探索数据，逐帧预览画面。'],
+    '15': ['Compose a prompt, review an agent’s plan and compare answers.', '写下提问，审阅智能体的执行计划，并排比较回答。'],
     '14': ['Tear a ticket, fan out color swatches and flick a ruler to set letter spacing.', '撕开票根，展开扇形色卡，拨动滚尺调整字距。'],
     '10': ['Explore depth, height and breadth through stacks, lifts and stretches.', '用叠层、提拉和拉伸，感受深度、高度与广度。'],
     '04': ['Springy loops: toggles, tab bars, dials and loaders with a little overshoot.', '带回弹的循环动效：开关、标签栏、旋钮与加载动画。'],
@@ -77,11 +92,12 @@ const CATALOG = (() => {
     .trim().split(/\s+/).map((n, i) => `set-07/${String(i + 1).padStart(2, '0')}-${n}.js`);
 
   /* Files a page needs to show one component. */
-  const files = (setId, index) => setId === '10'
-    ? { css: ['set-07/kit.css'], js: ['core.js', 'set-07/kit.js', 'set-10-cards.js'] }
+  const reactSets = new Set(['10', '16', '17']);
+  const files = (setId, index) => reactSets.has(setId)
+    ? { css: ['set-07/kit.css'], js: ['core.js', 'set-07/kit.js', `set-${setId}-cards.js`] }
     : setId === '07'
     ? { css: ['set-07/kit.css'], js: ['core.js', 'set-07/kit.js', SET07[index]] }
     : { css: [`set-${setId}.css`], js: ['core.js', `set-${setId}.js`] };
 
-  return { TYPES, TYPE, ABOUT, files };
+  return { TYPES, TYPE, ABOUT, files, reactSets };
 })();
