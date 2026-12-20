@@ -3,8 +3,8 @@
   const G = Gallery;
 
   const FEATURED = [
-    ['14', 'Tear Pass'], ['06', 'Vinyl Scrub'], ['05', 'Day Night'], ['14', 'Swatch Fan'],
-    ['05', 'Heart Burst'], ['07', 'Tape Picker'], ['07', 'Vernier Slider'], ['08', 'Face ID'],
+    ['14', 'Pocket Print'], ['06', 'Vinyl Scrub'], ['05', 'Day Night'], ['14', 'Swatch Fan'],
+    ['05', 'Heart Burst'], ['14', 'Cut Room'], ['07', 'Vernier Slider'], ['14', 'Outtake'],
   ];
   const picked = FEATURED.map(([sid, en]) => G.entries.find(e => e.sid === sid && e.it.en === en)).filter(Boolean);
   const heroGrid = document.getElementById('heroGrid');
