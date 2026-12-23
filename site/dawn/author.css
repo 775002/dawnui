@@ -73,14 +73,25 @@ html:not(.gl-on) body.dw { background: #ecebe8; }
 #wx-personal { margin:auto; max-height:94dvh; width:min(352px,92vw); padding:22px; border:1px solid var(--line); border-radius:26px; background:#181818; color:var(--fg); text-align:center; box-shadow:0 28px 96px #0004; }
 .is-day #wx-personal { background:#fff; }
 #wx-personal::backdrop { background:#09090866; backdrop-filter:blur(8px); }
-#wx-personal form { float:right; }
+#wx-personal[open] { display:grid; grid-template-rows:28px 56px auto 36px 48px; justify-items:center; align-items:center; }
+#wx-personal form { grid-area:1 / 1; justify-self:end; }
 #wx-personal button { cursor:pointer; border:0; padding:6px 10px; border-radius:30px; font-size:12px; color:inherit; background:var(--chip); }
-#wx-personal .wx-tag { display:flex; align-items:center; gap:7px; height:28px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
+#wx-personal .wx-tag { grid-area:1 / 1; justify-self:start; display:flex; align-items:center; gap:7px; height:28px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
 #wx-personal i { width:21px; height:7px; background:currentColor; border-radius:6px; box-shadow:8px 9px currentColor; margin:-9px 8px 0 0; }
 #wx-personal i::after { content:""; display:block; margin-left:22px; width:7px; height:7px; background:var(--dawn); border-radius:50%; }
-#wx-personal h2 { margin:24px 0 6px; font-size:22px; }
+#wx-personal h2 { grid-row:2; margin:0; font-size:22px; }
 #wx-personal p { color:var(--fg2); margin:0; font-size:13px; line-height:1.55; }
-#wx-personal img { display:block; margin:18px auto; border-radius:18px; width:min(244px,72vw,48dvh); height:auto; box-shadow:0 6px 20px #0001,0 0 0 1px #8882; }
+#wx-personal img { grid-row:3; display:block; margin:0; border-radius:18px; width:min(244px,100%,48dvh); height:auto; box-shadow:0 6px 20px #0001,0 0 0 1px #8882; }
+#wx-personal p:first-of-type { grid-row:4; align-self:end; color:inherit; }
+#wx-personal p:last-of-type { grid-row:5; text-wrap:balance; }
+@media (max-height:480px) {
+  #wx-personal { padding:10px 16px; }
+  #wx-personal[open] { grid-template-rows:44px auto 44px; }
+  #wx-personal .wx-tag, #wx-personal p:last-of-type { display:none; }
+  #wx-personal h2 { grid-area:1 / 1; font-size:17px; }
+  #wx-personal img { grid-row:2; width:min(244px,100%,calc(94dvh - 112px)); }
+  #wx-personal p:first-of-type { grid-row:3; align-self:center; }
+}
 @media(prefers-reduced-motion:no-preference) {
   #wx-personal[open] { animation:contact-in .28s var(--ease); }
   @keyframes contact-in { from {opacity:0; transform:translateY(10px) scale(.97)} }
