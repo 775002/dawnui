@@ -68,3 +68,20 @@ html:not(.gl-on) body.dw { background: #ecebe8; }
   .dw-verse { letter-spacing: .16em; }
   .dw-day { padding-top: 10vh; }
 }
+
+/* Personal contact. The QR stays on white as the sky changes. */
+#wx-personal { margin:auto; max-height:94dvh; width:min(352px,92vw); padding:22px; border:1px solid var(--line); border-radius:26px; background:#181818; color:var(--fg); text-align:center; box-shadow:0 28px 96px #0004; }
+.is-day #wx-personal { background:#fff; }
+#wx-personal::backdrop { background:#09090866; backdrop-filter:blur(8px); }
+#wx-personal form { float:right; }
+#wx-personal button { cursor:pointer; border:0; padding:6px 10px; border-radius:30px; font-size:12px; color:inherit; background:var(--chip); }
+#wx-personal .wx-tag { display:flex; align-items:center; gap:7px; height:28px; font-size:16px; font-weight:700; letter-spacing:-.5px; }
+#wx-personal i { width:21px; height:7px; background:currentColor; border-radius:6px; box-shadow:8px 9px currentColor; margin:-9px 8px 0 0; }
+#wx-personal i::after { content:""; display:block; margin-left:22px; width:7px; height:7px; background:var(--dawn); border-radius:50%; }
+#wx-personal h2 { margin:24px 0 6px; font-size:22px; }
+#wx-personal p { color:var(--fg2); margin:0; font-size:13px; line-height:1.55; }
+#wx-personal img { display:block; margin:18px auto; border-radius:18px; width:min(244px,72vw,48dvh); height:auto; box-shadow:0 6px 20px #0001,0 0 0 1px #8882; }
+@media(prefers-reduced-motion:no-preference) {
+  #wx-personal[open] { animation:contact-in .28s var(--ease); }
+  @keyframes contact-in { from {opacity:0; transform:translateY(10px) scale(.97)} }
+}

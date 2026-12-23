@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../lib/base.css">
 <link rel="stylesheet" href="../lib/set-05.css">
 <link rel="stylesheet" href="../site/site.css?v=three">
-<link rel="stylesheet" href="../site/dawn/author.css">
+<link rel="stylesheet" href="../site/dawn/author.css?v=contact1">
 <link rel="modulepreload" href="../site/dawn/vendor/three/three.core.js">
 <script type="importmap">{ "imports": { "three": "../site/dawn/vendor/three/three.module.js" } }</script>
 </head>
@@ -94,6 +94,7 @@
             <li><button type="button" data-copy="清晨方白晓"><span><span data-en="REDnote" data-zh="小红书">REDnote</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
             <li><button type="button" data-copy="清晨方白晓"><span><span data-en="Douyin" data-zh="抖音">Douyin</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
             <li><button type="button" data-copy="清晨方白晓"><span><span data-en="WeChat Official Account" data-zh="微信公众号">WeChat Official Account</span></span><span>清晨方白晓</span><em><span data-en="Copy" data-zh="复制">Copy</span></em></button></li>
+            <li><button type="button" id="wx-contact" aria-haspopup="dialog" aria-controls="wx-personal"><span data-en="Personal WeChat" data-zh="个人微信">Personal WeChat</span><span>清晨方白晓</span><em data-en="Add ↗" data-zh="扫码添加 ↗">Add ↗</em></button></li>
           </ul>
           <p class="hp-au-hint"><span data-en="Same name everywhere: search 清晨方白晓." data-zh="各平台同名：搜索「清晨方白晓」。">Same name everywhere: search 清晨方白晓.</span></p>
         </div>
@@ -137,6 +138,21 @@
 <script src="../site/dawn/vendor/gsap/ScrollTrigger.min.js"></script>
 <script src="../site/dawn/vendor/gsap/SplitText.min.js"></script>
 <script src="../site/dawn/vendor/lenis/lenis.min.js"></script>
+<dialog id="wx-personal" aria-labelledby="wx-person-name" data-lenis-prevent>
+  <form method="dialog"><button autofocus><span data-en="Close" data-zh="关闭">Close</span> ×</button></form>
+  <div class="wx-tag"><i></i>DawnUI</div>
+  <h2 id="wx-person-name">清晨方白晓</h2>
+  <p data-en="Scan to add me on WeChat" data-zh="微信扫一扫，添加我的个人微信">Scan to add me on WeChat</p>
+  <img src="./personal-wechat.png" alt="清晨方白晓 · WeChat" width="244" height="244" loading="lazy">
+  <p data-en="In WeChat, press and hold the code to add me." data-zh="在手机微信内，长按二维码即可识别">In WeChat, press and hold the code to add me.</p>
+</dialog>
+<script>
+  const contactCard = document.getElementById('wx-personal');
+  document.getElementById('wx-contact').onclick = () => contactCard.showModal();
+  contactCard.onclick = e => {
+    if (e.target === contactCard && !contactCard.matches(':hover')) contactCard.close();
+  };
+</script>
 <script>applyLang(LANG);</script>
 <script type="module" src="../site/dawn/author.js"></script>
 </body>
