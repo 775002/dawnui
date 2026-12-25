@@ -1,0 +1,15 @@
+@use '../variables' as *;
+.base {
+  overflow: hidden;
+  .carousel-all {
+    display: grid;
+    grid-auto-flow: column;
+    transition: all 0.4s $cubic-bezier;
+    height: 100%;
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}

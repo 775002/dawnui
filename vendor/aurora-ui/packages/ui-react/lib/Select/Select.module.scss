@@ -1,0 +1,74 @@
+@use '../variables' as *;
+
+$animation-duration: $duration-300;
+
+.base {
+  position: relative;
+
+  &.medium {
+    font-size: 1rem;
+
+    .select-item {
+      height: 35px;
+      padding: 0 10px;
+    }
+  }
+
+  &.small {
+    font-size: 0.8rem;
+
+    .select-item {
+      height: 30px;
+      padding: 0 8px;
+    }
+  }
+
+  &.large {
+    font-size: 1.2rem;
+
+    .select-item {
+      height: 40px;
+      padding: 0 12px;
+    }
+  }
+
+  .select-trigger {
+    width: 100%;
+  }
+
+  .select-content {
+    position: absolute;
+    border-radius: 4px;
+    border: solid 1px $default-color;
+    margin-top: 6px;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 120px;
+    overflow-y: scroll;
+    background-color: $white-color;
+
+    @include shadow;
+
+    .select-group {
+      height: 100%;
+      width: 100%;
+
+      .select-item {
+        width: 100%;
+        display: flex;
+        box-sizing: border-box;
+        align-items: center;
+
+        &:hover {
+          color: $white-color;
+          background-color: $black-color;
+        }
+
+        &.key-select {
+          color: $white-color;
+          background-color: $secondary-color;
+        }
+      }
+    }
+  }
+}

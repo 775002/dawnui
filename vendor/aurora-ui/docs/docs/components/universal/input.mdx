@@ -1,0 +1,77 @@
+import Wraper from '../../tools/wraper/index'
+import {Input} from '@sast/ui-universal'
+
+
+# Input Component
+
+Input component allows users to input text or passwords.
+
+<Wraper>
+    <Input label='input test' />
+</Wraper>
+
+## Properties
+
+| Property         | Description                                   | Type                                                    | Default |
+|------------------|-----------------------------------------------|---------------------------------------------------------|---------|
+| `width`          | The width of the Input.                      | `number`                                                | `250`   |
+| `fill`           | If `true`, the input will fill its container. | `boolean`                                               | `false` |
+| `disabled`       | If `true`, the input will be disabled.       | `boolean`                                               | `false` |
+| `label`          | The label of the input.                      | `string`                                                | `"输入框"` |
+| `mode`           | The type of the input (text or password).    | `"text"`, `"password"`                                  | `"text"` |
+| `placeholder`    | The placeholder of the input.                | `string`                                                |  |
+| `fontsize`       | The font size of the input.                  | `number`                                                | `16`    |
+| `isFillFather`   | If `true`, the input will fill its container.| `boolean`                                               | `false` |
+| `value`          | The value of the input.                      | `string`                                                |     |
+| `isBorder`       | If `true`, the input will have a border.     | `boolean`                                               | `true`  |
+
+## Example in HTML
+```html
+<a-input
+    width="300"
+    disabled="false"
+    label="Username"
+></a-input>
+```
+
+## Example in React
+
+```jsx
+import React, {useRef} from 'react';
+import { Input, Button } from '@sast/ui-universal';
+
+export default function App () {
+    const handleChange = (e) => {
+        console.log(e.target.value);
+    }
+    const handleBlur = (e) => {
+        console.log(e.target.value);
+    }
+    const handleReset = () => {
+        inputRef.current.value = '';
+        setDisable(false);
+    }
+    const handleConfirm = () => {
+        setDisable(true);
+    }
+    const inputRef = useRef(null);
+    const [disable, setDisable] = React.useState(false);
+
+    return (
+        <div style={{display: 'flex', gap: 10, flexDirection: 'column'}}>
+            <Input
+                ref={inputRef}
+                width={300}
+                label="Username"
+                onInput={handleChange}
+                onBlur={handleBlur}
+                disabled={disable}
+            />
+            <div style={{display: 'flex', gap: 10}}>
+                <Button color="secondary" onClick={handleReset}>Clear</Button>
+                <Button onClick={handleConfirm}>confirm</Button>
+            </div>
+        </div>
+    );
+}
+```

@@ -1,0 +1,99 @@
+@use '../variables' as *;
+
+@mixin animation($name) {
+  animation-name: $name;
+  animation-duration: 300ms;
+  animation-timing-function: $cubic-bezier;
+  animation-fill-mode: forwards;
+}
+
+@property --blur-mask {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --opacity-mask {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --opacity-card {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --scale-card {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 80%;
+}
+
+@mixin dialog-animation() {
+  &.dialog-in {
+    @include animation(dialog-in);
+  }
+
+  &.dialog-hide {
+    @include animation(dialog-hide);
+  }
+}
+
+.dialog-container {
+  height: 100%;
+  width: 100%;
+  left: 0;
+  top: 0;
+  position: fixed;
+
+  &.mask {
+    background-color: rgb($black-color, var(--opacity-mask));
+    backdrop-filter: blur(var(--blur-mask));
+  }
+
+  @include dialog-animation();
+
+  .dialog {
+    z-index: 500;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(var(--scale-card));
+    opacity: var(--opacity-card);
+    @include dialog-animation();
+  }
+}
+
+@keyframes dialog-in {
+  0% {
+    --blur-mask: 0px;
+    --opacity-mask: 0%;
+    --opacity-card: 0%;
+    --scale-card: 70%;
+  }
+
+  100% {
+    --blur-mask: 4px;
+    --opacity-mask: 40%;
+    --opacity-card: 100%;
+    --scale-card: 100%;
+  }
+}
+
+@keyframes dialog-hide {
+  0% {
+    --blur-mask: 4px;
+    --opacity-mask: 40%;
+    --opacity-card: 100%;
+    --scale-card: 100%;
+  }
+
+  100% {
+    --blur-mask: 0px;
+    --opacity-mask: 0%;
+    --opacity-card: 0%;
+    --scale-card: 70%;
+  }
+}

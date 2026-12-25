@@ -1,0 +1,44 @@
+@use '../variables' as *;
+
+$border-width: $border-1;
+$animation-duration: $duration-200;
+
+.base {
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: solid $border-1 $default-color;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background-color: $white-color;
+  box-sizing: border-box;
+
+  &.disabled {
+    @include disabled;
+  }
+
+  &.small {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  &.large {
+    padding: 12px 14px;
+    font-size: 1.2rem;
+  }
+
+  &:focus-within {
+    @include border-color;
+  }
+
+  label {
+    margin-right: 6px;
+    height: fit-content;
+    display: flex;
+  }
+
+  .input {
+    all: unset;
+    width: 100%;
+  }
+}
