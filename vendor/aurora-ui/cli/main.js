@@ -1,3 +1,0 @@
-const { runTui } = require(".");
-
-runTui();
